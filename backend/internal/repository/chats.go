@@ -88,22 +88,26 @@ func (s *Store) CreateChatWithMembers(ctx context.Context, p CreateChatParams) e
 // AddChatMembers adds memberships and their per-chat preferences atomically.
 func (s *Store) AddChatMembers(ctx context.Context, p AddChatMembersParams) error {
 	return s.WithTx(ctx, func(tx *ent.Tx) error {
+		members := make([]*ent.ChatMemberCreate, 0, len(p.UserIDs))
+		preferences := make([]*ent.ChatPreferenceCreate, 0, len(p.UserIDs))
 		for _, userID := range p.UserIDs {
-			if err := tx.ChatMember.Create().
+			members = append(members, tx.ChatMember.Create().
 				SetID(p.ChatID).
 				SetUserID(userID).
-				SetCreatedAt(p.CreatedAt).
+				SetCreatedAt(p.CreatedAt))
+			preferences = append(preferences, tx.ChatPreference.Create().
+				SetID(p.ChatID).
+				SetUserID(userID))
+		}
+		if len(members) > 0 {
+			if err := tx.ChatMember.CreateBulk(members...).
 				OnConflictColumns(chatmember.FieldID, chatmember.FieldUserID).
-				Ignore().
-				Exec(ctx); err != nil {
+				DoNothing().Exec(ctx); err != nil {
 				return err
 			}
-			if err := tx.ChatPreference.Create().
-				SetID(p.ChatID).
-				SetUserID(userID).
+			if err := tx.ChatPreference.CreateBulk(preferences...).
 				OnConflictColumns(chatpreference.FieldID, chatpreference.FieldUserID).
-				Ignore().
-				Exec(ctx); err != nil {
+				DoNothing().Exec(ctx); err != nil {
 				return err
 			}
 		}
