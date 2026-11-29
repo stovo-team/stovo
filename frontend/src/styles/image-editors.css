@@ -1446,7 +1446,7 @@
 .image-editor-footer { background: linear-gradient(0deg, var(--color-palette-554de51a1e86), transparent); border: 0; bottom: 0; left: 0; padding: 12px 14px max(12px, env(safe-area-inset-bottom)); position: absolute; right: 0; z-index: 4; }
 
 /* Image editor: crop directly on the image. */
-.image-editor-header { padding-top: max(calc(env(safe-area-inset-top, 0px) + 24px), 52px); }
+.image-editor-header { padding-top: max(12px, env(safe-area-inset-top, 0px)); }
 .image-editor-modal .image-editor-close-btn { background: #414146; border: 0; border-radius: 50%; color: #fff; flex: 0 0 40px; height: 40px; min-height: 40px; min-width: 40px; padding: 0; width: 40px; position: relative; top: auto; right: auto; }
 .image-editor-header .image-editor-btn-save { height: 36px; padding: 0 14px; font-size: var(--font-size-small); border-radius: var(--radius-pill); gap: 6px; }
 .image-editor-stage { padding: max(calc(env(safe-area-inset-top, 0px) + 76px), 104px) 16px 150px; }
