@@ -303,7 +303,7 @@ func (s *Server) setupStatusHandler() http.Handler {
 			}
 			return httptransport.SetupStatus{ActiveUserCount: status.ActiveUserCount, FamilyName: fn}, err
 		},
-		NavTabs: func() any { navTabs := parseNavTabsEnv(); return &navTabs },
+		NavTabs:  func() any { navTabs := parseNavTabsEnv(); return &navTabs },
 		LogError: func(operation string, err error) { s.logger.Errorf("auth", "%s error=%v", operation, err) },
 	})
 }
@@ -502,6 +502,7 @@ func (s *Server) familyRoutes() httptransport.FamilyRoutes {
 				if err := s.familyMembership.Remove(ctx, target.ID, nowString()); err != nil {
 					return http.StatusInternalServerError, "Could not remove member", err
 				}
+				s.invalidateUserCache(target.ID)
 				return 0, "", nil
 			}}.RemoveMember(w, r)
 		}),

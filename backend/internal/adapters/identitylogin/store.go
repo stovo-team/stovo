@@ -23,6 +23,22 @@ func (s *Store) LoginAccountByID(ctx context.Context, id string) (identity.Login
 	return mapLoginAccount(user, err)
 }
 
+func (s *Store) LoginAccountsByIDs(ctx context.Context, ids []string) ([]identity.LoginAccount, error) {
+	users, err := s.repository.UsersByIDs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	accounts := make([]identity.LoginAccount, 0, len(users))
+	for _, user := range users {
+		account, err := mapLoginAccount(user, nil)
+		if err != nil {
+			return nil, err
+		}
+		accounts = append(accounts, account)
+	}
+	return accounts, nil
+}
+
 func mapLoginAccount(user *ent.User, err error) (identity.LoginAccount, error) {
 	if err != nil {
 		return identity.LoginAccount{}, err

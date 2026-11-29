@@ -386,6 +386,7 @@ func (s *Server) deleteFile(ctx context.Context, fileID string, user userPublic)
 	if err := s.fileDeletions.Delete(ctx, featurefiles.Deletion{FileID: file.ID, FamilyID: user.FamilyID, ChatID: file.ChatID}); err != nil {
 		return newStatusError(http.StatusInternalServerError, "Could not delete file")
 	}
+	s.bumpChatListRevision(ctx)
 	s.removeDeletedFileFromCollections(ctx, file.ID)
 	deleteFileObjects(s.storage, objectKey, file.ThumbnailObjectKey)
 	return nil
@@ -444,6 +445,22 @@ func deleteFileObjects(store ports.ObjectStore, objectKey string, thumbnailObjec
 func (s *Server) buildFilePublic(fileID, viewerID string) (filePublic, error) {
 	file, _, err := s.loadFileRecord(context.Background(), fileID, viewerID)
 	return file, err
+}
+
+func (s *Server) buildFilePublicBatch(fileIDs []string, viewers map[string]string) map[string]filePublic {
+	files := make(map[string]filePublic, len(fileIDs))
+	if len(fileIDs) == 0 {
+		return files
+	}
+	records, err := s.fileAccess.LoadMany(context.Background(), fileIDs, viewers)
+	if err != nil {
+		return files
+	}
+	for id, record := range records {
+		file, _ := filePublicFromAccess(record)
+		files[id] = file
+	}
+	return files
 }
 
 func (s *Server) validateImageFileForFamily(fileID string, user userPublic, missingMessage string) error {

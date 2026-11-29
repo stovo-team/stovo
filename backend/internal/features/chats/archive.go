@@ -12,8 +12,10 @@ type ArchiveStore interface {
 	DirectChatIDs(context.Context) ([]string, error)
 	FindDirectChat(context.Context, string, string) (string, error)
 	Members(context.Context, string) ([]Member, error)
+	MembersBatch(context.Context, []string) (map[string][]Member, error)
 	ConnectorAlias(context.Context, string) (string, error)
 	LastMessagePreview(context.Context, string) (MessagePreview, error)
+	LastMessagePreviewsBatch(context.Context, []string) (map[string]MessagePreview, error)
 }
 
 type Member struct {
@@ -59,9 +61,15 @@ func (s *ArchiveService) FindDirectChat(ctx context.Context, userA, userB string
 func (s *ArchiveService) Members(ctx context.Context, chatID string) ([]Member, error) {
 	return s.store.Members(ctx, chatID)
 }
+func (s *ArchiveService) MembersBatch(ctx context.Context, chatIDs []string) (map[string][]Member, error) {
+	return s.store.MembersBatch(ctx, chatIDs)
+}
 func (s *ArchiveService) ConnectorAlias(ctx context.Context, actorID string) (string, error) {
 	return s.store.ConnectorAlias(ctx, actorID)
 }
 func (s *ArchiveService) LastMessagePreview(ctx context.Context, chatID string) (MessagePreview, error) {
 	return s.store.LastMessagePreview(ctx, chatID)
+}
+func (s *ArchiveService) LastMessagePreviewsBatch(ctx context.Context, chatIDs []string) (map[string]MessagePreview, error) {
+	return s.store.LastMessagePreviewsBatch(ctx, chatIDs)
 }
