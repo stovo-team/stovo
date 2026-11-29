@@ -163,6 +163,7 @@ func (s *Server) updateProfileForUser(ctx context.Context, user userPublic, payl
 	if err := s.profile.Update(ctx, user.ID, params); err != nil {
 		return nil, err
 	}
+	s.invalidateUserCache(user.ID)
 	privacyPatch := featurepreferences.ContactPrivacyPatch{DirectMessagePermission: payload.DirectMessagePermission, GroupInvitePermission: payload.GroupInvitePermission, ChannelInvitePermission: payload.ChannelInvitePermission, VoiceInvitePermission: payload.VoiceInvitePermission, InvitePermissionUserIDs: payload.InvitePermissionUserIDs}
 	if err := s.preferences.SaveContactPrivacy(ctx, user.ID, privacyPatch); err != nil {
 		return nil, err

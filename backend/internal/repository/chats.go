@@ -470,6 +470,33 @@ func (s *Store) ListDirectChatIDs(ctx context.Context) ([]string, error) {
 	return ids, nil
 }
 
+// FindDirectChatID returns the chat ID of a direct chat between userA and userB, if it exists.
+func (s *Store) FindDirectChatID(ctx context.Context, userA, userB string) (string, error) {
+	cm1 := sql.Table(chatmember.Table)
+	cm2 := sql.Table(chatmember.Table)
+
+	c, err := s.Client.Chat.Query().
+		Where(
+			chat.TypeEQ("direct"),
+			predicate.Chat(func(sel *sql.Selector) {
+				sel.Join(cm1).On(sel.C(chat.FieldID), cm1.C(chatmember.FieldID))
+				sel.Join(cm2).On(sel.C(chat.FieldID), cm2.C(chatmember.FieldID))
+				sel.Where(sql.And(
+					sql.EQ(cm1.C(chatmember.FieldUserID), userA),
+					sql.EQ(cm2.C(chatmember.FieldUserID), userB),
+				))
+			}),
+		).
+		First(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return "", nil
+		}
+		return "", err
+	}
+	return c.ID, nil
+}
+
 // SetChatMediaVisibility clears approvals and sets media_visibility.
 func (s *Store) SetChatMediaVisibility(ctx context.Context, chatID, visibility, updatedAt string) error {
 	return s.WithTx(ctx, func(tx *ent.Tx) error {

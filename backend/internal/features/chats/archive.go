@@ -9,6 +9,7 @@ type ArchiveStore interface {
 	EnsureArchive(context.Context, CreateChat) (string, error)
 	MediaApprovalUserIDs(context.Context, string) ([]string, error)
 	DirectChatIDs(context.Context) ([]string, error)
+	FindDirectChat(context.Context, string, string) (string, error)
 	Members(context.Context, string) ([]Member, error)
 	ConnectorAlias(context.Context, string) (string, error)
 	LastMessagePreview(context.Context, string) (MessagePreview, error)
@@ -46,6 +47,10 @@ func (s *ArchiveService) MediaApprovalUserIDs(ctx context.Context, chatID string
 
 func (s *ArchiveService) DirectChatIDs(ctx context.Context) ([]string, error) {
 	return s.store.DirectChatIDs(ctx)
+}
+
+func (s *ArchiveService) FindDirectChat(ctx context.Context, userA, userB string) (string, error) {
+	return s.store.FindDirectChat(ctx, userA, userB)
 }
 func (s *ArchiveService) Members(ctx context.Context, chatID string) ([]Member, error) {
 	return s.store.Members(ctx, chatID)

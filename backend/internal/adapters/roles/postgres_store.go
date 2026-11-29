@@ -5,6 +5,8 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"fmt"
+	"strings"
 
 	featureroles "stovo-messenger/backend/internal/features/roles"
 )
@@ -21,6 +23,33 @@ func (s *PostgresStore) UserRoleID(ctx context.Context, userID string) (string, 
 	var roleID string
 	err := s.db.QueryRowContext(ctx, `SELECT COALESCE(role_id, '') FROM users WHERE id = $1`, userID).Scan(&roleID)
 	return roleID, err
+}
+
+func (s *PostgresStore) UserRoleIDs(ctx context.Context, userIDs []string) (map[string]string, error) {
+	result := make(map[string]string, len(userIDs))
+	if len(userIDs) == 0 {
+		return result, nil
+	}
+	placeholders := make([]string, len(userIDs))
+	args := make([]any, len(userIDs))
+	for i, id := range userIDs {
+		placeholders[i] = fmt.Sprintf("$%d", i+1)
+		args[i] = id
+	}
+	query := fmt.Sprintf("SELECT id, COALESCE(role_id, '') FROM users WHERE id IN (%s)", strings.Join(placeholders, ","))
+	rows, err := s.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var id, roleID string
+		if err := rows.Scan(&id, &roleID); err != nil {
+			return nil, err
+		}
+		result[id] = roleID
+	}
+	return result, rows.Err()
 }
 
 func (s *PostgresStore) Get(ctx context.Context, familyID, roleID string) (featureroles.Role, error) {

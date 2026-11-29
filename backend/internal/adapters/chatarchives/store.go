@@ -21,6 +21,9 @@ func (s *Store) MediaApprovalUserIDs(ctx context.Context, chatID string) ([]stri
 func (s *Store) DirectChatIDs(ctx context.Context) ([]string, error) {
 	return s.repository.ListDirectChatIDs(ctx)
 }
+func (s *Store) FindDirectChat(ctx context.Context, userA, userB string) (string, error) {
+	return s.repository.FindDirectChatID(ctx, userA, userB)
+}
 func (s *Store) Members(ctx context.Context, chatID string) ([]featurechats.Member, error) {
 	users, err := s.repository.ListActiveChatMemberUsers(ctx, chatID)
 	if err != nil {
