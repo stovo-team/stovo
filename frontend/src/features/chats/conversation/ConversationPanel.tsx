@@ -1,5 +1,5 @@
 import { type ReactNode, RefObject, useEffect, useMemo, useState } from "react";
-import { Forward, MessageCircle, Reply } from "lucide-react";
+import { Forward, Reply } from "lucide-react";
 
 import type { User } from "../../../api/auth";
 import type { Chat } from "../../../api/chats";
@@ -597,40 +597,22 @@ export function ConversationPanel({
           )}
           {isMessageSelectionMode ? (
             <div className="message-selection-actions" role="toolbar" aria-label={copy.selectedMessageActions}>
-              {selectedMessageIds.length === 1 && (
-                <>
-                  {!threadRootMessageId && (
-                    <button
-                      type="button"
-                      className="message-selection-action"
-                      disabled={channelCommentsDisabledForViewer}
-                      onClick={() => {
-                        if (!singleSelectedMessage) return;
-                        void handleOpenThread(singleSelectedMessage);
-                        clearSelectedMessages();
-                      }}
-                    >
-                      <MessageCircle aria-hidden="true" size={22} />
-                      <span>{strings.contextMenu.comment}</span>
-                    </button>
-                  )}
-                  {(!selectedChat || selectedChat.type !== "channel" || canPostInSelectedChannel || threadRootMessageId) && (
-                    <button
-                      type="button"
-                      className="message-selection-action"
-                      disabled={channelCommentsDisabledForViewer || missingCommentThread}
-                      onClick={() => {
-                        if (!singleSelectedMessage) return;
-                        handleReplyToMessage(singleSelectedMessage);
-                        clearSelectedMessages();
-                      }}
-                    >
-                      <Reply aria-hidden="true" size={22} />
-                      <span>{copy.reply}</span>
-                    </button>
-                  )}
-                </>
-              )}
+              {selectedMessageIds.length === 1 &&
+                (!selectedChat || selectedChat.type !== "channel" || canPostInSelectedChannel || threadRootMessageId) && (
+                  <button
+                    type="button"
+                    className="message-selection-action"
+                    disabled={channelCommentsDisabledForViewer || missingCommentThread}
+                    onClick={() => {
+                      if (!singleSelectedMessage) return;
+                      handleReplyToMessage(singleSelectedMessage);
+                      clearSelectedMessages();
+                    }}
+                  >
+                    <Reply aria-hidden="true" size={22} />
+                    <span>{copy.reply}</span>
+                  </button>
+                )}
               <button
                 type="button"
                 className="message-selection-action"
