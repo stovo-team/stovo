@@ -317,7 +317,7 @@ describe("ImageEditorModal", () => {
 
   it("styles header with safe-area padding and 24px checkbox size", () => {
     const styles = readCssSource("src/styles.css");
-    expect(styles).toContain(".image-editor-header { padding-top: max(calc(env(safe-area-inset-top, 0px) + 24px), 52px); }");
+    expect(styles).toContain(".image-editor-header { padding-top: max(12px, env(safe-area-inset-top, 0px)); }");
 
     const checkboxMatch = styles.match(/\.image-editor-header\s+\.image-editor-select-btn\.media-tile-checkbox\s*\{([^}]*)\}/)?.[1] ?? "";
     expect(checkboxMatch).toContain("width: 24px;");
