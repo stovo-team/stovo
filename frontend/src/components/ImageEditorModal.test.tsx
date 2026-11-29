@@ -193,7 +193,7 @@ describe("ImageEditorModal", () => {
       const overlay = document.querySelector<HTMLElement>(".image-editor-crop-overlay");
       expect(overlay?.style.left).toBe("25%");
       expect(overlay?.style.width).toBe("50%");
-      await act(async () => { document.querySelector<HTMLButtonElement>(".image-editor-btn-save")?.click(); });
+      await act(async () => { document.querySelector<HTMLButtonElement>(".image-editor-close-btn")?.click(); });
       expect(drawImage).toHaveBeenCalledWith(image, 100, 0, 200, 200, 0, 0, 200, 200);
       expect(onSave).toHaveBeenCalledOnce();
       expect(onSave.mock.calls[0][0]).toMatchObject({ name: "photo.png", type: "image/png" });
@@ -204,9 +204,12 @@ describe("ImageEditorModal", () => {
     }
   });
 
-  it("close button cancels and does not save changes even when dirty", async () => {
+  it("close button saves dirty edits without a separate Done action", async () => {
     const image = { naturalWidth: 400, naturalHeight: 200, width: 400, height: 200, onload: null as null | (() => void), crossOrigin: "", src: "" };
     vi.stubGlobal("Image", vi.fn(function () { return image; }));
+    const context = { clearRect: vi.fn(), drawImage: vi.fn(), filter: "none" };
+    const getContext = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as unknown as CanvasRenderingContext2D);
+    const toBlob = vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((callback) => callback(new Blob(["edited"], { type: "image/png" })));
     const onClose = vi.fn();
     const onSave = vi.fn();
     try {
@@ -215,13 +218,13 @@ describe("ImageEditorModal", () => {
       act(() => document.querySelector<HTMLButtonElement>('[aria-label="Обрезать изображение"]')?.click());
       const square = Array.from(document.querySelectorAll<HTMLButtonElement>(".crop-ratio-btn")).find((button) => button.textContent === "1:1");
       act(() => square?.click());
-      // dirty is now true, so save button appears
-      expect(document.querySelector(".image-editor-btn-save")).not.toBeNull();
-      // click close button
-      act(() => { document.querySelector<HTMLButtonElement>(".image-editor-close-btn")?.click(); });
-      expect(onClose).toHaveBeenCalledOnce();
-      expect(onSave).not.toHaveBeenCalled();
+      expect(document.querySelector(".image-editor-btn-save")).toBeNull();
+      await act(async () => { document.querySelector<HTMLButtonElement>(".image-editor-close-btn")?.click(); });
+      expect(onClose).not.toHaveBeenCalled();
+      expect(onSave).toHaveBeenCalledOnce();
     } finally {
+      getContext.mockRestore();
+      toBlob.mockRestore();
       vi.unstubAllGlobals();
     }
   });
@@ -300,6 +303,53 @@ describe("ImageEditorModal", () => {
     });
 
     expect(context.stroke).toHaveBeenCalled();
+  });
+
+  it("removes the complete pen stroke when the eraser crosses it", () => {
+    const context = {
+      clearRect: vi.fn(), save: vi.fn(), restore: vi.fn(), beginPath: vi.fn(),
+      moveTo: vi.fn(), lineTo: vi.fn(), stroke: vi.fn()
+    };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as unknown as CanvasRenderingContext2D);
+    const pending: PendingLocalAttachment = {
+      localId: "local:erase-stroke",
+      file: new File(["dummy"], "photo.png", { type: "image/png" }),
+      previewUrl: "blob:http://localhost/photo"
+    };
+
+    act(() => {
+      root?.render(<ImageEditorModal pending={pending} onClose={vi.fn()} onSave={vi.fn()} />);
+    });
+    act(() => document.querySelector<HTMLButtonElement>('[aria-label="Рисовать на изображении"]')?.click());
+
+    const canvas = document.querySelector<HTMLCanvasElement>(".image-editor-draw-canvas");
+    expect(canvas).not.toBeNull();
+    vi.spyOn(canvas!, "getBoundingClientRect").mockReturnValue({
+      left: 0, top: 0, right: 100, bottom: 100, width: 100, height: 100, x: 0, y: 0, toJSON: () => ({})
+    });
+    const pointer = (type: string, clientX: number, clientY: number) => {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperties(event, { clientX: { value: clientX }, clientY: { value: clientY } });
+      canvas!.dispatchEvent(event);
+    };
+
+    act(() => pointer("pointerdown", 10, 50));
+    act(() => {
+      pointer("pointermove", 90, 50);
+      pointer("pointerup", 90, 50);
+    });
+    const renderedPenStrokeCount = context.stroke.mock.calls.length;
+    expect(renderedPenStrokeCount).toBeGreaterThan(0);
+
+    const eraserButton = Array.from(document.querySelectorAll<HTMLButtonElement>(".draw-tool-option")).find((button) => button.textContent?.includes("Ластик"));
+    act(() => eraserButton?.click());
+    act(() => {
+      pointer("pointerdown", 50, 49);
+      pointer("pointerup", 50, 49);
+    });
+
+    expect(context.stroke).toHaveBeenCalledTimes(renderedPenStrokeCount);
+    expect(context.clearRect).toHaveBeenCalled();
   });
 
   it("renders selection button in header when onToggleSelect is provided", () => {
