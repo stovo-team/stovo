@@ -317,36 +317,20 @@ func (s *Store) MarkMessagesRead(ctx context.Context, chatID, userID, messageID,
 		if isSender {
 			return nil
 		}
-		rows, err := tx.Message.Query().
-			Where(
-				message.IDNEQ(messageID),
-				message.ChatIDEQ(chatID),
-				message.DeletedAtIsNil(),
-				message.CreatedAtLTE(createdAt),
-				message.SenderIDNEQ(userID),
-			).
-			All(ctx)
-		if err != nil {
-			return err
-		}
-		statuses := make([]*ent.MessageStatusCreate, 0, len(rows)+1)
-		// The explicitly read message is always included, independent of its
-		// string-form timestamp ordering relative to createdAt.
-		statuses = append(statuses, tx.MessageStatus.Create().
-			SetID(messageID).
-			SetUserID(userID).
-			SetStatus("read").
-			SetCreatedAt(statusCreatedAt))
-		for _, m := range rows {
-			statuses = append(statuses, tx.MessageStatus.Create().
-				SetID(m.ID).
-				SetUserID(userID).
-				SetStatus("read").
-				SetCreatedAt(statusCreatedAt))
-		}
-		if err := tx.MessageStatus.CreateBulk(statuses...).
-			OnConflictColumns(messagestatus.FieldID, messagestatus.FieldUserID, messagestatus.FieldStatus).
-			DoNothing().Exec(ctx); err != nil {
+		// Include the explicitly read target regardless of text timestamp
+		// ordering, and insert the preceding non-deleted messages in one SQL
+		// statement without materializing their IDs in application memory.
+		if _, err := tx.Client().ExecContext(ctx, `
+			INSERT INTO message_statuses (message_id, user_id, status, created_at)
+			SELECT m.id, $1, 'read', $2
+			FROM messages AS m
+			WHERE m.chat_id = $3
+				AND m.sender_id <> $1
+				AND m.deleted_at IS NULL
+				AND (m.created_at <= $4 OR m.id = $5)
+			ON CONFLICT (message_id, user_id, status) DO NOTHING`,
+			userID, statusCreatedAt, chatID, createdAt, messageID,
+		); err != nil {
 			return err
 		}
 		return nil
