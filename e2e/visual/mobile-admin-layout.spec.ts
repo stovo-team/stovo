@@ -65,3 +65,27 @@ test('native layout remains mobile above browser breakpoints', async ({ page }) 
   await expect(group.locator('.admin-role-permission-group-heading')).toHaveCSS('flex-wrap', 'wrap');
   await expect(group.locator('.admin-role-premium-all')).toHaveCSS('display', 'grid');
 });
+
+test('mobile member context trigger is circled and context menu opens within viewport bounds', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    localStorage.setItem('familyMessenger.devicePreferences', JSON.stringify({ language: 'ru' }));
+    localStorage.setItem('familyMessenger.appearance', JSON.stringify({ themeMode: 'dark' }));
+  });
+  await page.goto('/app/admin/members');
+  const trigger = page.locator('.admin-member-context-trigger').first();
+  await expect(trigger).toBeVisible();
+
+  const triggerBox = (await trigger.boundingBox())!;
+  expect(triggerBox.width).toBe(36);
+  expect(triggerBox.height).toBe(36);
+  await expect(trigger).toHaveCSS('border-radius', '50%');
+
+  await trigger.click();
+  const menu = page.locator('.admin-member-context-menu');
+  await expect(menu).toBeVisible();
+  const menuBox = (await menu.boundingBox())!;
+  expect(menuBox.x).toBeGreaterThanOrEqual(0);
+  expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(390);
+});
+
