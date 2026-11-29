@@ -317,21 +317,6 @@ func (s *Store) MarkMessagesRead(ctx context.Context, chatID, userID, messageID,
 		if isSender {
 			return nil
 		}
-		// Always write the status for the message the caller explicitly read.
-		// The range query below is intentionally only for older messages: relying
-		// on it for the target as well makes this endpoint depend on ordering of
-		// string-form timestamps and can leave a successful read response without
-		// its own read status.
-		if err := tx.MessageStatus.Create().
-			SetID(messageID).
-			SetUserID(userID).
-			SetStatus("read").
-			SetCreatedAt(statusCreatedAt).
-			OnConflictColumns(messagestatus.FieldID, messagestatus.FieldUserID, messagestatus.FieldStatus).
-			Ignore().
-			Exec(ctx); err != nil {
-			return err
-		}
 		rows, err := tx.Message.Query().
 			Where(
 				message.IDNEQ(messageID),
@@ -344,17 +329,25 @@ func (s *Store) MarkMessagesRead(ctx context.Context, chatID, userID, messageID,
 		if err != nil {
 			return err
 		}
+		statuses := make([]*ent.MessageStatusCreate, 0, len(rows)+1)
+		// The explicitly read message is always included, independent of its
+		// string-form timestamp ordering relative to createdAt.
+		statuses = append(statuses, tx.MessageStatus.Create().
+			SetID(messageID).
+			SetUserID(userID).
+			SetStatus("read").
+			SetCreatedAt(statusCreatedAt))
 		for _, m := range rows {
-			if err := tx.MessageStatus.Create().
+			statuses = append(statuses, tx.MessageStatus.Create().
 				SetID(m.ID).
 				SetUserID(userID).
 				SetStatus("read").
-				SetCreatedAt(statusCreatedAt).
-				OnConflictColumns(messagestatus.FieldID, messagestatus.FieldUserID, messagestatus.FieldStatus).
-				Ignore().
-				Exec(ctx); err != nil {
-				return err
-			}
+				SetCreatedAt(statusCreatedAt))
+		}
+		if err := tx.MessageStatus.CreateBulk(statuses...).
+			OnConflictColumns(messagestatus.FieldID, messagestatus.FieldUserID, messagestatus.FieldStatus).
+			DoNothing().Exec(ctx); err != nil {
+			return err
 		}
 		return nil
 	})
@@ -439,15 +432,18 @@ func (s *Store) CreateMessageBundle(ctx context.Context, p CreateMessageBundlePa
 		if _, err := tx.Chat.UpdateOneID(p.ChatID).SetUpdatedAt(p.CreatedAt).Save(ctx); err != nil {
 			return err
 		}
-		for _, recipientID := range p.DeliveredRecipientIDs {
-			if err := tx.MessageStatus.Create().
-				SetID(p.MessageID).
-				SetUserID(recipientID).
-				SetStatus("delivered").
-				SetCreatedAt(p.CreatedAt).
+		if len(p.DeliveredRecipientIDs) > 0 {
+			deliveredStatuses := make([]*ent.MessageStatusCreate, 0, len(p.DeliveredRecipientIDs))
+			for _, recipientID := range p.DeliveredRecipientIDs {
+				deliveredStatuses = append(deliveredStatuses, tx.MessageStatus.Create().
+					SetID(p.MessageID).
+					SetUserID(recipientID).
+					SetStatus("delivered").
+					SetCreatedAt(p.CreatedAt))
+			}
+			if err := tx.MessageStatus.CreateBulk(deliveredStatuses...).
 				OnConflictColumns(messagestatus.FieldID, messagestatus.FieldUserID, messagestatus.FieldStatus).
-				Ignore().
-				Exec(ctx); err != nil {
+				DoNothing().Exec(ctx); err != nil {
 				return err
 			}
 		}
