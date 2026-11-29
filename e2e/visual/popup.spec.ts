@@ -40,3 +40,23 @@ test('V-13 folder settings title and scrollbar spacing in English dark mode',asy
  const field=dialog.getByRole('textbox',{name:'Folder name',exact:true});const body=dialog.locator('.chat-folder-body');const form=dialog.locator('.chat-folder-form');const fieldBox=await field.boundingBox();const bodyBox=await body.boundingBox();const formBox=await form.boundingBox();expect.soft(fieldBox&&bodyBox&&bodyBox.x+bodyBox.width-fieldBox.x-fieldBox.width).toBeGreaterThanOrEqual(8);expect.soft(fieldBox&&formBox&&Math.abs(formBox.x+formBox.width-fieldBox.x-fieldBox.width)).toBeLessThanOrEqual(1);
  await screenshot(page,info,s);await dialog.locator('.popup-close').click();await expect(dialog).toHaveCount(0);
 });
+
+test('Storage collection creation dialog covers mobile app navigation',async({page})=>{
+ const s:Scenario={id:'SC-02',viewport:{width:390,height:844},theme:'dark',locale:'ru'};
+ await prepareVisualScenario(page,s,'/app/files');
+ await page.locator('.storage-collection-new').click();
+ const dialog=page.getByRole('dialog',{name:'Новая папка или альбом'});
+ await expect(dialog).toBeVisible();
+ const cancelBtn=dialog.getByRole('button',{name:'Отмена'});
+ const createBtn=dialog.getByRole('button',{name:'Создать'});
+ await expect(cancelBtn).toBeVisible();
+ await expect(createBtn).toBeVisible();
+ const nav=page.locator('.app-nav');
+ const navBox=await nav.boundingBox();
+ expect(navBox).not.toBeNull();
+ const elementAtNav=await page.evaluate((navBox)=>{
+  return document.elementFromPoint(navBox.x+navBox.width/2,navBox.y+navBox.height/2)?.tagName;
+ },navBox!);
+ expect(elementAtNav).not.toBe('A');
+ expect(elementAtNav).not.toBe('NAV');
+});
