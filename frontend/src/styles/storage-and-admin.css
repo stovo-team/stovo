@@ -10,7 +10,14 @@
 .storage-page .storage-source.active .storage-source-avatar { background: var(--color-palette-ef815a370901); color: var(--color-palette-694fb810fefe); }
 .storage-page .storage-source .storage-source-avatar--all,
 .storage-page .storage-source.active .storage-source-avatar--all,
-.storage-page .storage-mobile-source-menu .storage-source-avatar--all { background: var(--accent-soft); border-color: transparent; color: var(--accent-primary); }
+.storage-page .storage-mobile-source-menu .storage-source-avatar--all,
+.storage-page .storage-mobile-source-trigger .storage-source-avatar--all { background: var(--accent-soft); border-color: transparent; color: var(--accent-primary); }
+.storage-page .storage-source-avatar .entity-avatar,
+.storage-page .storage-source-avatar .avatar {
+  border-radius: inherit;
+  height: 100%;
+  width: 100%;
+}
 .storage-page .storage-source-avatar--archive {
   background: var(--accent-primary);
   border-color: var(--accent-primary);
@@ -21,7 +28,7 @@
   min-height: 48px;
   padding-block: 6px;
 }
-.storage-page.storage-page--minimized-layout .storage-source-avatar {
+.storage-page.storage-page--minimized-layout .storage-source .storage-source-avatar {
   background: transparent;
   border: 0;
   border-radius: 0;
@@ -1282,7 +1289,12 @@
 .admin-page .admin-member-context-trigger {
   width: 36px;
   min-width: 36px;
-  padding: 0 0 5px;
+  height: 36px;
+  border-radius: var(--radius-circle) !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0 4px;
   border: 1px solid var(--color-palette-eaf3818628f3);
   background: var(--color-palette-005ad5fe49a3);
   color: var(--color-palette-e12e2d40585b);
@@ -1312,6 +1324,7 @@
   background: transparent;
   color: var(--color-palette-226fd20d8553);
   text-align: left;
+  white-space: nowrap;
 }
 
 .admin-page .admin-member-context-menu button:hover,
@@ -1990,6 +2003,12 @@
   .admin-page .admin-role-editor {
     padding: 12px 14px;
   }
+
+  .admin-member-context-menu {
+    left: 0;
+    right: auto;
+    max-width: calc(100vw - 32px);
+  }
 }
 
 :root[data-platform="native"] .admin-page .appearance-setting-row:not(:has(> input[type="checkbox"])) {
@@ -2032,3 +2051,8 @@
   padding: 12px 14px;
 }
 
+:root[data-platform="native"] .admin-member-context-menu {
+  left: 0;
+  right: auto;
+  max-width: calc(100vw - 32px);
+}

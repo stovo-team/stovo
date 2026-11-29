@@ -264,6 +264,44 @@ describe("ImageEditorModal", () => {
     expect(clearBtn?.disabled).toBe(true);
   });
 
+  it("does not create an invalid stroke when a short pointer gesture is batched", () => {
+    const context = {
+      clearRect: vi.fn(), save: vi.fn(), restore: vi.fn(), beginPath: vi.fn(),
+      moveTo: vi.fn(), lineTo: vi.fn(), stroke: vi.fn()
+    };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as unknown as CanvasRenderingContext2D);
+    const pending: PendingLocalAttachment = {
+      localId: "local:draw-race",
+      file: new File(["dummy"], "photo.png", { type: "image/png" }),
+      previewUrl: "blob:http://localhost/photo"
+    };
+
+    act(() => {
+      root?.render(<ImageEditorModal pending={pending} onClose={vi.fn()} onSave={vi.fn()} />);
+    });
+    act(() => document.querySelector<HTMLButtonElement>('[aria-label="Рисовать на изображении"]')?.click());
+
+    const canvas = document.querySelector<HTMLCanvasElement>(".image-editor-draw-canvas");
+    expect(canvas).not.toBeNull();
+    vi.spyOn(canvas!, "getBoundingClientRect").mockReturnValue({
+      left: 0, top: 0, right: 100, bottom: 100, width: 100, height: 100, x: 0, y: 0, toJSON: () => ({})
+    });
+    const pointer = (type: string, clientX: number, clientY: number) => {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperties(event, { clientX: { value: clientX }, clientY: { value: clientY } });
+      canvas!.dispatchEvent(event);
+    };
+
+    act(() => pointer("pointerdown", 10, 10));
+    // Queue pointer move and pointer up together, as with a short touch gesture.
+    act(() => {
+      pointer("pointermove", 20, 20);
+      pointer("pointerup", 20, 20);
+    });
+
+    expect(context.stroke).toHaveBeenCalled();
+  });
+
   it("renders selection button in header when onToggleSelect is provided", () => {
     const onToggleSelect = vi.fn();
     const pending: PendingLocalAttachment = {
@@ -317,7 +355,7 @@ describe("ImageEditorModal", () => {
 
   it("styles header with safe-area padding and 24px checkbox size", () => {
     const styles = readCssSource("src/styles.css");
-    expect(styles).toContain(".image-editor-header { padding-top: max(calc(env(safe-area-inset-top, 0px) + 24px), 52px); }");
+    expect(styles).toContain(".image-editor-header { padding-top: max(12px, env(safe-area-inset-top, 0px)); }");
 
     const checkboxMatch = styles.match(/\.image-editor-header\s+\.image-editor-select-btn\.media-tile-checkbox\s*\{([^}]*)\}/)?.[1] ?? "";
     expect(checkboxMatch).toContain("width: 24px;");
