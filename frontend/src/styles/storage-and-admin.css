@@ -1282,7 +1282,12 @@
 .admin-page .admin-member-context-trigger {
   width: 36px;
   min-width: 36px;
-  padding: 0 0 5px;
+  height: 36px;
+  border-radius: var(--radius-circle) !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0 4px;
   border: 1px solid var(--color-palette-eaf3818628f3);
   background: var(--color-palette-005ad5fe49a3);
   color: var(--color-palette-e12e2d40585b);
@@ -1312,6 +1317,7 @@
   background: transparent;
   color: var(--color-palette-226fd20d8553);
   text-align: left;
+  white-space: nowrap;
 }
 
 .admin-page .admin-member-context-menu button:hover,
@@ -1983,6 +1989,12 @@
     justify-content: flex-start;
     flex-wrap: wrap;
   }
+
+  .admin-member-context-menu {
+    left: 0;
+    right: auto;
+    max-width: calc(100vw - 32px);
+  }
 }
 
 :root[data-platform="native"] .admin-page .appearance-setting-row:not(:has(> input[type="checkbox"])) {
@@ -2016,4 +2028,10 @@
   grid-column: 2;
   justify-content: flex-start;
   flex-wrap: wrap;
+}
+
+:root[data-platform="native"] .admin-member-context-menu {
+  left: 0;
+  right: auto;
+  max-width: calc(100vw - 32px);
 }
