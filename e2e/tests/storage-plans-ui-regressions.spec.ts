@@ -90,7 +90,7 @@ test('guest meeting title field is slightly narrower than its popup row', async 
   expect(widths.field - widths.input).toBeLessThanOrEqual(20);
 });
 
-test('Storage mobile source dropdown displays chat name and file count on one line with compact height', async ({ page }) => {
+test('Storage mobile source dropdown displays chat name and file count with leading avatar and comfortable height', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.addInitScript(() => {
@@ -101,6 +101,7 @@ test('Storage mobile source dropdown displays chat name and file count on one li
 
   const trigger = page.locator('.storage-mobile-source-trigger');
   await expect(trigger).toBeVisible();
+  await expect(trigger.locator('.storage-source-avatar')).toBeVisible();
 
   const copy = trigger.locator('.storage-mobile-source-copy');
   await expect(copy.locator('.storage-mobile-source-divider')).toHaveText('•');
@@ -121,10 +122,40 @@ test('Storage mobile source dropdown displays chat name and file count on one li
     };
   });
 
-  expect(geometry.triggerHeight).toBeLessThanOrEqual(44);
-  expect(Math.abs(geometry.strongTop - geometry.smallTop)).toBeLessThanOrEqual(5);
-  expect(Math.abs(geometry.strongTop - geometry.dividerTop)).toBeLessThanOrEqual(5);
+  expect(geometry.triggerHeight).toBeGreaterThanOrEqual(48);
+  expect(geometry.triggerHeight).toBeLessThanOrEqual(54);
+  expect(Math.abs(geometry.strongTop - geometry.smallTop)).toBeLessThanOrEqual(8);
+  expect(Math.abs(geometry.strongTop - geometry.dividerTop)).toBeLessThanOrEqual(8);
   expect(geometry.dividerLeft).toBeGreaterThanOrEqual(geometry.strongRight);
   expect(geometry.smallLeft).toBeGreaterThanOrEqual(geometry.dividerLeft);
+
+  // Open dropdown and ensure avatar sizes in menu items are consistent
+  await trigger.click();
+  const menu = page.locator('.storage-mobile-source-menu');
+  await expect(menu).toBeVisible();
+
+  const avatarSizes = await menu.locator('.storage-source-avatar').evaluateAll((avatars) =>
+    avatars.map((el) => {
+      const rect = el.getBoundingClientRect();
+      const entity = el.querySelector('.entity-avatar');
+      const entityRect = entity ? entity.getBoundingClientRect() : null;
+      return {
+        width: rect.width,
+        height: rect.height,
+        entityWidth: entityRect ? entityRect.width : null,
+        entityHeight: entityRect ? entityRect.height : null,
+      };
+    })
+  );
+
+  expect(avatarSizes.length).toBeGreaterThan(0);
+  for (const size of avatarSizes) {
+    expect(size.width).toBe(32);
+    expect(size.height).toBe(32);
+    if (size.entityWidth !== null) {
+      expect(size.entityWidth).toBe(32);
+      expect(size.entityHeight).toBe(32);
+    }
+  }
 });
 
