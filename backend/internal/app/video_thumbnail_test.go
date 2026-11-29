@@ -96,12 +96,37 @@ func TestThumbnailEndpointServesStoredJPEGToAuthorizedViewer(t *testing.T) {
 	if contentType := response.Header.Get("Content-Type"); contentType != "image/jpeg" {
 		t.Fatalf("thumbnail content type = %q, want %q", contentType, "image/jpeg")
 	}
+	etag := response.Header.Get("ETag")
+	if etag == "" {
+		t.Fatal("thumbnail response is missing ETag")
+	}
+	if got := response.Header.Get("Cache-Control"); got != "private, max-age=0, must-revalidate" {
+		t.Fatalf("thumbnail Cache-Control = %q", got)
+	}
 	body, err := io.ReadAll(response.Body)
 	if err != nil {
 		t.Fatalf("read thumbnail: %v", err)
 	}
 	if !bytes.Equal(body, thumbnail) {
 		t.Fatalf("thumbnail body = %x, want %x", body, thumbnail)
+	}
+
+	conditionalRequest, err := http.NewRequest(http.MethodGet, serverURL.URL+"/api/files/"+file.ID+"/thumbnail", nil)
+	if err != nil {
+		t.Fatalf("build conditional thumbnail request: %v", err)
+	}
+	conditionalRequest.Header.Set("Authorization", "Bearer "+owner.AccessToken)
+	conditionalRequest.Header.Set("If-None-Match", etag)
+	revalidated, err := client.Do(conditionalRequest)
+	if err != nil {
+		t.Fatalf("revalidate thumbnail: %v", err)
+	}
+	defer func() { _ = revalidated.Body.Close() }()
+	if revalidated.StatusCode != http.StatusNotModified {
+		t.Fatalf("conditional thumbnail status = %d, want %d", revalidated.StatusCode, http.StatusNotModified)
+	}
+	if revalidated.ContentLength > 0 {
+		t.Fatalf("conditional thumbnail Content-Length = %d, want no body", revalidated.ContentLength)
 	}
 }
 
