@@ -117,12 +117,12 @@ export function PrivacySecuritySettings({
       ) : detail === "intelligence" ? (
         <IntelligenceConnectionsSettings strings={strings} authRequest={authRequest} />
       ) : detail === "invitations" ? (
-        <section className="settings-toggle-groups">
+        <>
           <button type="button" className="privacy-row" onClick={() => onDetailChange("directMessages")}><Mail aria-hidden="true" /><span><strong>{strings.privacy.directMessages}</strong><small>{strings.privacy.directMessagesHelp}</small></span><ChevronRight aria-hidden="true" /></button>
           <button type="button" className="privacy-row" onClick={() => onDetailChange("groupInvites")}><UsersRound aria-hidden="true" /><span><strong>{strings.privacy.groupInvitations}</strong><small>{inviteSummary(strings, currentUser?.groupInvitePermission)}</small></span><ChevronRight aria-hidden="true" /></button>
           <button type="button" className="privacy-row" onClick={() => onDetailChange("channelInvites")}><UserPlus aria-hidden="true" /><span><strong>{strings.privacy.channelInvitations}</strong><small>{inviteSummary(strings, currentUser?.channelInvitePermission)}</small></span><ChevronRight aria-hidden="true" /></button>
           <button type="button" className="privacy-row" onClick={() => onDetailChange("voiceInvites")}><Volume2 aria-hidden="true" /><span><strong>{strings.privacy.voiceChannelInvitations}</strong><small>{inviteSummary(strings, currentUser?.voiceInvitePermission)}</small></span><ChevronRight aria-hidden="true" /></button>
-        </section>
+        </>
       ) : detail === "directMessages" || detail === "groupInvites" || detail === "channelInvites" || detail === "voiceInvites" ? (
         <PrivacyContactRule detail={detail} strings={strings} currentUser={currentUser} members={members} isSaving={isSaving} onUpdatePrivacy={onUpdatePrivacy} />
       ) : (

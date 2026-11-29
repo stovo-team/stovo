@@ -99,16 +99,19 @@
   cursor: not-allowed;
 }
 .admin-role-premium-all { display: flex; align-items: center; gap: 10px; }
-@media (max-width: 700px) { .admin-roles-layout { display: block; } .admin-role-list { margin-bottom: 16px; } }
+@media (max-width: 700px) { .admin-roles-layout { display: block; } .admin-role-list { margin-bottom: 16px; } .admin-role-editor { padding: 12px 14px !important; } .admin-role-presets-card { padding: 12px; } }
 .admin-defaults-notification-settings {
   display: grid;
   gap: 14px;
 }
 
-/* Member defaults sections deliberately share their enclosing admin panel surface. */
-.admin-page .admin-panel > section {
+/* Member defaults and server settings sections deliberately share their enclosing admin panel surface with a single inner padding. */
+.admin-page .admin-panel > section,
+.admin-page .admin-panel section,
+.admin-page .settings-toggle-groups section {
   background: transparent;
   border: 0;
+  padding: 0;
 }
 
 .admin-page .admin-panel .appearance-setting-row select,
