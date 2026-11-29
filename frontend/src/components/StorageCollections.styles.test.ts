@@ -98,4 +98,9 @@ describe("Storage collection creation dialog layout", () => {
     expect(stylesheet).toContain(".storage-create-cover-preview-row");
     expect(stylesheet).toMatch(/\.storage-create-cover-picker\s*\{[^}]*display:\s*flex/);
   });
+
+  it("elevates the storage layout above the app navigation when a popup is open", () => {
+    expect(stylesheet).toMatch(/\.storage-page\s+\.storage-layout:has\(\.popup-backdrop\)\s*\{[^}]*z-index:\s*1000/);
+    expect(stylesheet).toMatch(/\.storage-page:has\(\.popup-backdrop\)\s*>\s*\.app-nav\s*\{[^}]*z-index:\s*90\s*!important/);
+  });
 });
