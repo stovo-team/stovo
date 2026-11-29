@@ -778,25 +778,17 @@ func (s *Server) directApprovalStatus(chatID, userID string) (int, bool, error) 
 }
 
 func (s *Server) findDirectChat(userA, userB string) (string, error) {
-	chatIDs, err := s.chatArchive.DirectChatIDs(context.Background())
+	if s.chatArchive == nil {
+		return "", errNotFound
+	}
+	chatID, err := s.chatArchive.FindDirectChat(context.Background(), userA, userB)
 	if err != nil {
 		return "", err
 	}
-
-	target := []string{userA, userB}
-	slices.Sort(target)
-	for _, chatID := range chatIDs {
-		members, err := s.chatMembers(chatID)
-		if err != nil || len(members) != 2 {
-			continue
-		}
-		ids := []string{members[0].ID, members[1].ID}
-		slices.Sort(ids)
-		if ids[0] == target[0] && ids[1] == target[1] {
-			return chatID, nil
-		}
+	if chatID == "" {
+		return "", errNotFound
 	}
-	return "", errNotFound
+	return chatID, nil
 }
 
 func (s *Server) updateChatMediaVisibility(ctx context.Context, chatID string, desired string, chat chatPublic, user userPublic) error {

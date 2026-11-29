@@ -126,6 +126,7 @@ type Server struct {
 	pendingEvents          workruntime.PendingEventQueue
 	plugins                *plugins.PluginRegistry
 	eventBus               plugins.EventBus
+	userCache              *userSessionCache
 
 	sessions    *SessionRegistry
 	calls       *workruntime.CallCoordinator[*callSession]
@@ -301,6 +302,11 @@ func parseTime(value string) time.Time {
 }
 
 func (s *Server) getUserByID(userID string) (userPublic, error) {
+	if s.userCache != nil {
+		if cached, ok := s.userCache.get(userID); ok {
+			return cached, nil
+		}
+	}
 	u, err := s.loginAccounts.ByID(context.Background(), userID)
 	if err != nil {
 		if ports.IsNotFound(err) {
@@ -311,7 +317,16 @@ func (s *Server) getUserByID(userID string) (userPublic, error) {
 	user := s.userPublicFromAccount(u)
 	user.RoleID, _ = s.roles.UserRoleID(context.Background(), u.ID)
 	s.hydrateUserRole(context.Background(), &user)
+	if s.userCache != nil {
+		s.userCache.set(userID, user)
+	}
 	return user, nil
+}
+
+func (s *Server) invalidateUserCache(userID string) {
+	if s.userCache != nil {
+		s.userCache.invalidate(userID)
+	}
 }
 
 func (s *Server) userPublicFromAccount(u featureidentity.LoginAccount) userPublic {

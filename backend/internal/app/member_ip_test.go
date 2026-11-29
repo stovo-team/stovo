@@ -122,6 +122,9 @@ func (s memberAuthStoreMapFake) LoginAccountByID(_ context.Context, id string) (
 type memberRoleStoreFake struct{}
 
 func (memberRoleStoreFake) UserRoleID(context.Context, string) (string, error) { return "", nil }
+func (memberRoleStoreFake) UserRoleIDs(context.Context, []string) (map[string]string, error) {
+	return map[string]string{}, nil
+}
 func (memberRoleStoreFake) Get(context.Context, string, string) (featureroles.Role, error) {
 	return featureroles.Role{}, nil
 }
