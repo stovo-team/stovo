@@ -174,9 +174,11 @@ export function ImageEditorModal({ pending, onSave, onClose, isSelected, onToggl
     const x = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
     const y = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
 
-    currentStrokeRef.current.points.push({ x, y });
+    const currentStroke = currentStrokeRef.current;
+    currentStroke.points.push({ x, y });
+    const strokeSnapshot: Stroke = { ...currentStroke, points: [...currentStroke.points] };
     // Trigger re-render of canvas
-    setStrokes((prev) => [...prev.slice(0, -1), { ...currentStrokeRef.current! }]);
+    setStrokes((prev) => [...prev.slice(0, -1), strokeSnapshot]);
   };
 
   const handlePointerUp = () => {
@@ -194,7 +196,7 @@ export function ImageEditorModal({ pending, onSave, onClose, isSelected, onToggl
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     strokes.forEach((stroke) => {
-      if (stroke.points.length < 1) return;
+      if (!stroke?.points?.length) return;
       ctx.save();
       if (stroke.isEraser) {
         ctx.globalCompositeOperation = "destination-out";
@@ -271,7 +273,7 @@ export function ImageEditorModal({ pending, onSave, onClose, isSelected, onToggl
       const strokeCtx = strokeCanvas.getContext("2d");
       if (strokeCtx) {
         strokes.forEach((stroke) => {
-          if (stroke.points.length < 1) return;
+          if (!stroke?.points?.length) return;
           strokeCtx.save();
           if (stroke.isEraser) {
             strokeCtx.globalCompositeOperation = "destination-out";
