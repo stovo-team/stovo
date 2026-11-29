@@ -218,6 +218,61 @@ func (s *Store) ListMessageAttachmentFileIDs(ctx context.Context, messageID stri
 	return ids, nil
 }
 
+// LoadMessages loads messages by IDs with chat and sender edges.
+func (s *Store) LoadMessages(ctx context.Context, messageIDs []string) ([]*ent.Message, error) {
+	if len(messageIDs) == 0 {
+		return nil, nil
+	}
+	return s.Client.Message.Query().
+		Where(message.IDIn(messageIDs...)).
+		WithChat().
+		WithSender().
+		All(ctx)
+}
+
+// ListMessagesStatusesBatch returns statuses for multiple messages ordered by created_at.
+func (s *Store) ListMessagesStatusesBatch(ctx context.Context, messageIDs []string) ([]*ent.MessageStatus, error) {
+	if len(messageIDs) == 0 {
+		return nil, nil
+	}
+	return s.Client.MessageStatus.Query().
+		Where(messagestatus.IDIn(messageIDs...)).
+		Order(messagestatus.ByCreatedAt(sql.OrderAsc())).
+		All(ctx)
+}
+
+// ListMessagesReactionsBatch returns reactions for multiple messages ordered by emoji, created_at.
+func (s *Store) ListMessagesReactionsBatch(ctx context.Context, messageIDs []string) ([]*ent.MessageReaction, error) {
+	if len(messageIDs) == 0 {
+		return nil, nil
+	}
+	return s.Client.MessageReaction.Query().
+		Where(messagereaction.IDIn(messageIDs...)).
+		Order(
+			messagereaction.ByEmoji(sql.OrderAsc()),
+			messagereaction.ByCreatedAt(sql.OrderAsc()),
+		).
+		All(ctx)
+}
+
+// ListMessagesAttachmentFileIDsBatch returns file ids attached to multiple messages grouped by message id.
+func (s *Store) ListMessagesAttachmentFileIDsBatch(ctx context.Context, messageIDs []string) (map[string][]string, error) {
+	result := make(map[string][]string, len(messageIDs))
+	if len(messageIDs) == 0 {
+		return result, nil
+	}
+	rows, err := s.Client.MessageAttachment.Query().
+		Where(messageattachment.IDIn(messageIDs...)).
+		All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		result[r.ID] = append(result[r.ID], r.FileID)
+	}
+	return result, nil
+}
+
 // ActiveMessageMeta is a non-deleted message's id/chat/sender/created_at.
 type ActiveMessageMeta struct {
 	ID        string

@@ -37,6 +37,10 @@ type DetailStore interface {
 	ListStatuses(context.Context, string) ([]Status, error)
 	ListReactions(context.Context, string) ([]Reaction, error)
 	ListAttachmentFileIDs(context.Context, string) ([]string, error)
+	LoadDetailsBatch(context.Context, []string) (map[string]Detail, error)
+	ListStatusesBatch(context.Context, []string) (map[string][]Status, error)
+	ListReactionsBatch(context.Context, []string) (map[string][]Reaction, error)
+	ListAttachmentFileIDsBatch(context.Context, []string) (map[string][]string, error)
 }
 
 type DetailService struct{ store DetailStore }
@@ -56,4 +60,16 @@ func (s *DetailService) Reactions(ctx context.Context, messageID string) ([]Reac
 }
 func (s *DetailService) AttachmentFileIDs(ctx context.Context, messageID string) ([]string, error) {
 	return s.store.ListAttachmentFileIDs(ctx, messageID)
+}
+func (s *DetailService) LoadBatch(ctx context.Context, messageIDs []string) (map[string]Detail, error) {
+	return s.store.LoadDetailsBatch(ctx, messageIDs)
+}
+func (s *DetailService) StatusesBatch(ctx context.Context, messageIDs []string) (map[string][]Status, error) {
+	return s.store.ListStatusesBatch(ctx, messageIDs)
+}
+func (s *DetailService) ReactionsBatch(ctx context.Context, messageIDs []string) (map[string][]Reaction, error) {
+	return s.store.ListReactionsBatch(ctx, messageIDs)
+}
+func (s *DetailService) AttachmentFileIDsBatch(ctx context.Context, messageIDs []string) (map[string][]string, error) {
+	return s.store.ListAttachmentFileIDsBatch(ctx, messageIDs)
 }

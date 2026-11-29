@@ -843,14 +843,12 @@ func (s *Server) listMessagesPage(chatID string, user userPublic, before string,
 	if hasMore {
 		ids = ids[1:]
 	}
-	messages := make([]messagePublic, 0, len(ids))
-	for _, messageID := range ids {
-		message, err := s.buildMessage(messageID, user.ID)
-		if err != nil {
-			return nil, false, err
-		}
-		s.cleanupBrokenMessageAttachments(context.Background(), &message, user.ID)
-		messages = append(messages, message)
+	messages, err := s.buildMessages(context.Background(), ids, user.ID)
+	if err != nil {
+		return nil, false, err
+	}
+	for index := range messages {
+		s.cleanupBrokenMessageAttachments(context.Background(), &messages[index], user.ID)
 	}
 	rootMessageIDs := make([]string, 0, len(messages))
 	for _, message := range messages {
