@@ -83,5 +83,14 @@ describe("Storage mobile source dropdown", () => {
       /\.storage-mobile-source-copy[^{]*\{[^}]*align-items:\s*center/
     );
   });
+
+  it("limits minimized-layout 16px avatars to desktop source rows", () => {
+    expect(styles).toMatch(
+      /\.storage-page\.storage-page--minimized-layout \.storage-source \.storage-source-avatar\s*\{[^}]*height:\s*16px;[^}]*width:\s*16px/
+    );
+    expect(styles).not.toMatch(
+      /\.storage-page\.storage-page--minimized-layout \.storage-source-avatar\s*\{/
+    );
+  });
 });
 
