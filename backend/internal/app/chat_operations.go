@@ -437,6 +437,13 @@ func (s *Server) resolveChatMembers(user userPublic, rawMemberIDs []string) ([]s
 	return memberIDs, nil
 }
 
+type chatBatchData struct {
+	hasUnreadBatch   bool
+	unreadCount      int
+	hasApprovalBatch bool
+	mediaApprovals   []string
+}
+
 func (s *Server) listChats(user userPublic) ([]chatPublic, error) {
 	// The archive is a first-class personal chat: it exists as soon as the
 	// user loads their chat list, rather than only after their first save.
@@ -448,9 +455,31 @@ func (s *Server) listChats(user userPublic) ([]chatPublic, error) {
 		return nil, err
 	}
 
+	chatIDs := make([]string, len(rows))
+	directIDs := make([]string, 0, len(rows))
+	for i, r := range rows {
+		chatIDs[i] = r.ID
+		if r.Type == "direct" {
+			directIDs = append(directIDs, r.ID)
+		}
+	}
+	unreadCounts, unreadErr := s.messageUnread.Counts(context.Background(), chatIDs, user.ID)
+	approvalBatch := len(directIDs) == 0
+	approvals := make(map[string][]string)
+	if len(directIDs) > 0 {
+		var err error
+		approvals, err = s.chatArchive.MediaApprovalUserIDsBatch(context.Background(), directIDs)
+		approvalBatch = err == nil
+	}
+
 	chats := make([]chatPublic, 0, len(rows))
 	for _, row := range rows {
-		chat, err := s.buildChatPublicFromRow(row, user)
+		chat, err := s.buildChatPublicFromRow(row, user, chatBatchData{
+			hasUnreadBatch:   unreadErr == nil,
+			unreadCount:      unreadCounts[row.ID],
+			hasApprovalBatch: approvalBatch,
+			mediaApprovals:   approvals[row.ID],
+		})
 		if err == nil {
 			chats = append(chats, chat)
 		}
@@ -517,7 +546,7 @@ func (s *Server) buildChatPublic(chatID string, user userPublic) (chatPublic, er
 	return s.buildChatPublicFromRow(row, user)
 }
 
-func (s *Server) buildChatPublicFromRow(c featurechats.ChatDetails, user userPublic) (chatPublic, error) {
+func (s *Server) buildChatPublicFromRow(c featurechats.ChatDetails, user userPublic, batch ...chatBatchData) (chatPublic, error) {
 	if c.FamilyID != user.FamilyID {
 		return chatPublic{}, errNotFound
 	}
@@ -587,20 +616,32 @@ func (s *Server) buildChatPublicFromRow(c featurechats.ChatDetails, user userPub
 	}
 	chat.Members = members
 
-	unread, err := s.unreadCount(chat.ID, user.ID)
-	if err != nil {
-		return chatPublic{}, err
+	if len(batch) > 0 && batch[0].hasUnreadBatch {
+		chat.UnreadCount = batch[0].unreadCount
+	} else {
+		unread, err := s.unreadCount(chat.ID, user.ID)
+		if err != nil {
+			return chatPublic{}, err
+		}
+		chat.UnreadCount = unread
 	}
-	chat.UnreadCount = unread
 	if err := s.populateLastMessagePreview(&chat); err != nil {
 		return chatPublic{}, err
 	}
 
 	if chat.Type == "direct" {
 		chat.MediaVisibilityApprovalRequired = 2
-		count, approved, err := s.directApprovalStatus(chat.ID, user.ID)
-		if err != nil {
-			return chatPublic{}, err
+		var count int
+		var approved bool
+		if len(batch) > 0 && batch[0].hasApprovalBatch {
+			count = len(batch[0].mediaApprovals)
+			approved = slices.Contains(batch[0].mediaApprovals, user.ID)
+		} else {
+			var err error
+			count, approved, err = s.directApprovalStatus(chat.ID, user.ID)
+			if err != nil {
+				return chatPublic{}, err
+			}
 		}
 		chat.MediaVisibilityApprovalCount = count
 		chat.MyMediaVisibilityApproval = approved

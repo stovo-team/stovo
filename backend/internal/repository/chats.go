@@ -455,6 +455,70 @@ func (s *Store) ListMediaApprovalUserIDs(ctx context.Context, chatID string) ([]
 	return ids, nil
 }
 
+// UnreadMessageCounts returns a map of chat_id -> unread message count for the given user across multiple chats.
+func (s *Store) UnreadMessageCounts(ctx context.Context, chatIDs []string, userID string) (map[string]int, error) {
+	result := make(map[string]int, len(chatIDs))
+	if len(chatIDs) == 0 {
+		return result, nil
+	}
+	prefs, err := s.Client.ChatPreference.Query().
+		Where(chatpreference.IDIn(chatIDs...), chatpreference.UserIDEQ(userID)).
+		All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	lastReadMap := make(map[string]*string, len(prefs))
+	for _, p := range prefs {
+		lastReadMap[p.ID] = p.LastReadAt
+	}
+	orPreds := make([]predicate.Message, 0, len(chatIDs))
+	for _, chatID := range chatIDs {
+		conds := []predicate.Message{message.ChatIDEQ(chatID)}
+		if lr, ok := lastReadMap[chatID]; ok && lr != nil {
+			conds = append(conds, message.CreatedAtGT(*lr))
+		}
+		orPreds = append(orPreds, message.And(conds...))
+	}
+	var rows []struct {
+		ChatID string `json:"chat_id"`
+		Count  int    `json:"count"`
+	}
+	err = s.Client.Message.Query().
+		Where(
+			message.DeletedAtIsNil(),
+			message.SenderIDNEQ(userID),
+			message.Or(orPreds...),
+		).
+		GroupBy(message.FieldChatID).
+		Aggregate(ent.Count()).
+		Scan(ctx, &rows)
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		result[r.ChatID] = r.Count
+	}
+	return result, nil
+}
+
+// ListMediaApprovalUserIDsBatch returns user_ids that approved family media visibility grouped by chat id.
+func (s *Store) ListMediaApprovalUserIDsBatch(ctx context.Context, chatIDs []string) (map[string][]string, error) {
+	result := make(map[string][]string, len(chatIDs))
+	if len(chatIDs) == 0 {
+		return result, nil
+	}
+	rows, err := s.Client.ChatMediaApproval.Query().
+		Where(chatmediaapproval.IDIn(chatIDs...)).
+		All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		result[r.ID] = append(result[r.ID], r.UserID)
+	}
+	return result, nil
+}
+
 // ListDirectChatIDs returns all direct chat ids.
 func (s *Store) ListDirectChatIDs(ctx context.Context) ([]string, error) {
 	chats, err := s.Client.Chat.Query().
