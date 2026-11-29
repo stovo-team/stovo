@@ -14,6 +14,53 @@ interface Stroke {
   isEraser?: boolean;
 }
 
+function pointToSegmentDistance(point: { x: number; y: number }, start: { x: number; y: number }, end: { x: number; y: number }) {
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  const lengthSquared = dx * dx + dy * dy;
+  const t = lengthSquared === 0 ? 0 : Math.max(0, Math.min(1, ((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared));
+  return Math.hypot(point.x - (start.x + t * dx), point.y - (start.y + t * dy));
+}
+
+function segmentsIntersect(a: { x: number; y: number }, b: { x: number; y: number }, c: { x: number; y: number }, d: { x: number; y: number }) {
+  const cross = (p: { x: number; y: number }, q: { x: number; y: number }, r: { x: number; y: number }) =>
+    (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
+  const abC = cross(a, b, c);
+  const abD = cross(a, b, d);
+  const cdA = cross(c, d, a);
+  const cdB = cross(c, d, b);
+  const onSegment = (p: { x: number; y: number }, q: { x: number; y: number }, r: { x: number; y: number }) =>
+    q.x >= Math.min(p.x, r.x) && q.x <= Math.max(p.x, r.x)
+    && q.y >= Math.min(p.y, r.y) && q.y <= Math.max(p.y, r.y);
+  if (abC === 0 && onSegment(a, c, b)) return true;
+  if (abD === 0 && onSegment(a, d, b)) return true;
+  if (cdA === 0 && onSegment(c, a, d)) return true;
+  if (cdB === 0 && onSegment(c, b, d)) return true;
+  return ((abC < 0 && abD > 0) || (abC > 0 && abD < 0))
+    && ((cdA < 0 && cdB > 0) || (cdA > 0 && cdB < 0));
+}
+
+function eraserTouchesStroke(eraser: Stroke, stroke: Stroke, width: number, height: number) {
+  const eraserPoints = eraser.points.map(({ x, y }) => ({ x: x * width, y: y * height }));
+  const strokePoints = stroke.points.map(({ x, y }) => ({ x: x * width, y: y * height }));
+  const radius = ((eraser.width + stroke.width) / 100) * width / 2;
+
+  for (let eraserIndex = 0; eraserIndex < eraserPoints.length; eraserIndex++) {
+    const eraserStart = eraserPoints[eraserIndex];
+    const eraserEnd = eraserPoints[eraserIndex + 1] ?? eraserStart;
+    for (let strokeIndex = 0; strokeIndex < strokePoints.length; strokeIndex++) {
+      const strokeStart = strokePoints[strokeIndex];
+      const strokeEnd = strokePoints[strokeIndex + 1] ?? strokeStart;
+      if (segmentsIntersect(eraserStart, eraserEnd, strokeStart, strokeEnd)
+        || pointToSegmentDistance(eraserStart, strokeStart, strokeEnd) <= radius
+        || pointToSegmentDistance(eraserEnd, strokeStart, strokeEnd) <= radius
+        || pointToSegmentDistance(strokeStart, eraserStart, eraserEnd) <= radius
+        || pointToSegmentDistance(strokeEnd, eraserStart, eraserEnd) <= radius) return true;
+    }
+  }
+  return false;
+}
+
 interface CropRect {
   x: number; // 0..100 percentage
   y: number; // 0..100 percentage
@@ -164,7 +211,7 @@ export function ImageEditorModal({ pending, onSave, onClose, isSelected, onToggl
       isEraser: drawTool === "eraser"
     };
     currentStrokeRef.current = newStroke;
-    setStrokes((prev) => [...prev, newStroke]);
+    if (!newStroke.isEraser) setStrokes((prev) => [...prev, newStroke]);
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -176,12 +223,19 @@ export function ImageEditorModal({ pending, onSave, onClose, isSelected, onToggl
 
     const currentStroke = currentStrokeRef.current;
     currentStroke.points.push({ x, y });
+    if (currentStroke.isEraser) return;
     const strokeSnapshot: Stroke = { ...currentStroke, points: [...currentStroke.points] };
     // Trigger re-render of canvas
     setStrokes((prev) => [...prev.slice(0, -1), strokeSnapshot]);
   };
 
   const handlePointerUp = () => {
+    const eraserStroke = currentStrokeRef.current;
+    if (eraserStroke?.isEraser && drawCanvasRef.current) {
+      const { width, height } = drawCanvasRef.current;
+      setStrokes((items) => items.filter((stroke) => !eraserTouchesStroke(eraserStroke, stroke, width, height)));
+      setDirty(true);
+    }
     setIsDrawing(false);
     currentStrokeRef.current = null;
   };
@@ -352,19 +406,11 @@ export function ImageEditorModal({ pending, onSave, onClose, isSelected, onToggl
             </div>
           )}
           <div className="image-editor-header-actions">
-            {dirty && (
-              <button
-                type="button"
-                className="image-editor-btn-save"
-                disabled={isProcessing}
-                onClick={() => void handleSave()}
-                aria-label={copy.done}
-              >
-                <Check size={18} />
-                <span>{isProcessing ? copy.saving : copy.done}</span>
-              </button>
-            )}
-            <PopupCloseButton className="image-editor-close-btn" onClick={onClose} ariaLabel={copy.close} />
+            <PopupCloseButton
+              className="image-editor-close-btn"
+              onClick={() => { if (dirty) void handleSave(); else onClose(); }}
+              ariaLabel={copy.close}
+            />
           </div>
         </header>
 
