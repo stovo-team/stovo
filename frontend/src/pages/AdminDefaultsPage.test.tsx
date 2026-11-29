@@ -84,4 +84,47 @@ describe("AdminDefaultsPage dropdown layout", () => {
     expect(mobileSizing).toMatch(/width: 180px;/);
     expect(mobileSizing).toMatch(/max-width: 55%;/);
   });
+
+  it("ensures sections inside admin-panel have zero padding to prevent double inner padding", () => {
+    const sectionRule = styles.match(/\.admin-page \.admin-panel > section[\s\S]*?\{([^}]*)\}/)?.[1] ?? "";
+    expect(sectionRule).toMatch(/padding:\s*0/);
+  });
+
+  it("reduces admin-panel inner padding on mobile", () => {
+    const mobileRule = styles.match(/@media \([^)]*max-width:[^)]*\)[\s\S]*?\.admin-page \.admin-panel[\s\S]*?\{([^}]*)\}/)?.[1] ?? "";
+    expect(mobileRule).toMatch(/padding:\s*12px(\s+14px)?/);
+  });
+
+  it("renders with a single inner padding on the panel and zero padding on the inner section", () => {
+    const styleEl = document.createElement("style");
+    styleEl.textContent = styles;
+    document.head.appendChild(styleEl);
+    try {
+      const container = document.createElement("div");
+      container.className = "app-shell app-frame admin-page admin-detail-page";
+      container.innerHTML = `
+        <section class="page-surface admin-surface">
+          <div class="settings-toggle-groups admin-panel">
+            <section>
+              <h2>Title</h2>
+            </section>
+          </div>
+        </section>
+      `;
+      document.body.appendChild(container);
+      const panel = container.querySelector<HTMLElement>(".admin-panel");
+      const section = panel?.querySelector<HTMLElement>("section");
+      expect(panel).toBeTruthy();
+      expect(section).toBeTruthy();
+      const panelStyle = getComputedStyle(panel!);
+      const sectionStyle = getComputedStyle(section!);
+      expect(panelStyle.paddingLeft).toBe("16px");
+      expect(sectionStyle.paddingLeft).toBe("0px");
+      expect(sectionStyle.paddingTop).toBe("0px");
+    } finally {
+      styleEl.remove();
+      document.body.innerHTML = "";
+    }
+  }, 15_000);
 });
+

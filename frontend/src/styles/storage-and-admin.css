@@ -1997,6 +1997,13 @@
     flex-wrap: wrap;
   }
 
+  .admin-page .admin-panel,
+  .admin-page .appearance-settings-panel,
+  .admin-page .encryption-settings-panel,
+  .admin-page .admin-role-editor {
+    padding: 12px 14px;
+  }
+
   .admin-member-context-menu {
     left: 0;
     right: auto;
@@ -2035,6 +2042,13 @@
   grid-column: 2;
   justify-content: flex-start;
   flex-wrap: wrap;
+}
+
+:root[data-platform="native"] .admin-page .admin-panel,
+:root[data-platform="native"] .admin-page .appearance-settings-panel,
+:root[data-platform="native"] .admin-page .encryption-settings-panel,
+:root[data-platform="native"] .admin-page .admin-role-editor {
+  padding: 12px 14px;
 }
 
 :root[data-platform="native"] .admin-member-context-menu {
