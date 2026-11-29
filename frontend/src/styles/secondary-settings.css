@@ -1580,6 +1580,7 @@
     margin-bottom: 4px;
   }
 
+  .admin-page .admin-panel,
   .admin-page .public-access-panel,
   .admin-page .encryption-settings-panel,
   .admin-page .media-quality-panel,
@@ -1595,7 +1596,7 @@
     box-shadow: none;
     margin: 0;
     min-width: 0;
-    padding: 16px;
+    padding: 12px 14px;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
