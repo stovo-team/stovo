@@ -419,8 +419,8 @@ func (s *Store) GetLastMessagePreviewsBatch(ctx context.Context, chatIDs []strin
 		return out, nil
 	}
 	type latestChatMessage struct {
-		ChatID        string
-		LatestCreated string
+		ChatID        string `json:"chat_id"`
+		LatestCreated string `json:"latest_created"`
 	}
 	latestTimes := make([]latestChatMessage, 0, len(chatIDs))
 	err := s.Client.Message.Query().Where(
