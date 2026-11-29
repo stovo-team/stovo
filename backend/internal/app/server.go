@@ -317,7 +317,7 @@ func (s *Server) getUserByID(userID string) (userPublic, error) {
 	user := s.userPublicFromAccount(u)
 	user.RoleID, _ = s.roles.UserRoleID(context.Background(), u.ID)
 	s.hydrateUserRole(context.Background(), &user)
-	if s.userCache != nil {
+	if s.userCache != nil && user.IsActive {
 		s.userCache.set(userID, user)
 	}
 	return user, nil

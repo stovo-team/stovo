@@ -157,6 +157,9 @@ func (s *Server) commitChatImport(ctx context.Context, user userPublic, idempote
 		}
 		return nil, 0, newStatusError(http.StatusInternalServerError, "Could not import chat")
 	}
+	if !result.Replayed {
+		s.bumpChatListRevision(ctx)
+	}
 	chat, err := s.buildChatPublic(result.ChatID, user)
 	if err != nil {
 		return nil, 0, newStatusError(http.StatusInternalServerError, "Chat was imported but could not be loaded")
