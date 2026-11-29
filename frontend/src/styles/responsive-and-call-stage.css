@@ -1,5 +1,6 @@
 .login-page-shell {
   align-items: center;
+  background-color: var(--color-palette-7b2817bf9b80);
   box-sizing: border-box;
   display: flex;
   isolation: isolate;
@@ -10,30 +11,19 @@
   position: relative;
 }
 
-.login-page-shell::before,
-.login-page-shell::after {
-  content: "";
+.login-page-lines {
+  height: 100%;
+  inset: 0;
   pointer-events: none;
   position: absolute;
-  z-index: -1;
+  width: 100%;
+  z-index: 0;
 }
 
-.login-page-shell::before {
-  aspect-ratio: 1;
-  border: 1px solid color-mix(in srgb, var(--accent-primary) 14%, transparent);
-  border-radius: var(--radius-circle);
-  height: min(72vw, 740px);
-  right: -12vw;
-  top: -34vw;
-  width: min(72vw, 740px);
-}
-
-.login-page-shell::after {
-  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--accent-primary) 13%, transparent), transparent 70%);
-  height: min(70vw, 720px);
-  left: -30vw;
-  top: 18%;
-  width: min(70vw, 720px);
+.login-page-lines path {
+  fill: none;
+  stroke: #a84f18;
+  stroke-width: 1.25;
 }
 
 .login-brand-lockup {

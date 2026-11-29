@@ -282,6 +282,18 @@ export default function LoginPage() {
 
   return (
     <main className="app-shell login-page-shell">
+      <svg
+        aria-hidden="true"
+        className="login-page-lines"
+        focusable="false"
+        preserveAspectRatio="xMidYMid slice"
+        viewBox="0 0 1440 1024"
+      >
+        <path d="M-40 650C110 500 280 365 510 265S930 125 1120 103 1370 34 1480-40" />
+        <path d="M1035 198c105-58 250-100 450-107" />
+        <path d="M-50 716c155 124 310 180 520 206s450 48 715 142" />
+        <path d="M-20 850c185 30 288 95 520 188" />
+      </svg>
       <div className="login-brand-lockup">
         <StovoLogo className="auth-brand-logo" title="Stovo Spaces" />
         <div className="auth-brand-info">
