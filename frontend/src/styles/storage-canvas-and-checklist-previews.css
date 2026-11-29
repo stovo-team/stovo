@@ -204,6 +204,8 @@
 .storage-files-heading h2 { margin: 0; }
 .storage-files-upload { background: var(--color-palette-f53074ef7f6d); border: 1px solid var(--color-palette-e6ea9d079931); color: var(--color-palette-f4d519fbd522); height: 38px; width: 38px; }
 .storage-files-upload:hover { background: var(--color-palette-74c5bca9702f); border-color: var(--accent-primary); }
+.storage-page .storage-layout:has(.popup-backdrop) { position: relative; z-index: 1000; }
+.storage-page:has(.popup-backdrop) > .app-nav { z-index: 90 !important; }
 .storage-collection-dialog { background: var(--color-palette-1cff50754b9a); border-color: var(--color-palette-564270883802); border-radius: var(--radius-panel); gap: 16px; max-width: 680px; padding: 24px; }
 .storage-collection-create { grid-template-rows: auto auto auto auto 1fr auto; min-height: 460px; }
 .storage-collection-create .storage-popup-select-field > label { padding-inline-start: 8px; }
