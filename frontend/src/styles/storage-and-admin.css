@@ -10,7 +10,14 @@
 .storage-page .storage-source.active .storage-source-avatar { background: var(--color-palette-ef815a370901); color: var(--color-palette-694fb810fefe); }
 .storage-page .storage-source .storage-source-avatar--all,
 .storage-page .storage-source.active .storage-source-avatar--all,
-.storage-page .storage-mobile-source-menu .storage-source-avatar--all { background: var(--accent-soft); border-color: transparent; color: var(--accent-primary); }
+.storage-page .storage-mobile-source-menu .storage-source-avatar--all,
+.storage-page .storage-mobile-source-trigger .storage-source-avatar--all { background: var(--accent-soft); border-color: transparent; color: var(--accent-primary); }
+.storage-page .storage-source-avatar .entity-avatar,
+.storage-page .storage-source-avatar .avatar {
+  border-radius: inherit;
+  height: 100%;
+  width: 100%;
+}
 .storage-page .storage-source-avatar--archive {
   background: var(--accent-primary);
   border-color: var(--accent-primary);

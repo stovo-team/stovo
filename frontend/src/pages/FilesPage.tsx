@@ -614,10 +614,31 @@ export default function FilesPage() {
               aria-haspopup="listbox"
               onClick={() => setIsSourceMenuOpen((isOpen) => !isOpen)}
             >
-              <span className="storage-mobile-source-copy">
-                <strong>{selectedSource?.label ?? strings.files.allChats}</strong><span className="storage-mobile-source-divider" aria-hidden="true">•</span><small>{selectedSource?.fileCount ?? files.length} files</small>
-              </span>
-              <ChevronDown aria-hidden="true" size={20} />
+              <div className="storage-mobile-source-trigger-main">
+                {selectedSource ? (
+                  <span className={`storage-source-avatar${selectedSource.avatarKind === "archive" ? " storage-source-avatar--archive" : ""}`}>
+                    <StorageSourceAvatar
+                      accessToken={accessToken}
+                      file={selectedSource.avatarFile as FamilyFile | null}
+                      kind={selectedSource.avatarKind}
+                      label={selectedSource.label}
+                      minimizedLayout={Boolean(family?.minimizedChatLayout)}
+                      entityId={selectedSource.avatarEntityId}
+                      mode={selectedSource.avatarMode}
+                      symbolId={selectedSource.avatarSymbolId}
+                      colorId={selectedSource.avatarColorId}
+                    />
+                  </span>
+                ) : (
+                  <span className="storage-source-avatar storage-source-avatar--all" aria-hidden="true">
+                    <MessageCircle size={19} />
+                  </span>
+                )}
+                <span className="storage-mobile-source-copy">
+                  <strong>{selectedSource?.label ?? strings.files.allChats}</strong><span className="storage-mobile-source-divider" aria-hidden="true">•</span><small>{selectedSource?.fileCount ?? files.length} files</small>
+                </span>
+              </div>
+              <ChevronDown className="storage-mobile-source-chevron" aria-hidden="true" size={20} />
             </button>
             {isSourceMenuOpen && (
               <div className="storage-mobile-source-menu" role="listbox" aria-label={strings.files.storageSource}>

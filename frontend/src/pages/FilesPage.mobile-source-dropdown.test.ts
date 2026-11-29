@@ -54,7 +54,10 @@ describe("Storage mobile source dropdown", () => {
     );
   });
 
-  it("renders chat name and file count on a single line with dot divider and compact dropdown height", () => {
+  it("renders chat name, file count, and leading avatar with comfortable trigger height and body font", () => {
+    expect(page).toMatch(
+      /className="storage-mobile-source-trigger"[\s\S]*?storage-mobile-source-trigger-main[\s\S]*?storage-source-avatar/
+    );
     expect(page).toMatch(
       /className="storage-mobile-source-copy"[\s\S]*?<strong[\s\S]*?<span[^>]*class(?:Name)?="[^"]*storage-mobile-source-divider[^"]*"[^>]*>•<\/span>[\s\S]*?<small>/
     );
@@ -62,10 +65,16 @@ describe("Storage mobile source dropdown", () => {
       /className="storage-mobile-source-option-copy"[\s\S]*?<strong[\s\S]*?<span[^>]*class(?:Name)?="[^"]*storage-mobile-source-divider[^"]*"[^>]*>•<\/span>[\s\S]*?<small>/
     );
     expect(styles).toMatch(
-      /@media \(max-width:\s*1024px\)[\s\S]*\.storage-mobile-source-trigger[\s\S]*min-height:\s*42px/
+      /@media \(max-width:\s*1024px\)[\s\S]*\.storage-mobile-source-trigger[\s\S]*min-height:\s*50px/
     );
     expect(styles).toMatch(
-      /@media \(max-width:\s*1024px\)[\s\S]*\.storage-mobile-source-menu button[\s\S]*min-height:\s*42px/
+      /\.storage-mobile-source-trigger \.storage-mobile-source-copy strong\s*\{[^}]*font-size:\s*var\(--font-size-body\)/
+    );
+    expect(styles).toMatch(
+      /\.storage-mobile-source-trigger \.storage-source-avatar[\s\S]*?height:\s*32px;[\s\S]*?width:\s*32px/
+    );
+    expect(styles).toMatch(
+      /\.storage-page \.storage-source-avatar \.entity-avatar[\s\S]*?height:\s*100%;[\s\S]*?width:\s*100%/
     );
     expect(styles).toMatch(
       /\.storage-mobile-source-copy[^{]*\{[^}]*display:\s*flex/
