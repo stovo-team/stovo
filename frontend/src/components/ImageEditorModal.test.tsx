@@ -357,6 +357,11 @@ describe("ImageEditorModal", () => {
     const styles = readCssSource("src/styles.css");
     expect(styles).toContain(".image-editor-header { padding-top: max(12px, env(safe-area-inset-top, 0px)); }");
 
+    const closeButtonMatch = styles.match(/\.image-editor-modal \.image-editor-close-btn\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(closeButtonMatch).toContain("position: absolute;");
+    expect(closeButtonMatch).toContain("right: 14px;");
+    expect(closeButtonMatch).toContain("top: max(12px, env(safe-area-inset-top, 0px));");
+
     const checkboxMatch = styles.match(/\.image-editor-header\s+\.image-editor-select-btn\.media-tile-checkbox\s*\{([^}]*)\}/)?.[1] ?? "";
     expect(checkboxMatch).toContain("width: 24px;");
     expect(checkboxMatch).toContain("height: 24px;");
