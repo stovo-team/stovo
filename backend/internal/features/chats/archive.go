@@ -8,6 +8,7 @@ type ArchiveStore interface {
 	FindArchive(context.Context, string, string) (string, error)
 	EnsureArchive(context.Context, CreateChat) (string, error)
 	MediaApprovalUserIDs(context.Context, string) ([]string, error)
+	MediaApprovalUserIDsBatch(context.Context, []string) (map[string][]string, error)
 	DirectChatIDs(context.Context) ([]string, error)
 	FindDirectChat(context.Context, string, string) (string, error)
 	Members(context.Context, string) ([]Member, error)
@@ -18,7 +19,7 @@ type ArchiveStore interface {
 type Member struct {
 	ID, DisplayName, Username, Role, LastSeenVisibility string
 	PublicKey, LastSeenAt, ProfilePhotoFileID           *string
-	AvatarMode, AvatarSymbolID, AvatarColorID            *string
+	AvatarMode, AvatarSymbolID, AvatarColorID           *string
 }
 
 type MessagePreview struct {
@@ -43,6 +44,9 @@ func (s *ArchiveService) Ensure(ctx context.Context, command CreateChat) (string
 
 func (s *ArchiveService) MediaApprovalUserIDs(ctx context.Context, chatID string) ([]string, error) {
 	return s.store.MediaApprovalUserIDs(ctx, chatID)
+}
+func (s *ArchiveService) MediaApprovalUserIDsBatch(ctx context.Context, chatIDs []string) (map[string][]string, error) {
+	return s.store.MediaApprovalUserIDsBatch(ctx, chatIDs)
 }
 
 func (s *ArchiveService) DirectChatIDs(ctx context.Context) ([]string, error) {

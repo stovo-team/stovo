@@ -18,6 +18,9 @@ func (s *Store) EnsureArchive(ctx context.Context, command featurechats.CreateCh
 func (s *Store) MediaApprovalUserIDs(ctx context.Context, chatID string) ([]string, error) {
 	return s.repository.ListMediaApprovalUserIDs(ctx, chatID)
 }
+func (s *Store) MediaApprovalUserIDsBatch(ctx context.Context, chatIDs []string) (map[string][]string, error) {
+	return s.repository.ListMediaApprovalUserIDsBatch(ctx, chatIDs)
+}
 func (s *Store) DirectChatIDs(ctx context.Context) ([]string, error) {
 	return s.repository.ListDirectChatIDs(ctx)
 }
