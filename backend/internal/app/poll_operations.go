@@ -8,18 +8,19 @@ import (
 
 	"github.com/google/uuid"
 
+	featureidentity "stovo-messenger/backend/internal/features/identity"
 	featuremessages "stovo-messenger/backend/internal/features/messages"
 	featurepolls "stovo-messenger/backend/internal/features/polls"
 )
 
 type userSummaryPublic struct {
-	ID           string      `json:"id"`
-	DisplayName  string      `json:"displayName"`
-	Username     string      `json:"username"`
-	ProfilePhoto *filePublic `json:"profilePhoto,omitempty"`
-	AvatarMode *string `json:"avatarMode,omitempty"`
-	AvatarSymbolID *string `json:"avatarSymbolId,omitempty"`
-	AvatarColorID *string `json:"avatarColorId,omitempty"`
+	ID             string      `json:"id"`
+	DisplayName    string      `json:"displayName"`
+	Username       string      `json:"username"`
+	ProfilePhoto   *filePublic `json:"profilePhoto,omitempty"`
+	AvatarMode     *string     `json:"avatarMode,omitempty"`
+	AvatarSymbolID *string     `json:"avatarSymbolId,omitempty"`
+	AvatarColorID  *string     `json:"avatarColorId,omitempty"`
 }
 
 func (s *Server) buildPollPublic(ctx context.Context, pollID string, viewerID string) (pollPublic, error) {
@@ -128,14 +129,14 @@ func (s *Server) createPoll(ctx context.Context, user userPublic, chatID string,
 	createdAtStr := nowString()
 
 	err = s.messagePersistence.Create(ctx, featuremessages.MessageBundle{
-		MessageID:           messageID,
-		ChatID:              chatID,
-		SenderID:            user.ID,
-		Type:                "poll",
-		Content:             &question,
-		ReplyToMessageID:    request.ReplyToMessageID,
-		MessageKind:         "chat",
-		CreatedAt:           createdAtStr,
+		MessageID:        messageID,
+		ChatID:           chatID,
+		SenderID:         user.ID,
+		Type:             "poll",
+		Content:          &question,
+		ReplyToMessageID: request.ReplyToMessageID,
+		MessageKind:      "chat",
+		CreatedAt:        createdAtStr,
 	})
 	if err != nil {
 		return nil, 0, newStatusError(http.StatusInternalServerError, "Could not create poll message")
@@ -278,20 +279,60 @@ func (s *Server) getPollVoters(ctx context.Context, user userPublic, pollID stri
 		return nil, 0, newStatusError(http.StatusInternalServerError, "Could not load poll votes")
 	}
 
-	voterMap := make(map[string][]userSummaryPublic)
-	for _, v := range votes {
-		u, err := s.getUserByID(v.UserID)
-		if err != nil {
+	voterIDs := make([]string, 0, len(votes))
+	seenVoters := make(map[string]struct{}, len(votes))
+	for _, vote := range votes {
+		if _, ok := seenVoters[vote.UserID]; ok {
 			continue
 		}
+		seenVoters[vote.UserID] = struct{}{}
+		voterIDs = append(voterIDs, vote.UserID)
+	}
+	accounts, err := s.loginAccounts.ByIDs(ctx, voterIDs)
+	if err != nil {
+		// Preserve the old best-effort behavior if the batch query is unavailable.
+		accounts = make([]featureidentity.LoginAccount, 0, len(voterIDs))
+		for _, voterID := range voterIDs {
+			if account, lookupErr := s.loginAccounts.ByID(ctx, voterID); lookupErr == nil {
+				accounts = append(accounts, account)
+			}
+		}
+	}
+	accountByID := make(map[string]featureidentity.LoginAccount, len(accounts))
+	for _, account := range accounts {
+		accountByID[account.ID] = account
+	}
+	photoIDs := make([]string, 0, len(accountByID))
+	photoViewers := make(map[string]string, len(accountByID))
+	for _, account := range accountByID {
+		if account.ProfilePhotoFileID == nil || *account.ProfilePhotoFileID == "" {
+			continue
+		}
+		photoIDs = append(photoIDs, *account.ProfilePhotoFileID)
+		photoViewers[*account.ProfilePhotoFileID] = account.ID
+	}
+	photos := s.buildFilePublicBatch(photoIDs, photoViewers)
+
+	voterMap := make(map[string][]userSummaryPublic)
+	for _, v := range votes {
+		account, ok := accountByID[v.UserID]
+		if !ok {
+			continue
+		}
+		var profilePhoto *filePublic
+		if account.ProfilePhotoFileID != nil {
+			if file, exists := photos[*account.ProfilePhotoFileID]; exists && file.DeletedAt == nil {
+				profilePhoto = &file
+			}
+		}
 		voterMap[v.OptionID] = append(voterMap[v.OptionID], userSummaryPublic{
-			ID:           u.ID,
-			DisplayName:  u.DisplayName,
-			Username:     u.Username,
-			ProfilePhoto: u.ProfilePhoto,
-			AvatarMode: u.AvatarMode,
-			AvatarSymbolID: u.AvatarSymbolID,
-			AvatarColorID: u.AvatarColorID,
+			ID:             account.ID,
+			DisplayName:    account.DisplayName,
+			Username:       account.Username,
+			ProfilePhoto:   profilePhoto,
+			AvatarMode:     account.AvatarMode,
+			AvatarSymbolID: account.AvatarSymbolID,
+			AvatarColorID:  account.AvatarColorID,
 		})
 	}
 
@@ -301,7 +342,7 @@ func (s *Server) getPollVoters(ctx context.Context, user userPublic, pollID stri
 func (s *Server) broadcastPollEvent(chat chatPublic, event string, payload any) {
 	for _, m := range chat.Members {
 		if s.sockets != nil {
-			_ = s.sockets.To("user:" + m.ID).Emit(event, payload)
+			_ = s.sockets.To("user:"+m.ID).Emit(event, payload)
 		}
 	}
 }

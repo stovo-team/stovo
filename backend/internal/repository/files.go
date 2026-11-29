@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"slices"
 
 	"entgo.io/ent/dialect/sql"
 
@@ -147,6 +148,95 @@ func (s *Store) LoadFileDetail(ctx context.Context, fileID, viewerID string) (*F
 		return nil, err
 	}
 	return detail, nil
+}
+
+// LoadFileDetailsBatch returns file projections and viewer preferences with a
+// bounded number of queries, including legacy chat metadata derived from an
+// attached message where the file itself has no chat_id.
+func (s *Store) LoadFileDetailsBatch(ctx context.Context, fileIDs []string, viewers map[string]string) (map[string]*FileDetail, error) {
+	out := make(map[string]*FileDetail, len(fileIDs))
+	ids := slices.Compact(slices.Clone(fileIDs))
+	slices.Sort(ids)
+	ids = slices.Compact(ids)
+	if len(ids) == 0 {
+		return out, nil
+	}
+	files, err := s.Client.File.Query().Where(file.IDIn(ids...)).WithChat().All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, f := range files {
+		detail := &FileDetail{File: f}
+		if f.Edges.Chat != nil {
+			detail.ChatTitle = f.Edges.Chat.Title
+			t := f.Edges.Chat.Type
+			detail.ChatType = &t
+		}
+		out[f.ID] = detail
+	}
+	attachments, err := s.Client.MessageAttachment.Query().Where(messageattachment.FileIDIn(ids...)).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	messageIDs := make([]string, 0, len(attachments))
+	fileByMessage := make(map[string]string, len(attachments))
+	for _, a := range attachments {
+		if _, ok := out[a.FileID]; !ok {
+			continue
+		}
+		detail := out[a.FileID]
+		if detail.OriginMessageID == nil {
+			id := a.ID
+			detail.OriginMessageID = &id
+		}
+		if detail.File.ChatID == nil {
+			if _, ok := fileByMessage[a.ID]; !ok {
+				fileByMessage[a.ID] = a.FileID
+				messageIDs = append(messageIDs, a.ID)
+			}
+		}
+	}
+	if len(messageIDs) > 0 {
+		messages, err := s.Client.Message.Query().Where(message.IDIn(messageIDs...)).WithChat().All(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, m := range messages {
+			if m.Edges.Chat == nil {
+				continue
+			}
+			detail := out[fileByMessage[m.ID]]
+			chatID := m.ChatID
+			detail.File.ChatID = &chatID
+			detail.ChatTitle = m.Edges.Chat.Title
+			chatType := m.Edges.Chat.Type
+			detail.ChatType = &chatType
+		}
+	}
+	viewerIDs := make([]string, 0, len(viewers))
+	for _, viewerID := range viewers {
+		if viewerID != "" {
+			viewerIDs = append(viewerIDs, viewerID)
+		}
+	}
+	slices.Sort(viewerIDs)
+	viewerIDs = slices.Compact(viewerIDs)
+	if len(viewerIDs) > 0 {
+		preferences, err := s.Client.FilePreference.Query().Where(filepreference.IDIn(ids...), filepreference.UserIDIn(viewerIDs...)).All(ctx)
+		if err != nil {
+			return nil, err
+		}
+		favoriteByKey := make(map[string]bool, len(preferences))
+		for _, p := range preferences {
+			favoriteByKey[p.ID+"\x00"+p.UserID] = p.IsFavorite
+		}
+		for fileID, viewerID := range viewers {
+			if detail := out[fileID]; detail != nil {
+				detail.IsFavorite = favoriteByKey[fileID+"\x00"+viewerID]
+			}
+		}
+	}
+	return out, nil
 }
 
 // ListVisibleFamilyFileIDs returns non-deleted family files that are either

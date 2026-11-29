@@ -134,6 +134,14 @@ func (s *Store) UserByID(ctx context.Context, userID string) (*ent.User, error) 
 	return s.Client.User.Get(ctx, userID)
 }
 
+// UsersByIDs loads all matching user records in one query.
+func (s *Store) UsersByIDs(ctx context.Context, userIDs []string) ([]*ent.User, error) {
+	if len(userIDs) == 0 {
+		return []*ent.User{}, nil
+	}
+	return s.Client.User.Query().Where(user.IDIn(userIDs...)).All(ctx)
+}
+
 // UserByUsernameFold loads a user with case-insensitive username match (lower(username) = lower(?)).
 func (s *Store) UserByUsernameFold(ctx context.Context, username string) (*ent.User, error) {
 	return s.Client.User.Query().
@@ -282,9 +290,15 @@ func (s *Store) UpdateUserProfile(ctx context.Context, userID string, p UpdateUs
 		} else if p.ProfilePhotoFileID != nil {
 			upd.SetProfilePhotoFileID(*p.ProfilePhotoFileID)
 		}
-		if p.AvatarMode != nil { upd.SetProfileAvatarMode(*p.AvatarMode) }
-		if p.AvatarSymbolID != nil { upd.SetProfileAvatarSymbolID(*p.AvatarSymbolID) }
-		if p.AvatarColorID != nil { upd.SetProfileAvatarColorID(*p.AvatarColorID) }
+		if p.AvatarMode != nil {
+			upd.SetProfileAvatarMode(*p.AvatarMode)
+		}
+		if p.AvatarSymbolID != nil {
+			upd.SetProfileAvatarSymbolID(*p.AvatarSymbolID)
+		}
+		if p.AvatarColorID != nil {
+			upd.SetProfileAvatarColorID(*p.AvatarColorID)
+		}
 		if p.ProfileVisibility != nil {
 			upd.SetProfileVisibility(*p.ProfileVisibility)
 		}

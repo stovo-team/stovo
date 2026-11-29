@@ -15,6 +15,9 @@ type accessStoreFake struct {
 func (f accessStoreFake) LoadAccessRecord(context.Context, string, string) (AccessRecord, error) {
 	return AccessRecord{}, f.err
 }
+func (f accessStoreFake) LoadAccessRecords(context.Context, []string, map[string]string) (map[string]AccessRecord, error) {
+	return map[string]AccessRecord{}, f.err
+}
 func (f accessStoreFake) ChatMediaVisibility(context.Context, string) (string, error) {
 	return f.visibility, f.err
 }

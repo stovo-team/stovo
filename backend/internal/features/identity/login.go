@@ -9,7 +9,7 @@ type LoginAccount struct {
 	ID, FamilyID, Username, PasswordHash, DisplayName, Role string
 	IsActive                                                bool
 	PublicKey, ProfilePhotoFileID                           *string
-	AvatarMode, AvatarSymbolID, AvatarColorID                *string
+	AvatarMode, AvatarSymbolID, AvatarColorID               *string
 	CreatedAt                                               string
 	LastSeenAt                                              *string
 	ProfileVisibility, LastSeenVisibility                   string
@@ -22,6 +22,7 @@ type LoginAccount struct {
 type LoginAccountStore interface {
 	LoginAccountByUsername(context.Context, string) (LoginAccount, error)
 	LoginAccountByID(context.Context, string) (LoginAccount, error)
+	LoginAccountsByIDs(context.Context, []string) ([]LoginAccount, error)
 }
 
 type LoginAccountService struct{ store LoginAccountStore }
@@ -38,4 +39,8 @@ func (s *LoginAccountService) ByUsername(ctx context.Context, username string) (
 // middleware without exposing an Ent user to the transport layer.
 func (s *LoginAccountService) ByID(ctx context.Context, id string) (LoginAccount, error) {
 	return s.store.LoginAccountByID(ctx, id)
+}
+
+func (s *LoginAccountService) ByIDs(ctx context.Context, ids []string) ([]LoginAccount, error) {
+	return s.store.LoginAccountsByIDs(ctx, ids)
 }

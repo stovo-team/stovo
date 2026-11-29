@@ -327,6 +327,7 @@ func (s *Server) invalidateUserCache(userID string) {
 	if s.userCache != nil {
 		s.userCache.invalidate(userID)
 	}
+	s.bumpChatListRevision(context.Background())
 }
 
 func (s *Server) userPublicFromAccount(u featureidentity.LoginAccount) userPublic {
