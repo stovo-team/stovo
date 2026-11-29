@@ -305,6 +305,7 @@ func (s *Server) assignServerRole(ctx context.Context, familyID, userID, roleID 
 	if _, err := s.loadServerRole(ctx, familyID, roleID); err != nil {
 		return err
 	}
+	s.invalidateUserCache(userID)
 	return s.roles.Assign(ctx, familyID, userID, roleID)
 }
 

@@ -84,6 +84,7 @@ func NewWithDependencies(deps Dependencies) (*Server, error) {
 		pendingEvents:          deps.PendingEvents,
 		plugins:                deps.Plugins,
 		eventBus:               deps.EventBus,
+		userCache:              newUserSessionCache(time.Minute),
 		sessions:               NewSessionRegistry(), calls: NewCallManager(), events: NewEventDeduplicator(),
 		callTimeout: 30 * time.Second, ntfyRetryCh: make(chan ntfyRetryItem, 100),
 		lifecycle: workruntime.NewLifecycle(context.Background()),

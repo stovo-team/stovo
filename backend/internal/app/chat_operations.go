@@ -68,6 +68,7 @@ func (s *Server) createChat(ctx context.Context, user userPublic, kind string, r
 		if err := s.chatCreation.Create(ctx, featurechats.CreateChat{ID: chatID, FamilyID: user.FamilyID, Type: "direct", CreatedBy: user.ID, MediaVisibility: "members", EncryptionProtocol: s.defaultMessageEncryptionProtocol(user.FamilyID), CreatedAt: nowString(), MemberIDs: []string{user.ID, target.ID}, CreatePreferences: true}); err != nil {
 			return nil, 0, newStatusError(http.StatusInternalServerError, "Could not create direct chat")
 		}
+		s.bumpChatListRevision(ctx)
 		chat, err := s.buildChatPublic(chatID, user)
 		if err != nil {
 			return nil, 0, newStatusError(http.StatusInternalServerError, "Could not load created chat")
@@ -102,6 +103,7 @@ func (s *Server) createChat(ctx context.Context, user userPublic, kind string, r
 	if err := s.chatCreation.Create(ctx, create); err != nil {
 		return nil, 0, newStatusError(http.StatusInternalServerError, "Could not create "+kind+" chat")
 	}
+	s.bumpChatListRevision(ctx)
 	chat, err := s.buildChatPublic(chatID, user)
 	if err != nil {
 		return nil, 0, newStatusError(http.StatusInternalServerError, "Could not load created chat")
@@ -132,6 +134,7 @@ func (s *Server) addChatMembers(ctx context.Context, user userPublic, chatID str
 	if err := s.chatCreation.AddMembers(ctx, featurechats.AddMembers{ChatID: chatID, UserIDs: members, CreatedAt: nowString()}); err != nil {
 		return nil, 0, newStatusError(http.StatusInternalServerError, "Could not add people to chat")
 	}
+	s.bumpChatListRevision(ctx)
 	updated, err := s.buildChatPublic(chatID, user)
 	if err != nil {
 		return nil, 0, newStatusError(http.StatusInternalServerError, "Could not load updated chat")
@@ -197,6 +200,7 @@ func (s *Server) updateChatPreferences(ctx context.Context, user userPublic, cha
 	if err := s.chatSettings.UpdatePreferences(ctx, prefs); err != nil {
 		return nil, 0, newStatusError(http.StatusInternalServerError, "Could not update chat preferences")
 	}
+	s.bumpChatListRevision(ctx)
 	updated, err := s.buildChatPublic(chatID, user)
 	if err != nil {
 		return nil, 0, newStatusError(http.StatusInternalServerError, "Could not load updated chat")
@@ -302,12 +306,14 @@ func (s *Server) updateChat(ctx context.Context, user userPublic, chatID string,
 			return nil, 0, newStatusError(http.StatusInternalServerError, "Could not update chat")
 		}
 		chat.MessageDelaySeconds, chat.UpdatedAt = delay.Seconds, parseTime(delay.UpdatedAt)
+		s.bumpChatListRevision(ctx)
 		return chat, http.StatusOK, nil
 	}
 	updated, err := s.buildChatPublic(chatID, user)
 	if err != nil {
 		return nil, 0, newStatusError(http.StatusInternalServerError, "Could not load updated chat")
 	}
+	s.bumpChatListRevision(ctx)
 	return updated, http.StatusOK, nil
 }
 
@@ -437,20 +443,63 @@ func (s *Server) resolveChatMembers(user userPublic, rawMemberIDs []string) ([]s
 	return memberIDs, nil
 }
 
+type chatBatchData struct {
+	hasUnreadBatch   bool
+	unreadCount      int
+	hasApprovalBatch bool
+	mediaApprovals   []string
+	hasMembersBatch  bool
+	members          []featurechats.Member
+	hasPreviewBatch  bool
+	preview          *featurechats.MessagePreview
+}
+
 func (s *Server) listChats(user userPublic) ([]chatPublic, error) {
 	// The archive is a first-class personal chat: it exists as soon as the
 	// user loads their chat list, rather than only after their first save.
-	if _, err := s.ensureMessageArchive(user); err != nil {
+	if _, err := s.ensureMessageArchiveID(user); err != nil {
 		return nil, err
+	}
+	cachedChats, listRevision, cached := s.loadCachedChatList(context.Background(), user.ID)
+	if cached {
+		return cachedChats, nil
 	}
 	rows, err := s.chatQueries.ListForUser(context.Background(), user.ID)
 	if err != nil {
 		return nil, err
 	}
 
+	chatIDs := make([]string, len(rows))
+	directIDs := make([]string, 0, len(rows))
+	for i, r := range rows {
+		chatIDs[i] = r.ID
+		if r.Type == "direct" {
+			directIDs = append(directIDs, r.ID)
+		}
+	}
+	unreadCounts, unreadErr := s.messageUnread.Counts(context.Background(), chatIDs, user.ID)
+	membersByChat, membersErr := s.chatArchive.MembersBatch(context.Background(), chatIDs)
+	previewsByChat, previewsErr := s.chatArchive.LastMessagePreviewsBatch(context.Background(), chatIDs)
+	approvalBatch := len(directIDs) == 0
+	approvals := make(map[string][]string)
+	if len(directIDs) > 0 {
+		var err error
+		approvals, err = s.chatArchive.MediaApprovalUserIDsBatch(context.Background(), directIDs)
+		approvalBatch = err == nil
+	}
+
 	chats := make([]chatPublic, 0, len(rows))
 	for _, row := range rows {
-		chat, err := s.buildChatPublicFromRow(row, user)
+		chat, err := s.buildChatPublicFromRow(row, user, chatBatchData{
+			hasUnreadBatch:   unreadErr == nil,
+			unreadCount:      unreadCounts[row.ID],
+			hasApprovalBatch: approvalBatch,
+			mediaApprovals:   approvals[row.ID],
+			hasMembersBatch:  membersErr == nil,
+			members:          membersByChat[row.ID],
+			hasPreviewBatch:  previewsErr == nil,
+			preview:          previewFromMap(previewsByChat, row.ID),
+		})
 		if err == nil {
 			chats = append(chats, chat)
 		}
@@ -477,16 +526,33 @@ func (s *Server) listChats(user userPublic) ([]chatPublic, error) {
 		}
 		return 0
 	})
+	s.cacheChatList(context.Background(), user.ID, listRevision, chats)
 	return chats, nil
 }
 
+func previewFromMap(previews map[string]featurechats.MessagePreview, chatID string) *featurechats.MessagePreview {
+	preview, ok := previews[chatID]
+	if !ok {
+		return nil
+	}
+	return &preview
+}
+
 func (s *Server) ensureMessageArchive(user userPublic) (chatPublic, error) {
+	chatID, err := s.ensureMessageArchiveID(user)
+	if err != nil {
+		return chatPublic{}, err
+	}
+	return s.buildChatPublic(chatID, user)
+}
+
+func (s *Server) ensureMessageArchiveID(user userPublic) (string, error) {
 	chatID, err := s.chatArchive.Existing(context.Background(), user.FamilyID, user.ID)
 	if err == nil {
-		return s.buildChatPublic(chatID, user)
+		return chatID, nil
 	}
 	if !isMissing(err) {
-		return chatPublic{}, err
+		return "", err
 	}
 	chatID = uuid.NewString()
 	now := nowString()
@@ -504,9 +570,10 @@ func (s *Server) ensureMessageArchive(user userPublic) (chatPublic, error) {
 		CreatePreferences:  false,
 	})
 	if err != nil {
-		return chatPublic{}, err
+		return "", err
 	}
-	return s.buildChatPublic(chatID, user)
+	s.bumpChatListRevision(context.Background())
+	return chatID, nil
 }
 
 func (s *Server) buildChatPublic(chatID string, user userPublic) (chatPublic, error) {
@@ -517,7 +584,7 @@ func (s *Server) buildChatPublic(chatID string, user userPublic) (chatPublic, er
 	return s.buildChatPublicFromRow(row, user)
 }
 
-func (s *Server) buildChatPublicFromRow(c featurechats.ChatDetails, user userPublic) (chatPublic, error) {
+func (s *Server) buildChatPublicFromRow(c featurechats.ChatDetails, user userPublic, batch ...chatBatchData) (chatPublic, error) {
 	if c.FamilyID != user.FamilyID {
 		return chatPublic{}, errNotFound
 	}
@@ -581,26 +648,48 @@ func (s *Server) buildChatPublicFromRow(c featurechats.ChatDetails, user userPub
 	}
 	chat.MessageDelaySeconds = c.MessageDelaySeconds
 
-	members, err := s.chatMembers(chat.ID)
-	if err != nil {
-		return chatPublic{}, err
+	var members []chatMemberPublic
+	var err error
+	if len(batch) > 0 && batch[0].hasMembersBatch {
+		members = s.chatMemberPublics(batch[0].members)
+	} else {
+		members, err = s.chatMembers(chat.ID)
+		if err != nil {
+			return chatPublic{}, err
+		}
 	}
 	chat.Members = members
 
-	unread, err := s.unreadCount(chat.ID, user.ID)
-	if err != nil {
-		return chatPublic{}, err
+	if len(batch) > 0 && batch[0].hasUnreadBatch {
+		chat.UnreadCount = batch[0].unreadCount
+	} else {
+		unread, err := s.unreadCount(chat.ID, user.ID)
+		if err != nil {
+			return chatPublic{}, err
+		}
+		chat.UnreadCount = unread
 	}
-	chat.UnreadCount = unread
-	if err := s.populateLastMessagePreview(&chat); err != nil {
+	if len(batch) > 0 && batch[0].hasPreviewBatch {
+		if batch[0].preview != nil {
+			s.applyLastMessagePreview(&chat, *batch[0].preview)
+		}
+	} else if err := s.populateLastMessagePreview(&chat); err != nil {
 		return chatPublic{}, err
 	}
 
 	if chat.Type == "direct" {
 		chat.MediaVisibilityApprovalRequired = 2
-		count, approved, err := s.directApprovalStatus(chat.ID, user.ID)
-		if err != nil {
-			return chatPublic{}, err
+		var count int
+		var approved bool
+		if len(batch) > 0 && batch[0].hasApprovalBatch {
+			count = len(batch[0].mediaApprovals)
+			approved = slices.Contains(batch[0].mediaApprovals, user.ID)
+		} else {
+			var err error
+			count, approved, err = s.directApprovalStatus(chat.ID, user.ID)
+			if err != nil {
+				return chatPublic{}, err
+			}
 		}
 		chat.MediaVisibilityApprovalCount = count
 		chat.MyMediaVisibilityApproval = approved
@@ -627,6 +716,11 @@ func (s *Server) populateLastMessagePreview(chat *chatPublic) error {
 		}
 		return err
 	}
+	s.applyLastMessagePreview(chat, preview)
+	return nil
+}
+
+func (s *Server) applyLastMessagePreview(chat *chatPublic, preview featurechats.MessagePreview) {
 	chat.LastMessageID = &preview.ID
 	chat.LastMessageSenderID = &preview.SenderID
 	chat.LastMessageSenderDisplayName = preview.SenderName
@@ -645,7 +739,6 @@ func (s *Server) populateLastMessagePreview(chat *chatPublic) error {
 	chat.LastMessageContent = &derived
 	timestamp := parseTime(preview.CreatedAt)
 	chat.LastMessageCreatedAt = &timestamp
-	return nil
 }
 
 func deriveMessagePreview(content *string, messageType string, attachmentCount int) string {
@@ -729,7 +822,21 @@ func (s *Server) chatMembers(chatID string) ([]chatMemberPublic, error) {
 		return nil, err
 	}
 
+	return s.chatMemberPublics(users), nil
+}
+
+func (s *Server) chatMemberPublics(users []featurechats.Member) []chatMemberPublic {
 	members := make([]chatMemberPublic, 0, len(users))
+	photoIDs := make([]string, 0, len(users))
+	photoViewers := make(map[string]string, len(users))
+	for _, u := range users {
+		if u.ProfilePhotoFileID == nil || *u.ProfilePhotoFileID == "" {
+			continue
+		}
+		photoIDs = append(photoIDs, *u.ProfilePhotoFileID)
+		photoViewers[*u.ProfilePhotoFileID] = u.ID
+	}
+	photos := s.buildFilePublicBatch(photoIDs, photoViewers)
 	presence := cache.NewPresenceService(s.cache)
 	for _, u := range users {
 		member := chatMemberPublic{
@@ -749,13 +856,13 @@ func (s *Server) chatMembers(chatID string) ([]chatMemberPublic, error) {
 		}
 		member.IsOnline, _ = presence.IsOnline(context.Background(), u.ID)
 		if u.ProfilePhotoFileID != nil {
-			if file, err := s.buildFilePublic(*u.ProfilePhotoFileID, member.ID); err == nil && file.DeletedAt == nil {
+			if file, ok := photos[*u.ProfilePhotoFileID]; ok && file.DeletedAt == nil {
 				member.ProfilePhoto = &file
 			}
 		}
 		members = append(members, member)
 	}
-	return members, nil
+	return members
 }
 
 func (s *Server) unreadCount(chatID, userID string) (int, error) {
@@ -778,25 +885,17 @@ func (s *Server) directApprovalStatus(chatID, userID string) (int, bool, error) 
 }
 
 func (s *Server) findDirectChat(userA, userB string) (string, error) {
-	chatIDs, err := s.chatArchive.DirectChatIDs(context.Background())
+	if s.chatArchive == nil {
+		return "", errNotFound
+	}
+	chatID, err := s.chatArchive.FindDirectChat(context.Background(), userA, userB)
 	if err != nil {
 		return "", err
 	}
-
-	target := []string{userA, userB}
-	slices.Sort(target)
-	for _, chatID := range chatIDs {
-		members, err := s.chatMembers(chatID)
-		if err != nil || len(members) != 2 {
-			continue
-		}
-		ids := []string{members[0].ID, members[1].ID}
-		slices.Sort(ids)
-		if ids[0] == target[0] && ids[1] == target[1] {
-			return chatID, nil
-		}
+	if chatID == "" {
+		return "", errNotFound
 	}
-	return "", errNotFound
+	return chatID, nil
 }
 
 func (s *Server) updateChatMediaVisibility(ctx context.Context, chatID string, desired string, chat chatPublic, user userPublic) error {
@@ -851,14 +950,12 @@ func (s *Server) listMessagesPage(chatID string, user userPublic, before string,
 	if hasMore {
 		ids = ids[1:]
 	}
-	messages := make([]messagePublic, 0, len(ids))
-	for _, messageID := range ids {
-		message, err := s.buildMessage(messageID, user.ID)
-		if err != nil {
-			return nil, false, err
-		}
-		s.cleanupBrokenMessageAttachments(context.Background(), &message, user.ID)
-		messages = append(messages, message)
+	messages, err := s.buildMessages(context.Background(), ids, user.ID)
+	if err != nil {
+		return nil, false, err
+	}
+	for index := range messages {
+		s.cleanupBrokenMessageAttachments(context.Background(), &messages[index], user.ID)
 	}
 	rootMessageIDs := make([]string, 0, len(messages))
 	for _, message := range messages {
@@ -977,6 +1074,7 @@ func (s *Server) markMessageRead(ctx context.Context, user userPublic, messageID
 	if err := s.messageReads.Mark(ctx, featuremessages.ReadCommand{Target: meta, UserID: user.ID, ReadAt: nowString()}); err != nil {
 		return messagePublic{}, "", err
 	}
+	s.bumpChatListRevision(ctx)
 
 	message, err := s.buildMessage(messageID, user.ID)
 	if err != nil {

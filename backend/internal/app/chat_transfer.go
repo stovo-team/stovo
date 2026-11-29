@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 
@@ -23,6 +24,34 @@ func (s *Server) loadMessageImportAttribution(ctx context.Context, messageID str
 		return nil, err
 	}
 	return &attribution, nil
+}
+
+func (s *Server) loadMessageImportAttributionsBatch(ctx context.Context, messageIDs []string) (map[string]*messageImportAttributionPublic, error) {
+	result := make(map[string]*messageImportAttributionPublic, len(messageIDs))
+	if s.sqlDB == nil || len(messageIDs) == 0 {
+		return result, nil
+	}
+	placeholders := make([]string, len(messageIDs))
+	args := make([]any, len(messageIDs))
+	for i, id := range messageIDs {
+		placeholders[i] = fmt.Sprintf("$%d", i+1)
+		args[i] = id
+	}
+	query := fmt.Sprintf(`SELECT a.message_id,b.source_provider,a.source_message_id,a.source_author_id,a.source_author_name,a.source_reactions,a.source_metadata,a.source_attachments,a.source_deleted_at FROM message_import_attributions a JOIN chat_import_batches b ON b.id=a.import_batch_id WHERE a.message_id IN (%s)`, strings.Join(placeholders, ","))
+	rows, err := s.sqlDB.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var messageID string
+		var attr messageImportAttributionPublic
+		if err := rows.Scan(&messageID, &attr.SourceProvider, &attr.SourceMessageID, &attr.SourceAuthorID, &attr.SourceAuthorName, &attr.Reactions, &attr.Metadata, &attr.SourceAttachments, &attr.SourceDeletedAt); err != nil {
+			return nil, err
+		}
+		result[messageID] = &attr
+	}
+	return result, rows.Err()
 }
 
 type chatTransferExportSource struct {
@@ -127,6 +156,9 @@ func (s *Server) commitChatImport(ctx context.Context, user userPublic, idempote
 			return nil, 0, newStatusError(http.StatusServiceUnavailable, err.Error())
 		}
 		return nil, 0, newStatusError(http.StatusInternalServerError, "Could not import chat")
+	}
+	if !result.Replayed {
+		s.bumpChatListRevision(ctx)
 	}
 	chat, err := s.buildChatPublic(result.ChatID, user)
 	if err != nil {

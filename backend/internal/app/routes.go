@@ -20,6 +20,7 @@ import (
 	featureplans "stovo-messenger/backend/internal/features/plans"
 	featurepreferences "stovo-messenger/backend/internal/features/preferences"
 	featureprivacy "stovo-messenger/backend/internal/features/privacy"
+	featureroles "stovo-messenger/backend/internal/features/roles"
 	"stovo-messenger/backend/internal/plugins"
 	httptransport "stovo-messenger/backend/internal/transport/http"
 	chatpresenter "stovo-messenger/backend/internal/transport/http/presenter"
@@ -302,7 +303,7 @@ func (s *Server) setupStatusHandler() http.Handler {
 			}
 			return httptransport.SetupStatus{ActiveUserCount: status.ActiveUserCount, FamilyName: fn}, err
 		},
-		NavTabs: func() any { navTabs := parseNavTabsEnv(); return &navTabs },
+		NavTabs:  func() any { navTabs := parseNavTabsEnv(); return &navTabs },
 		LogError: func(operation string, err error) { s.logger.Errorf("auth", "%s error=%v", operation, err) },
 	})
 }
@@ -416,11 +417,30 @@ func (s *Server) familyRoutes() httptransport.FamilyRoutes {
 				if err != nil {
 					return nil, err
 				}
+				if len(rows) == 0 {
+					return []userPublic{}, nil
+				}
+				userIDs := make([]string, len(rows))
+				for i, row := range rows {
+					userIDs[i] = row.ID
+				}
+				roleIDs, _ := s.roles.UserRoleIDs(ctx, userIDs)
+				familyRoles, _ := s.roles.List(ctx, user.FamilyID)
+				roleMap := make(map[string]featureroles.Role, len(familyRoles))
+				for _, fr := range familyRoles {
+					roleMap[fr.ID] = fr
+				}
+
 				members := make([]userPublic, 0, len(rows))
 				for _, row := range rows {
 					member := s.userPublicFromFamilyMember(row)
-					member.RoleID, _ = s.roles.UserRoleID(ctx, row.ID)
-					s.hydrateUserRole(ctx, &member)
+					member.RoleID = roleIDs[row.ID]
+					if member.Role == ownerRole {
+						member.Permissions = []string{}
+						member.RoleName = "Owner"
+					} else if role, ok := roleMap[member.RoleID]; ok {
+						member.RoleName, member.Permissions = role.Name, role.Permissions
+					}
 					members = append(members, member)
 				}
 				return members, nil
@@ -482,6 +502,7 @@ func (s *Server) familyRoutes() httptransport.FamilyRoutes {
 				if err := s.familyMembership.Remove(ctx, target.ID, nowString()); err != nil {
 					return http.StatusInternalServerError, "Could not remove member", err
 				}
+				s.invalidateUserCache(target.ID)
 				return 0, "", nil
 			}}.RemoveMember(w, r)
 		}),

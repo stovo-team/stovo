@@ -100,6 +100,13 @@ func (s memberAuthStoreFake) LoginAccountByUsername(context.Context, string) (fe
 func (s memberAuthStoreFake) LoginAccountByID(context.Context, string) (featureidentity.LoginAccount, error) {
 	return s.account, nil
 }
+func (s memberAuthStoreFake) LoginAccountsByIDs(_ context.Context, ids []string) ([]featureidentity.LoginAccount, error) {
+	accounts := make([]featureidentity.LoginAccount, 0, len(ids))
+	for range ids {
+		accounts = append(accounts, s.account)
+	}
+	return accounts, nil
+}
 
 type memberAuthStoreMapFake map[string]featureidentity.LoginAccount
 
@@ -118,10 +125,22 @@ func (s memberAuthStoreMapFake) LoginAccountByID(_ context.Context, id string) (
 	}
 	return account, nil
 }
+func (s memberAuthStoreMapFake) LoginAccountsByIDs(_ context.Context, ids []string) ([]featureidentity.LoginAccount, error) {
+	accounts := make([]featureidentity.LoginAccount, 0, len(ids))
+	for _, id := range ids {
+		if account, ok := s[id]; ok {
+			accounts = append(accounts, account)
+		}
+	}
+	return accounts, nil
+}
 
 type memberRoleStoreFake struct{}
 
 func (memberRoleStoreFake) UserRoleID(context.Context, string) (string, error) { return "", nil }
+func (memberRoleStoreFake) UserRoleIDs(context.Context, []string) (map[string]string, error) {
+	return map[string]string{}, nil
+}
 func (memberRoleStoreFake) Get(context.Context, string, string) (featureroles.Role, error) {
 	return featureroles.Role{}, nil
 }

@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -88,22 +89,26 @@ func (s *Store) CreateChatWithMembers(ctx context.Context, p CreateChatParams) e
 // AddChatMembers adds memberships and their per-chat preferences atomically.
 func (s *Store) AddChatMembers(ctx context.Context, p AddChatMembersParams) error {
 	return s.WithTx(ctx, func(tx *ent.Tx) error {
+		members := make([]*ent.ChatMemberCreate, 0, len(p.UserIDs))
+		preferences := make([]*ent.ChatPreferenceCreate, 0, len(p.UserIDs))
 		for _, userID := range p.UserIDs {
-			if err := tx.ChatMember.Create().
+			members = append(members, tx.ChatMember.Create().
 				SetID(p.ChatID).
 				SetUserID(userID).
-				SetCreatedAt(p.CreatedAt).
+				SetCreatedAt(p.CreatedAt))
+			preferences = append(preferences, tx.ChatPreference.Create().
+				SetID(p.ChatID).
+				SetUserID(userID))
+		}
+		if len(members) > 0 {
+			if err := tx.ChatMember.CreateBulk(members...).
 				OnConflictColumns(chatmember.FieldID, chatmember.FieldUserID).
-				Ignore().
-				Exec(ctx); err != nil {
+				DoNothing().Exec(ctx); err != nil {
 				return err
 			}
-			if err := tx.ChatPreference.Create().
-				SetID(p.ChatID).
-				SetUserID(userID).
+			if err := tx.ChatPreference.CreateBulk(preferences...).
 				OnConflictColumns(chatpreference.FieldID, chatpreference.FieldUserID).
-				Ignore().
-				Exec(ctx); err != nil {
+				DoNothing().Exec(ctx); err != nil {
 				return err
 			}
 		}
@@ -147,9 +152,15 @@ func (s *Store) UpdateChatPhoto(ctx context.Context, chatID string, photoFileID 
 
 func (s *Store) UpdateChatAvatarChoices(ctx context.Context, chatID string, mode, symbolID, colorID *string, updatedAt string) error {
 	upd := s.Client.Chat.UpdateOneID(chatID).SetUpdatedAt(updatedAt)
-	if mode != nil { upd.SetChatAvatarMode(*mode) }
-	if symbolID != nil { upd.SetChatAvatarSymbolID(*symbolID) }
-	if colorID != nil { upd.SetChatAvatarColorID(*colorID) }
+	if mode != nil {
+		upd.SetChatAvatarMode(*mode)
+	}
+	if symbolID != nil {
+		upd.SetChatAvatarSymbolID(*symbolID)
+	}
+	if colorID != nil {
+		upd.SetChatAvatarColorID(*colorID)
+	}
 	_, err := upd.Save(ctx)
 	return err
 }
@@ -400,6 +411,67 @@ func (s *Store) GetLastMessagePreview(ctx context.Context, chatID string) (*Last
 	return preview, nil
 }
 
+// GetLastMessagePreviewsBatch loads the latest visible message for each chat
+// with a bounded number of queries.
+func (s *Store) GetLastMessagePreviewsBatch(ctx context.Context, chatIDs []string) (map[string]*LastMessagePreview, error) {
+	out := make(map[string]*LastMessagePreview, len(chatIDs))
+	if len(chatIDs) == 0 {
+		return out, nil
+	}
+	type latestChatMessage struct {
+		ChatID        string `json:"chat_id"`
+		LatestCreated string `json:"latest_created"`
+	}
+	latestTimes := make([]latestChatMessage, 0, len(chatIDs))
+	err := s.Client.Message.Query().Where(
+		message.ChatIDIn(chatIDs...), message.DeletedAtIsNil(), message.MessageKindEQ("chat"),
+	).GroupBy(message.FieldChatID).Aggregate(ent.As(ent.Max(message.FieldCreatedAt), "latest_created")).Scan(ctx, &latestTimes)
+	if err != nil {
+		return nil, err
+	}
+	if len(latestTimes) == 0 {
+		return out, nil
+	}
+	predicates := make([]predicate.Message, 0, len(latestTimes))
+	for _, latest := range latestTimes {
+		predicates = append(predicates, message.And(message.ChatIDEQ(latest.ChatID), message.CreatedAtEQ(latest.LatestCreated), message.DeletedAtIsNil(), message.MessageKindEQ("chat")))
+	}
+	messages, err := s.Client.Message.Query().Where(message.Or(predicates...)).WithSender().Order(message.ByCreatedAt(sql.OrderDesc()), message.ByID(sql.OrderDesc())).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	latest := make(map[string]*ent.Message, len(chatIDs))
+	ids := make([]string, 0, len(chatIDs))
+	for _, m := range messages {
+		if _, exists := latest[m.ChatID]; exists {
+			continue
+		}
+		latest[m.ChatID] = m
+		ids = append(ids, m.ID)
+	}
+	attachmentCounts := make(map[string]int, len(ids))
+	if len(ids) > 0 {
+		attachments, err := s.Client.MessageAttachment.Query().Where(messageattachment.IDIn(ids...)).All(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, a := range attachments {
+			attachmentCounts[a.ID]++
+		}
+	}
+	for chatID, m := range latest {
+		p := &LastMessagePreview{ID: m.ID, SenderID: m.SenderID, Type: m.Type, Content: m.Content,
+			EncryptionProtocol: m.EncryptionProtocol, Ciphertext: m.Ciphertext, Nonce: m.Nonce,
+			CreatedAt: m.CreatedAt, AttachmentCount: attachmentCounts[m.ID]}
+		if m.Edges.Sender != nil {
+			name := m.Edges.Sender.DisplayName
+			p.SenderName = &name
+		}
+		out[chatID] = p
+	}
+	return out, nil
+}
+
 // ListActiveChatMemberUsers returns people who are members of the chat.
 // MCP connector identities are technical message principals, not chat members.
 func (s *Store) ListActiveChatMemberUsers(ctx context.Context, chatID string) ([]*ent.User, error) {
@@ -415,6 +487,54 @@ func (s *Store) ListActiveChatMemberUsers(ctx context.Context, chatID string) ([
 		).
 		Order(user.ByDisplayName(sql.OrderAsc())).
 		All(ctx)
+}
+
+// ListActiveChatMembersBatch loads memberships and users in two queries for a
+// set of chats, avoiding one user query per chat.
+func (s *Store) ListActiveChatMembersBatch(ctx context.Context, chatIDs []string) (map[string][]*ent.User, error) {
+	out := make(map[string][]*ent.User, len(chatIDs))
+	if len(chatIDs) == 0 {
+		return out, nil
+	}
+	memberships, err := s.Client.ChatMember.Query().Where(chatmember.IDIn(chatIDs...)).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	userIDs := make([]string, 0, len(memberships))
+	seen := make(map[string]struct{}, len(memberships))
+	for _, m := range memberships {
+		if _, ok := seen[m.UserID]; !ok {
+			seen[m.UserID] = struct{}{}
+			userIDs = append(userIDs, m.UserID)
+		}
+	}
+	users, err := s.UsersByIDs(ctx, userIDs)
+	if err != nil {
+		return nil, err
+	}
+	userByID := make(map[string]*ent.User, len(users))
+	for _, u := range users {
+		if u.IsActive == 1 && u.Role != "connector" {
+			userByID[u.ID] = u
+		}
+	}
+	for _, m := range memberships {
+		if u := userByID[m.UserID]; u != nil {
+			out[m.ID] = append(out[m.ID], u)
+		}
+	}
+	for _, users := range out {
+		slices.SortFunc(users, func(a, b *ent.User) int {
+			if a.DisplayName < b.DisplayName {
+				return -1
+			}
+			if a.DisplayName > b.DisplayName {
+				return 1
+			}
+			return 0
+		})
+	}
+	return out, nil
 }
 
 // UnreadMessageCount counts messages newer than the user's last_read_at (or all if unset).
@@ -455,6 +575,70 @@ func (s *Store) ListMediaApprovalUserIDs(ctx context.Context, chatID string) ([]
 	return ids, nil
 }
 
+// UnreadMessageCounts returns a map of chat_id -> unread message count for the given user across multiple chats.
+func (s *Store) UnreadMessageCounts(ctx context.Context, chatIDs []string, userID string) (map[string]int, error) {
+	result := make(map[string]int, len(chatIDs))
+	if len(chatIDs) == 0 {
+		return result, nil
+	}
+	prefs, err := s.Client.ChatPreference.Query().
+		Where(chatpreference.IDIn(chatIDs...), chatpreference.UserIDEQ(userID)).
+		All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	lastReadMap := make(map[string]*string, len(prefs))
+	for _, p := range prefs {
+		lastReadMap[p.ID] = p.LastReadAt
+	}
+	orPreds := make([]predicate.Message, 0, len(chatIDs))
+	for _, chatID := range chatIDs {
+		conds := []predicate.Message{message.ChatIDEQ(chatID)}
+		if lr, ok := lastReadMap[chatID]; ok && lr != nil {
+			conds = append(conds, message.CreatedAtGT(*lr))
+		}
+		orPreds = append(orPreds, message.And(conds...))
+	}
+	var rows []struct {
+		ChatID string `json:"chat_id"`
+		Count  int    `json:"count"`
+	}
+	err = s.Client.Message.Query().
+		Where(
+			message.DeletedAtIsNil(),
+			message.SenderIDNEQ(userID),
+			message.Or(orPreds...),
+		).
+		GroupBy(message.FieldChatID).
+		Aggregate(ent.Count()).
+		Scan(ctx, &rows)
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		result[r.ChatID] = r.Count
+	}
+	return result, nil
+}
+
+// ListMediaApprovalUserIDsBatch returns user_ids that approved family media visibility grouped by chat id.
+func (s *Store) ListMediaApprovalUserIDsBatch(ctx context.Context, chatIDs []string) (map[string][]string, error) {
+	result := make(map[string][]string, len(chatIDs))
+	if len(chatIDs) == 0 {
+		return result, nil
+	}
+	rows, err := s.Client.ChatMediaApproval.Query().
+		Where(chatmediaapproval.IDIn(chatIDs...)).
+		All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		result[r.ID] = append(result[r.ID], r.UserID)
+	}
+	return result, nil
+}
+
 // ListDirectChatIDs returns all direct chat ids.
 func (s *Store) ListDirectChatIDs(ctx context.Context) ([]string, error) {
 	chats, err := s.Client.Chat.Query().
@@ -468,6 +652,33 @@ func (s *Store) ListDirectChatIDs(ctx context.Context) ([]string, error) {
 		ids = append(ids, c.ID)
 	}
 	return ids, nil
+}
+
+// FindDirectChatID returns the chat ID of a direct chat between userA and userB, if it exists.
+func (s *Store) FindDirectChatID(ctx context.Context, userA, userB string) (string, error) {
+	cm1 := sql.Table(chatmember.Table)
+	cm2 := sql.Table(chatmember.Table)
+
+	c, err := s.Client.Chat.Query().
+		Where(
+			chat.TypeEQ("direct"),
+			predicate.Chat(func(sel *sql.Selector) {
+				sel.Join(cm1).On(sel.C(chat.FieldID), cm1.C(chatmember.FieldID))
+				sel.Join(cm2).On(sel.C(chat.FieldID), cm2.C(chatmember.FieldID))
+				sel.Where(sql.And(
+					sql.EQ(cm1.C(chatmember.FieldUserID), userA),
+					sql.EQ(cm2.C(chatmember.FieldUserID), userB),
+				))
+			}),
+		).
+		First(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return "", nil
+		}
+		return "", err
+	}
+	return c.ID, nil
 }
 
 // SetChatMediaVisibility clears approvals and sets media_visibility.

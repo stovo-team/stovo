@@ -2,8 +2,11 @@ package app
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"path"
 	"strings"
@@ -61,11 +64,13 @@ func (s *Server) downloadFile(ctx context.Context, user userPublic, fileID strin
 	if err != nil || file.DeletedAt != nil || !s.fileReadyForPublic(ctx, file.ID) || !s.fileVisibleToUser(ctx, file, user) {
 		return transporthttp.FileDelivery{}, newStatusError(http.StatusNotFound, "File not found")
 	}
-	data, err := s.storage.Read(objectKey)
-	if err != nil {
-		return transporthttp.FileDelivery{}, newStatusError(http.StatusNotFound, "File not found")
-	}
-	return transporthttp.FileDelivery{Data: data, ContentType: file.MimeType, OriginalName: file.OriginalName}, nil
+	return transporthttp.FileDelivery{
+		Open:         s.openFileDelivery(objectKey),
+		ContentType:  file.MimeType,
+		OriginalName: file.OriginalName,
+		ETag:         fileDeliveryETag(file, objectKey, "original"),
+		LastModified: file.CreatedAt,
+	}, nil
 }
 
 func (s *Server) downloadThumbnail(ctx context.Context, user userPublic, fileID string) (transporthttp.FileDelivery, error) {
@@ -73,11 +78,33 @@ func (s *Server) downloadThumbnail(ctx context.Context, user userPublic, fileID 
 	if err != nil || file.DeletedAt != nil || !s.fileReadyForPublic(ctx, file.ID) || file.ThumbnailObjectKey == nil || !s.fileVisibleToUser(ctx, file, user) {
 		return transporthttp.FileDelivery{}, newStatusError(http.StatusNotFound, "File not found")
 	}
-	data, err := s.storage.Read(*file.ThumbnailObjectKey)
-	if err != nil {
-		return transporthttp.FileDelivery{}, newStatusError(http.StatusNotFound, "File not found")
+	return transporthttp.FileDelivery{
+		Open:         s.openFileDelivery(*file.ThumbnailObjectKey),
+		ContentType:  "image/jpeg",
+		OriginalName: file.OriginalName,
+		ETag:         fileDeliveryETag(file, *file.ThumbnailObjectKey, "thumbnail"),
+		LastModified: file.CreatedAt,
+	}, nil
+}
+
+func (s *Server) openFileDelivery(objectKey string) func() (io.ReadSeekCloser, error) {
+	return func() (io.ReadSeekCloser, error) {
+		reader, err := s.storage.Open(objectKey)
+		if err != nil {
+			return nil, newStatusError(http.StatusNotFound, "File not found")
+		}
+		return reader, nil
 	}
-	return transporthttp.FileDelivery{Data: data, ContentType: "image/jpeg"}, nil
+}
+
+func fileDeliveryETag(file filePublic, objectKey, variant string) string {
+	version := file.CreatedAt.UTC().Format(time.RFC3339Nano)
+	if file.Checksum != nil && *file.Checksum != "" {
+		version = *file.Checksum
+	}
+	identity := file.ID + "\x00" + variant + "\x00" + objectKey + "\x00" + version
+	digest := sha256.Sum256([]byte(identity))
+	return `"` + hex.EncodeToString(digest[:]) + `"`
 }
 
 func (s *Server) mintMediaPlayback(ctx context.Context, user userPublic, fileID string) (transporthttp.MediaPlaybackToken, error) {
@@ -359,6 +386,7 @@ func (s *Server) deleteFile(ctx context.Context, fileID string, user userPublic)
 	if err := s.fileDeletions.Delete(ctx, featurefiles.Deletion{FileID: file.ID, FamilyID: user.FamilyID, ChatID: file.ChatID}); err != nil {
 		return newStatusError(http.StatusInternalServerError, "Could not delete file")
 	}
+	s.bumpChatListRevision(ctx)
 	s.removeDeletedFileFromCollections(ctx, file.ID)
 	deleteFileObjects(s.storage, objectKey, file.ThumbnailObjectKey)
 	return nil
@@ -417,6 +445,22 @@ func deleteFileObjects(store ports.ObjectStore, objectKey string, thumbnailObjec
 func (s *Server) buildFilePublic(fileID, viewerID string) (filePublic, error) {
 	file, _, err := s.loadFileRecord(context.Background(), fileID, viewerID)
 	return file, err
+}
+
+func (s *Server) buildFilePublicBatch(fileIDs []string, viewers map[string]string) map[string]filePublic {
+	files := make(map[string]filePublic, len(fileIDs))
+	if len(fileIDs) == 0 {
+		return files
+	}
+	records, err := s.fileAccess.LoadMany(context.Background(), fileIDs, viewers)
+	if err != nil {
+		return files
+	}
+	for id, record := range records {
+		file, _ := filePublicFromAccess(record)
+		files[id] = file
+	}
+	return files
 }
 
 func (s *Server) validateImageFileForFamily(fileID string, user userPublic, missingMessage string) error {

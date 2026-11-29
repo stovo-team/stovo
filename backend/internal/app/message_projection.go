@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"strings"
+
+	featuremessages "stovo-messenger/backend/internal/features/messages"
 )
 
 func (s *Server) buildMessage(messageID, viewerID string) (messagePublic, error) {
@@ -144,4 +146,135 @@ func (s *Server) buildMessage(messageID, viewerID string) (messagePublic, error)
 		}
 	}
 	return message, nil
+}
+
+func formatStatuses(statuses []featuremessages.Status) []messageStatusPublic {
+	result := make([]messageStatusPublic, len(statuses))
+	for i, s := range statuses {
+		result[i] = messageStatusPublic{UserID: s.UserID, Status: s.Status, CreatedAt: parseTime(s.CreatedAt)}
+	}
+	return result
+}
+
+func formatReactions(reactions []featuremessages.Reaction, viewerID string) []messageReactionPublic {
+	res, idx := make([]messageReactionPublic, 0), make(map[string]int)
+	for _, r := range reactions {
+		i, ok := idx[r.Emoji]
+		if !ok {
+			i = len(res)
+			idx[r.Emoji] = i
+			res = append(res, messageReactionPublic{Emoji: r.Emoji, UserIDs: []string{}})
+		}
+		res[i].Count++
+		res[i].UserIDs = append(res[i].UserIDs, r.UserID)
+		if r.UserID == viewerID {
+			res[i].Reacted = true
+		}
+	}
+	return res
+}
+
+func (s *Server) buildMessages(ctx context.Context, messageIDs []string, viewerID string) ([]messagePublic, error) {
+	if len(messageIDs) == 0 {
+		return nil, nil
+	}
+	details, err := s.messageDetails.LoadBatch(ctx, messageIDs)
+	if err != nil {
+		return nil, err
+	}
+	statusesMap, err := s.messageDetails.StatusesBatch(ctx, messageIDs)
+	if err != nil {
+		return nil, err
+	}
+	reactionsMap, err := s.messageDetails.ReactionsBatch(ctx, messageIDs)
+	if err != nil {
+		return nil, err
+	}
+	attachmentsMap, err := s.messageDetails.AttachmentFileIDsBatch(ctx, messageIDs)
+	if err != nil {
+		return nil, err
+	}
+	attributionsMap, err := s.loadMessageImportAttributionsBatch(ctx, messageIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	filesMap := make(map[string]filePublic)
+	for _, fids := range attachmentsMap {
+		for _, fid := range fids {
+			if _, ok := filesMap[fid]; !ok {
+				if file, err := s.buildFilePublic(fid, viewerID); err == nil {
+					filesMap[fid] = file
+				}
+			}
+		}
+	}
+
+	messages := make([]messagePublic, 0, len(messageIDs))
+	for _, id := range messageIDs {
+		m, ok := details[id]
+		if !ok || !m.ChatFound {
+			continue
+		}
+		var msg messagePublic
+		msg.ID, msg.ChatID, msg.SenderID, msg.Type, msg.Content = m.ID, m.ChatID, m.SenderID, m.Type, m.Content
+		if m.SenderDisplayName != nil {
+			name := *m.SenderDisplayName
+			msg.SenderDisplayName = &name
+		}
+		msg.EncryptionProtocol = encryptionProtocolLegacyPlain
+		if m.EncryptionProtocol != "" {
+			msg.EncryptionProtocol = m.EncryptionProtocol
+		}
+		msg.Ciphertext, msg.Nonce, msg.EncryptionMetadata = m.Ciphertext, m.Nonce, m.EncryptionMetadata
+		if msg.Type == "call" && m.EncryptionMetadata != nil {
+			var call callHistoryPublic
+			if err := json.Unmarshal([]byte(*m.EncryptionMetadata), &call); err == nil {
+				msg.Call = &call
+			}
+		}
+		if msg.Type == "poll" {
+			if p, err := s.polls.GetPollByMessageID(ctx, msg.ID); err == nil {
+				if pub, err := s.buildPollPublic(ctx, p.ID, viewerID); err == nil {
+					msg.Poll = &pub
+				}
+			}
+		}
+		if msg.Type == "collection" { msg.Collection = s.collectionCardForMessage(ctx, msg.ID, viewerID) }
+		if msg.Type == "canvas" { msg.Canvas = s.canvasCardForMessage(ctx, msg.ID, viewerID) }
+		if msg.Type == "checklist" { msg.Checklist = s.checklistCardForMessage(ctx, msg.ID, viewerID) }
+		msg.KeyVersion = m.KeyVersion
+		if msg.EncryptionProtocol == encryptionProtocolServerAtRest && msg.Ciphertext != nil && msg.Nonce != nil {
+			if dec, err := s.decryptServerAtRest(m.FamilyID, *msg.Ciphertext, *msg.Nonce); err == nil {
+				msg.Content = dec
+			}
+			msg.Ciphertext, msg.Nonce, msg.EncryptionMetadata = nil, nil, nil
+		}
+		msg.ReplyToMessageID, msg.ThreadRootMessageID = m.ReplyToMessageID, m.ThreadRootMessageID
+		msg.MessageKind = "chat"
+		if strings.TrimSpace(m.MessageKind) != "" { msg.MessageKind = m.MessageKind }
+		msg.CreatedAt, msg.UpdatedAt = parseTime(m.CreatedAt), parseTime(m.UpdatedAt)
+		if m.ForwardedFromMessageID != nil && m.ForwardedFromChatID != nil {
+			msg.ForwardedFrom = &messageForwardPublic{MessageID: *m.ForwardedFromMessageID, ChatID: *m.ForwardedFromChatID}
+			if sender, err := s.messageDetails.Sender(ctx, *m.ForwardedFromMessageID); err == nil {
+				msg.ForwardedFrom.SenderID, msg.ForwardedFrom.SenderDisplayName = sender.ID, sender.DisplayName
+			}
+		}
+		if m.DeletedAt != nil { del := parseTime(*m.DeletedAt); msg.DeletedAt = &del }
+		msg.IsEdited = m.IsEdited
+		msg.Statuses = formatStatuses(statusesMap[id])
+		msg.Reactions = formatReactions(reactionsMap[id], viewerID)
+		fids := attachmentsMap[id]
+		msg.Attachments = make([]filePublic, 0, len(fids))
+		for _, fid := range fids {
+			if f, exists := filesMap[fid]; exists {
+				msg.Attachments = append(msg.Attachments, f)
+			}
+		}
+		if attr, ok := attributionsMap[id]; ok {
+			msg.ImportAttribution = attr
+		}
+		messages = append(messages, msg)
+	}
+	return messages, nil
 }

@@ -218,6 +218,61 @@ func (s *Store) ListMessageAttachmentFileIDs(ctx context.Context, messageID stri
 	return ids, nil
 }
 
+// LoadMessages loads messages by IDs with chat and sender edges.
+func (s *Store) LoadMessages(ctx context.Context, messageIDs []string) ([]*ent.Message, error) {
+	if len(messageIDs) == 0 {
+		return nil, nil
+	}
+	return s.Client.Message.Query().
+		Where(message.IDIn(messageIDs...)).
+		WithChat().
+		WithSender().
+		All(ctx)
+}
+
+// ListMessagesStatusesBatch returns statuses for multiple messages ordered by created_at.
+func (s *Store) ListMessagesStatusesBatch(ctx context.Context, messageIDs []string) ([]*ent.MessageStatus, error) {
+	if len(messageIDs) == 0 {
+		return nil, nil
+	}
+	return s.Client.MessageStatus.Query().
+		Where(messagestatus.IDIn(messageIDs...)).
+		Order(messagestatus.ByCreatedAt(sql.OrderAsc())).
+		All(ctx)
+}
+
+// ListMessagesReactionsBatch returns reactions for multiple messages ordered by emoji, created_at.
+func (s *Store) ListMessagesReactionsBatch(ctx context.Context, messageIDs []string) ([]*ent.MessageReaction, error) {
+	if len(messageIDs) == 0 {
+		return nil, nil
+	}
+	return s.Client.MessageReaction.Query().
+		Where(messagereaction.IDIn(messageIDs...)).
+		Order(
+			messagereaction.ByEmoji(sql.OrderAsc()),
+			messagereaction.ByCreatedAt(sql.OrderAsc()),
+		).
+		All(ctx)
+}
+
+// ListMessagesAttachmentFileIDsBatch returns file ids attached to multiple messages grouped by message id.
+func (s *Store) ListMessagesAttachmentFileIDsBatch(ctx context.Context, messageIDs []string) (map[string][]string, error) {
+	result := make(map[string][]string, len(messageIDs))
+	if len(messageIDs) == 0 {
+		return result, nil
+	}
+	rows, err := s.Client.MessageAttachment.Query().
+		Where(messageattachment.IDIn(messageIDs...)).
+		All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		result[r.ID] = append(result[r.ID], r.FileID)
+	}
+	return result, nil
+}
+
 // ActiveMessageMeta is a non-deleted message's id/chat/sender/created_at.
 type ActiveMessageMeta struct {
 	ID        string
@@ -262,44 +317,21 @@ func (s *Store) MarkMessagesRead(ctx context.Context, chatID, userID, messageID,
 		if isSender {
 			return nil
 		}
-		// Always write the status for the message the caller explicitly read.
-		// The range query below is intentionally only for older messages: relying
-		// on it for the target as well makes this endpoint depend on ordering of
-		// string-form timestamps and can leave a successful read response without
-		// its own read status.
-		if err := tx.MessageStatus.Create().
-			SetID(messageID).
-			SetUserID(userID).
-			SetStatus("read").
-			SetCreatedAt(statusCreatedAt).
-			OnConflictColumns(messagestatus.FieldID, messagestatus.FieldUserID, messagestatus.FieldStatus).
-			Ignore().
-			Exec(ctx); err != nil {
+		// Include the explicitly read target regardless of text timestamp
+		// ordering, and insert the preceding non-deleted messages in one SQL
+		// statement without materializing their IDs in application memory.
+		if _, err := tx.Client().ExecContext(ctx, `
+			INSERT INTO message_statuses (message_id, user_id, status, created_at)
+			SELECT m.id, $1, 'read', $2
+			FROM messages AS m
+			WHERE m.chat_id = $3
+				AND m.sender_id <> $1
+				AND m.deleted_at IS NULL
+				AND (m.created_at <= $4 OR m.id = $5)
+			ON CONFLICT (message_id, user_id, status) DO NOTHING`,
+			userID, statusCreatedAt, chatID, createdAt, messageID,
+		); err != nil {
 			return err
-		}
-		rows, err := tx.Message.Query().
-			Where(
-				message.IDNEQ(messageID),
-				message.ChatIDEQ(chatID),
-				message.DeletedAtIsNil(),
-				message.CreatedAtLTE(createdAt),
-				message.SenderIDNEQ(userID),
-			).
-			All(ctx)
-		if err != nil {
-			return err
-		}
-		for _, m := range rows {
-			if err := tx.MessageStatus.Create().
-				SetID(m.ID).
-				SetUserID(userID).
-				SetStatus("read").
-				SetCreatedAt(statusCreatedAt).
-				OnConflictColumns(messagestatus.FieldID, messagestatus.FieldUserID, messagestatus.FieldStatus).
-				Ignore().
-				Exec(ctx); err != nil {
-				return err
-			}
 		}
 		return nil
 	})
@@ -384,15 +416,18 @@ func (s *Store) CreateMessageBundle(ctx context.Context, p CreateMessageBundlePa
 		if _, err := tx.Chat.UpdateOneID(p.ChatID).SetUpdatedAt(p.CreatedAt).Save(ctx); err != nil {
 			return err
 		}
-		for _, recipientID := range p.DeliveredRecipientIDs {
-			if err := tx.MessageStatus.Create().
-				SetID(p.MessageID).
-				SetUserID(recipientID).
-				SetStatus("delivered").
-				SetCreatedAt(p.CreatedAt).
+		if len(p.DeliveredRecipientIDs) > 0 {
+			deliveredStatuses := make([]*ent.MessageStatusCreate, 0, len(p.DeliveredRecipientIDs))
+			for _, recipientID := range p.DeliveredRecipientIDs {
+				deliveredStatuses = append(deliveredStatuses, tx.MessageStatus.Create().
+					SetID(p.MessageID).
+					SetUserID(recipientID).
+					SetStatus("delivered").
+					SetCreatedAt(p.CreatedAt))
+			}
+			if err := tx.MessageStatus.CreateBulk(deliveredStatuses...).
 				OnConflictColumns(messagestatus.FieldID, messagestatus.FieldUserID, messagestatus.FieldStatus).
-				Ignore().
-				Exec(ctx); err != nil {
+				DoNothing().Exec(ctx); err != nil {
 				return err
 			}
 		}

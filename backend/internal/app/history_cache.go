@@ -86,6 +86,18 @@ func (s *Server) bumpChatHistoryRevision(ctx context.Context, chatID string) {
 	if _, err := s.cache.Increment(ctx, "chat:history:revision:"+chatID, 0); err != nil {
 		s.logger.Warnf("history", "cache invalidation failed chat_id=%s: %v", chatID, err)
 	}
+	s.bumpChatListRevision(ctx)
+}
+
+func (s *Server) bumpChatListRevision(ctx context.Context) {
+	if s.cache == nil {
+		return
+	}
+	if _, err := s.cache.Increment(ctx, "chat:list:revision", 0); err != nil {
+		if s.logger != nil {
+			s.logger.Warnf("chat-list", "cache invalidation failed: %v", err)
+		}
+	}
 }
 
 func (s *Server) bumpUserChatHistoryRevision(ctx context.Context, userID, chatID string) {

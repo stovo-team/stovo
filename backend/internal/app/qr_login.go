@@ -180,6 +180,9 @@ func (s *Server) redeemAndroidQRLogin(w http.ResponseWriter, r *http.Request) {
 		writeMessageDetail(w, http.StatusInternalServerError, "Could not complete Android QR sign-in")
 		return
 	}
+	// Re-check account state from the store after consuming a bearer grant;
+	// this validation must not rely on a cached session projection.
+	s.invalidateUserCache(grant.UserID)
 	user, err := s.getUserByID(grant.UserID)
 	if err != nil || !user.IsActive || user.FamilyID != grant.FamilyID {
 		writeMessageDetail(w, http.StatusUnauthorized, "Android QR sign-in is no longer available")

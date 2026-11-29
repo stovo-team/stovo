@@ -57,4 +57,51 @@ func (s *Store) ListAttachmentFileIDs(ctx context.Context, messageID string) ([]
 	return s.repository.ListMessageAttachmentFileIDs(ctx, messageID)
 }
 
+func (s *Store) LoadDetailsBatch(ctx context.Context, messageIDs []string) (map[string]featuremessages.Detail, error) {
+	rows, err := s.repository.LoadMessages(ctx, messageIDs)
+	if err != nil {
+		return nil, err
+	}
+	res := make(map[string]featuremessages.Detail, len(rows))
+	for _, m := range rows {
+		d := featuremessages.Detail{ID: m.ID, ChatID: m.ChatID, SenderID: m.SenderID, Type: m.Type, Content: m.Content, EncryptionProtocol: m.EncryptionProtocol, Ciphertext: m.Ciphertext, Nonce: m.Nonce, EncryptionMetadata: m.EncryptionMetadata, KeyVersion: m.KeyVersion, ReplyToMessageID: m.ReplyToMessageID, ThreadRootMessageID: m.ThreadRootMessageID, MessageKind: m.MessageKind, ForwardedFromMessageID: m.ForwardedFromMessageID, ForwardedFromChatID: m.ForwardedFromChatID, CreatedAt: m.CreatedAt, UpdatedAt: m.UpdatedAt, DeletedAt: m.DeletedAt, IsEdited: m.IsEdited}
+		if m.Edges.Chat != nil {
+			d.ChatFound = true; d.FamilyID = m.Edges.Chat.FamilyID
+		}
+		if m.Edges.Sender != nil {
+			name := m.Edges.Sender.DisplayName; d.SenderDisplayName = &name
+		}
+		res[m.ID] = d
+	}
+	return res, nil
+}
+
+func (s *Store) ListStatusesBatch(ctx context.Context, messageIDs []string) (map[string][]featuremessages.Status, error) {
+	rows, err := s.repository.ListMessagesStatusesBatch(ctx, messageIDs)
+	if err != nil {
+		return nil, err
+	}
+	res := make(map[string][]featuremessages.Status, len(messageIDs))
+	for _, r := range rows {
+		res[r.ID] = append(res[r.ID], featuremessages.Status{UserID: r.UserID, Status: r.Status, CreatedAt: r.CreatedAt})
+	}
+	return res, nil
+}
+
+func (s *Store) ListReactionsBatch(ctx context.Context, messageIDs []string) (map[string][]featuremessages.Reaction, error) {
+	rows, err := s.repository.ListMessagesReactionsBatch(ctx, messageIDs)
+	if err != nil {
+		return nil, err
+	}
+	res := make(map[string][]featuremessages.Reaction, len(messageIDs))
+	for _, r := range rows {
+		res[r.ID] = append(res[r.ID], featuremessages.Reaction{UserID: r.UserID, Emoji: r.Emoji})
+	}
+	return res, nil
+}
+
+func (s *Store) ListAttachmentFileIDsBatch(ctx context.Context, messageIDs []string) (map[string][]string, error) {
+	return s.repository.ListMessagesAttachmentFileIDsBatch(ctx, messageIDs)
+}
+
 var _ featuremessages.DetailStore = (*Store)(nil)

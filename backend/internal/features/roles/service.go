@@ -22,6 +22,7 @@ type UpdateCommand struct {
 
 type Store interface {
 	UserRoleID(context.Context, string) (string, error)
+	UserRoleIDs(context.Context, []string) (map[string]string, error)
 	Get(context.Context, string, string) (Role, error)
 	List(context.Context, string) ([]Role, error)
 	Create(context.Context, CreateCommand) error
@@ -35,6 +36,9 @@ type Service struct{ store Store }
 func NewService(store Store) *Service { return &Service{store: store} }
 func (s *Service) UserRoleID(ctx context.Context, userID string) (string, error) {
 	return s.store.UserRoleID(ctx, userID)
+}
+func (s *Service) UserRoleIDs(ctx context.Context, userIDs []string) (map[string]string, error) {
+	return s.store.UserRoleIDs(ctx, userIDs)
 }
 func (s *Service) Get(ctx context.Context, familyID, roleID string) (Role, error) {
 	return s.store.Get(ctx, familyID, roleID)

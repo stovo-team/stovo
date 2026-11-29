@@ -20,6 +20,14 @@ func (s *storeFake) UserRoleID(_ context.Context, userID string) (string, error)
 	return s.userRoleID, s.err
 }
 
+func (s *storeFake) UserRoleIDs(_ context.Context, userIDs []string) (map[string]string, error) {
+	res := make(map[string]string, len(userIDs))
+	for _, id := range userIDs {
+		res[id] = s.userRoleID
+	}
+	return res, s.err
+}
+
 func (s *storeFake) Get(_ context.Context, _, _ string) (Role, error) { return s.role, s.err }
 func (s *storeFake) List(_ context.Context, _ string) ([]Role, error) { return []Role{s.role}, s.err }
 func (s *storeFake) Create(_ context.Context, command CreateCommand) error {
