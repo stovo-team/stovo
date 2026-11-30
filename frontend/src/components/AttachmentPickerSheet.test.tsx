@@ -117,6 +117,11 @@ describe("AttachmentPickerSheet Android gallery", () => {
     expect(styles).toMatch(/\.attachment-picker-sheet\.tg-style\.is-fullscreen[\s\S]*?padding-top:\s*max\(env\(safe-area-inset-top/);
   });
 
+  it("pins the native gallery close button to the top-right sheet corner", () => {
+    expect(styles).toMatch(/:root\[data-platform="native"\] \.attachment-picker-sheet\.tg-style \.attachment-picker-close\s*\{[^}]*position:\s*absolute;[^}]*top:\s*16px;[^}]*right:\s*max\(env\(safe-area-inset-right, 0px\), 16px\)/);
+    expect(styles).toMatch(/\.attachment-picker-sheet\.tg-style\.is-fullscreen \.attachment-picker-close\s*\{[^}]*top:\s*max\(env\(safe-area-inset-top, 0px\), 16px\)/);
+  });
+
   it("uses the accent for selected checks and preserves keyboard focus without touch highlight", () => {
     expect(styles).toMatch(/\.media-tile-checkbox\.checked\s*\{[^}]*background:\s*var\(--accent-primary/);
     expect(styles).toMatch(/\.media-tile-thumb-btn\s*\{[^}]*-webkit-tap-highlight-color:\s*transparent/);
