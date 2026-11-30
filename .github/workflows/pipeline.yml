@@ -1130,6 +1130,12 @@ jobs:
             $candidate = Join-Path $root 'Kiri\bin\kiri.exe'
             if (-not $kiriPath -and (Test-Path -LiteralPath $candidate)) { $kiriPath = $candidate }
           }
+          $kiriUnavailableForSystem = $kiriPath -and [Security.Principal.WindowsIdentity]::GetCurrent().User.Value -eq 'S-1-5-18'
+          if ($kiriUnavailableForSystem) {
+            Write-Host 'Kiri cannot use WSL as LocalSystem; checking Docker Desktop instead.'
+            $kiriBinDirectory = Split-Path -Parent $kiriPath
+            $kiriPath = $null
+          }
           $desktopCandidates = @(
             (Join-Path $env:ProgramFiles 'Docker\Docker\Docker Desktop.exe'),
             (Join-Path $env:LOCALAPPDATA 'Programs\DockerDesktop\resources\Docker Desktop.exe'),
@@ -1137,7 +1143,7 @@ jobs:
           )
           $dockerDesktop = $desktopCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
           $dockerCli = Get-Command docker.exe -ErrorAction SilentlyContinue
-          if (-not $dockerCli) {
+          if (-not $dockerCli -or $kiriUnavailableForSystem) {
             $dockerCliDirectories = @(
               (Join-Path $env:ProgramFiles 'Docker\Docker\resources\bin'),
               (Join-Path $env:LOCALAPPDATA 'Programs\DockerDesktop\resources\bin')
@@ -1147,6 +1153,8 @@ jobs:
               Add-Content -Path $env:GITHUB_PATH -Value $dockerCliDirectory
               $env:PATH = "$dockerCliDirectory;$env:PATH"
               $dockerCli = Get-Command docker.exe -ErrorAction Stop
+            } elseif ($kiriUnavailableForSystem -and $dockerCli -and (Split-Path -Parent $dockerCli.Source) -ieq $kiriBinDirectory) {
+              $dockerCli = $null
             }
           }
 
@@ -1193,10 +1201,10 @@ jobs:
             "engine=docker" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
           } else {
             if (-not $kiriPath) {
+              if ($kiriUnavailableForSystem) {
+                throw 'Kiri cannot use WSL as LocalSystem, and Docker Desktop with its CLI is unavailable. Run the runner as the Kiri user or install Docker Desktop.'
+              }
               throw 'Kiri was not found and Docker Desktop with its CLI is not available for this runner account.'
-            }
-            if ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value -eq 'S-1-5-18') {
-              throw 'Kiri was found, but WSL cannot run as LocalSystem. Run the GitHub Actions runner as the Kiri user.'
             }
 
             $kfgPath = (Get-Command kfg.exe -ErrorAction SilentlyContinue).Source
