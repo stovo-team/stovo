@@ -41,3 +41,8 @@ it("keeps icon hit areas square and avatar previews plain, including on hover", 
   expect(styles).toMatch(/\.symbol-color-controls \.symbol-color-controls__expand:hover:not\(:disabled\):not\(\.pinned-banner-click-area\)\s*\{[^}]*background:\s*transparent/);
   expect(styles).toMatch(/\.symbol-color-controls \.entity-avatar\s*\{[^}]*background:\s*transparent/);
 });
+
+it("marks the selected preset color with a white border", () => {
+  const styles = readCssSource(resolve(process.cwd(), "src/styles.css"));
+  expect(styles).toMatch(/\.symbol-color-controls \.symbol-color-controls__swatch\[aria-pressed="true"\]\s*\{[^}]*border:\s*2px solid #fff/);
+});

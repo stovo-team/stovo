@@ -130,11 +130,14 @@ test('folder color applies to its label and symbol', async ({page}, info) => {
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog');
   const picker = dialog.locator('.avatar-choice-picker');
-  await picker.getByRole('button', {name: 'Blue', exact: true}).click();
+  const selectedColor = picker.getByRole('button', {name: 'Blue', exact: true});
+  await selectedColor.click();
   const hovered = picker.getByRole('button', {name: 'Heart', exact: true});
   await hovered.hover();
   await expect(hovered).toHaveCSS('border-radius', '50%');
   await screenshot(page, info, scenario);
+  await expect(selectedColor).toHaveCSS('border-top-width', '2px');
+  await expect(selectedColor).toHaveCSS('border-top-color', 'rgb(255, 255, 255)');
   await dialog.getByRole('button', {name: 'Save folder', exact: true}).click();
   await expect(section.locator('.chat-folder-name')).toHaveCSS('color', 'rgb(59, 130, 246)');
   await expect(section.locator('.chat-folder-avatar')).toHaveCSS('color', 'rgb(59, 130, 246)');
