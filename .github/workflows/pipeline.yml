@@ -1116,10 +1116,19 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
+          $runnerProfile = $env:RUNNER_TEMP
+          while ($runnerProfile -and $runnerProfile -notmatch '^[A-Za-z]:\\Users\\[^\\]+$') {
+            $parent = Split-Path -Parent $runnerProfile
+            if (-not $parent -or $parent -eq $runnerProfile) { $runnerProfile = $null; break }
+            $runnerProfile = $parent
+          }
+          $runnerLocalAppData = if ($runnerProfile) { Join-Path $runnerProfile 'AppData\Local' } else { $null }
+          $kiriSearchRoots = @($env:LOCALAPPDATA, [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData), $runnerLocalAppData) |
+            Where-Object { $_ } | Select-Object -Unique
           $kiriPath = (Get-Command kiri.exe -ErrorAction SilentlyContinue).Source
-          if (-not $kiriPath) {
-            $candidate = Join-Path $env:LOCALAPPDATA 'Kiri\bin\kiri.exe'
-            if (Test-Path $candidate) { $kiriPath = $candidate }
+          foreach ($root in $kiriSearchRoots) {
+            $candidate = Join-Path $root 'Kiri\bin\kiri.exe'
+            if (-not $kiriPath -and (Test-Path -LiteralPath $candidate)) { $kiriPath = $candidate }
           }
           $desktopCandidates = @(
             (Join-Path $env:ProgramFiles 'Docker\Docker\Docker Desktop.exe'),
@@ -1186,11 +1195,14 @@ jobs:
             if (-not $kiriPath) {
               throw 'Kiri was not found and Docker Desktop with its CLI is not available for this runner account.'
             }
+            if ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value -eq 'S-1-5-18') {
+              throw 'Kiri was found, but WSL cannot run as LocalSystem. Run the GitHub Actions runner as the Kiri user.'
+            }
 
             $kfgPath = (Get-Command kfg.exe -ErrorAction SilentlyContinue).Source
-            if (-not $kfgPath) {
-              $candidate = Join-Path $env:LOCALAPPDATA 'Kiri\bin\kfg.exe'
-              if (Test-Path $candidate) { $kfgPath = $candidate }
+            foreach ($root in $kiriSearchRoots) {
+              $candidate = Join-Path $root 'Kiri\bin\kfg.exe'
+              if (-not $kfgPath -and (Test-Path -LiteralPath $candidate)) { $kfgPath = $candidate }
             }
             if ($kfgPath) {
               "STOVO_FORGE_MODE=kfg" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
