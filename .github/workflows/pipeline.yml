@@ -41,11 +41,13 @@ jobs:
     name: Detect Changes
     runs-on: [self-hosted, Windows, tests]
     env:
-      GIT_CONFIG_COUNT: 2
+      GIT_CONFIG_COUNT: 3
       GIT_CONFIG_KEY_0: core.autocrlf
       GIT_CONFIG_VALUE_0: 'false'
       GIT_CONFIG_KEY_1: http.version
       GIT_CONFIG_VALUE_1: HTTP/1.1
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
     permissions:
       contents: read
     outputs:
@@ -100,15 +102,16 @@ jobs:
     runs-on: [self-hosted, e2e]
     timeout-minutes: 20
     env:
-      GIT_CONFIG_COUNT: 1
+      GIT_CONFIG_COUNT: 2
       GIT_CONFIG_KEY_0: core.autocrlf
       GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.longpaths
+      GIT_CONFIG_VALUE_1: 'true'
     steps:
       - name: Configure Git long paths and workspace
         if: runner.os == 'Windows'
         shell: powershell
         run: |
-          git config --global core.longpaths true
           if (Test-Path frontend\node_modules) {
             Remove-Item -LiteralPath frontend\node_modules -Recurse -Force -ErrorAction SilentlyContinue
           }
@@ -144,16 +147,17 @@ jobs:
       matrix:
         shard: [1, 2]
     env:
-      GIT_CONFIG_COUNT: 1
+      GIT_CONFIG_COUNT: 2
       GIT_CONFIG_KEY_0: core.autocrlf
       GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.longpaths
+      GIT_CONFIG_VALUE_1: 'true'
       VITEST_MAX_WORKERS: '1'
     steps:
       - name: Configure Git long paths and workspace
         if: runner.os == 'Windows'
         shell: powershell
         run: |
-          git config --global core.longpaths true
           if (Test-Path frontend\node_modules) {
             Remove-Item -LiteralPath frontend\node_modules -Recurse -Force -ErrorAction SilentlyContinue
           }
@@ -403,7 +407,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.backend == 'true' && !inputs.backend_deploy_only }}
     runs-on: [self-hosted, tests, Windows]
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
@@ -457,7 +461,7 @@ jobs:
           working-directory: backend
           verify: true
           skip-cache: true
-          args: --timeout=5m
+          args: --timeout=15m
       - name: Go architecture boundary check
         shell: powershell
         working-directory: backend

@@ -93,14 +93,18 @@ awk '
   job == "backend-ci" && backend_shell_detection_step && /Get-Command git/ { backend_git_command_lookup = 1 }
   job == "backend-ci" && backend_shell_detection_step && /bin\\bash\.exe/ { backend_git_bash_path = 1 }
   job == "backend-ci" && backend_shell_detection_step && /Add-Content.*GITHUB_PATH/ { backend_git_bash_added_to_path = 1 }
-  job == "changes" && /GIT_CONFIG_COUNT: 2/ { checkout_git_config_count = 1 }
+  job == "changes" && /GIT_CONFIG_COUNT: 3/ { checkout_git_config_count = 1 }
   job == "changes" && /GIT_CONFIG_KEY_0: core\.autocrlf/ { checkout_autocrlf_key = 1 }
   job == "changes" && /GIT_CONFIG_VALUE_0: .false./ { checkout_autocrlf_disabled = 1 }
   job == "changes" && /GIT_CONFIG_KEY_1: http\.version/ { checkout_http_version_key = 1 }
   job == "changes" && /GIT_CONFIG_VALUE_1: HTTP\/1\.1/ { checkout_http_version_http1 = 1 }
-  (job == "frontend-ci" || job == "frontend_test_shards") && /GIT_CONFIG_COUNT: 1/ { frontend_git_config_count = 1 }
+  job == "changes" && /GIT_CONFIG_KEY_2: core\.longpaths/ { checkout_longpaths_key = 1 }
+  job == "changes" && /GIT_CONFIG_VALUE_2: .true./ { checkout_longpaths_enabled = 1 }
+  (job == "frontend-ci" || job == "frontend_test_shards") && /GIT_CONFIG_COUNT: 2/ { frontend_git_config_count = 1 }
   (job == "frontend-ci" || job == "frontend_test_shards") && /GIT_CONFIG_KEY_0: core\.autocrlf/ { frontend_autocrlf_key = 1 }
   (job == "frontend-ci" || job == "frontend_test_shards") && /GIT_CONFIG_VALUE_0: .false./ { frontend_autocrlf_disabled = 1 }
+  (job == "frontend-ci" || job == "frontend_test_shards") && /GIT_CONFIG_KEY_1: core\.longpaths/ { frontend_longpaths_key = 1 }
+  (job == "frontend-ci" || job == "frontend_test_shards") && /GIT_CONFIG_VALUE_1: .true./ { frontend_longpaths_enabled = 1 }
   (job == "frontend-ci" || job == "frontend_test_shards") && /npm cache clean --force/ { frontend_npm_cache_cleaned = 1 }
   job == "changes" && /^      - name: Verify pipeline workflow contract$/ { pipeline_contract_step = 1 }
   job == "changes" && pipeline_contract_step && /^        shell: bash$/ { pipeline_contract_shell = 1 }
@@ -149,10 +153,10 @@ awk '
       fail("The backend aggregate must put Git for Windows Bash ahead of the broken WSL bash shim before running bash steps.")
     }
     if (shell_uses_bash_fi) fail("The PowerShell shell bootstrap must not contain Bash control syntax.")
-    if (!checkout_git_config_count || !checkout_autocrlf_key || !checkout_autocrlf_disabled || !checkout_http_version_key || !checkout_http_version_http1) {
+    if (!checkout_git_config_count || !checkout_autocrlf_key || !checkout_autocrlf_disabled || !checkout_http_version_key || !checkout_http_version_http1 || !checkout_longpaths_key || !checkout_longpaths_enabled) {
       fail("The Windows checkout must preserve LF line endings and use HTTP/1.1 for reliable GitHub fetches.")
     }
-    if (!frontend_git_config_count || !frontend_autocrlf_key || !frontend_autocrlf_disabled) {
+    if (!frontend_git_config_count || !frontend_autocrlf_key || !frontend_autocrlf_disabled || !frontend_longpaths_key || !frontend_longpaths_enabled) {
       fail("Frontend CI must disable the Windows autocrlf conversion before checkout.")
     }
     if (frontend_npm_cache_cleaned) {
@@ -543,7 +547,7 @@ fi
 backend_workflow_contract=$(sed -n '/^  backend_test_shards:/,/^  [[:alnum:]_-][[:alnum:]_-]*:/p' .github/workflows/pipeline.yml)
 for workflow in .github/workflows/pipeline.yml .github/workflows/trusted-pr-tests.yml; do
   shard_contract=$(sed -n '/^  backend_test_shards:/,/^  [[:alnum:]_-][[:alnum:]_-]*:/p' "$workflow")
-  if ! grep -Fq 'backend-test-services.ps1 -Action Start' <<< "$shard_contract" || ! grep -Fq 'Stop shared backend test containers' <<< "$shard_contract" || ! grep -Fq 'if: always()' <<< "$shard_contract" || ! grep -Fq 'docker rm -f -v $postgresContainer $redisContainer' .github/workflows/backend-test-services.ps1 || grep -Eq 'docker (container|buildx|system|builder) prune' <<< "$shard_contract"; then
+  if ! grep -Fq 'backend-test-services.ps1 -Action Start' <<< "$shard_contract" || ! grep -Fq 'Stop shared backend test containers' <<< "$shard_contract" || ! grep -Fq 'if: always()' <<< "$shard_contract" || ! grep -Fq 'Invoke-Docker rm -f -v $postgresContainer $redisContainer' .github/workflows/backend-test-services.ps1 || grep -Eq 'docker (container|buildx|system|builder) prune' <<< "$shard_contract"; then
     echo "Backend workflow $workflow must clean up run-scoped services in the same job that starts them." >&2; exit 1
   fi
   if grep -Fq 'machine_name' "$workflow" || grep -Fq 'Verify shared backend test service host' <<< "$shard_contract"; then
@@ -636,6 +640,30 @@ for required in 'POSTGRES_TEST_CONTAINER: stovo-test-postgres-${{ github.run_id 
     exit 1
   fi
 done
+
+# Shared Windows runners can execute multiple jobs under one account. Keep Git
+# checkout configuration process-scoped, and make Docker CLI stderr harmless
+# while still checking each command's exit code.
+if grep -Fq 'git config --global core.longpaths true' .github/workflows/pipeline.yml .github/workflows/trusted-pr-tests.yml; then
+  echo "Windows checkouts must not race while writing the shared global Git config." >&2
+  exit 1
+fi
+for workflow in .github/workflows/pipeline.yml .github/workflows/trusted-pr-tests.yml; do
+  if ! grep -Eq 'GIT_CONFIG_KEY_[012]: core\.longpaths' "$workflow" || ! grep -Eq "GIT_CONFIG_VALUE_[012]: 'true'" "$workflow"; then
+    echo "Windows checkout configuration in $workflow must enable core.longpaths through the environment." >&2
+    exit 1
+  fi
+  if ! grep -Fq 'args: --timeout=15m' "$workflow"; then
+    echo "Backend lint in $workflow must allow slow Windows package loading to complete." >&2
+    exit 1
+  fi
+done
+if ! grep -Fq 'function Invoke-Docker' .github/workflows/backend-test-services.ps1 ||
+   ! grep -Fq '$ErrorActionPreference = '\''Continue'\''' .github/workflows/backend-test-services.ps1 ||
+   grep -Eq '^[[:space:]]*docker ' .github/workflows/backend-test-services.ps1; then
+  echo "Backend test services must isolate Docker stderr and check native command exit codes." >&2
+  exit 1
+fi
 for required in 'migration_dir="$(cygpath -w "$PWD/migrations")"' 'source=$migration_dir,target=/migrations,readonly' '--mount "$migration_mount"'; do
   if ! grep -Fq -- "$required" <<< "$backend_ci_contract"; then
     echo "Master backend CI must mount migrations using a Windows-native Docker source path ($required)." >&2
