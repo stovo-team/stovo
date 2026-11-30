@@ -1033,6 +1033,13 @@
   grid-area: header;
 }
 
+:root[data-platform="native"] .attachment-picker-sheet.tg-style .attachment-picker-close {
+  position: absolute;
+  top: 16px;
+  right: max(env(safe-area-inset-right, 0px), 16px);
+  z-index: 4;
+}
+
 :root[data-platform="native"] .attachment-picker-sheet.tg-style .attachment-picker-body {
   grid-area: body;
   padding-bottom: 72px;
@@ -1075,6 +1082,7 @@
 }
 
 :root[data-platform="native"] .attachment-picker-sheet.tg-style.is-fullscreen .attachment-picker-close {
+  top: max(env(safe-area-inset-top, 0px), 16px);
   border-radius: var(--radius-circle);
   background: var(--surface-raised);
 }
