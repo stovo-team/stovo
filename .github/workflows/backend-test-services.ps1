@@ -42,31 +42,35 @@ if ($Action -eq 'Stop') {
   exit 0
 }
 
-Invoke-Docker desktop start --detach | Out-Null
-$desktopStartExitCode = $script:dockerExitCode
-if ($desktopStartExitCode -ne 0) {
-  $desktopCandidates = @(
-    (Join-Path $env:ProgramFiles 'Docker\Docker\Docker Desktop.exe'),
-    (Join-Path $env:LOCALAPPDATA 'Programs\DockerDesktop\Docker Desktop.exe')
-  )
-  $dockerDesktop = $desktopCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
-  if (-not $dockerDesktop) {
-    throw 'Docker Desktop was not found. Install it for the Windows runner account.'
-  }
-  if (-not (Get-Process -Name 'Docker Desktop' -ErrorAction SilentlyContinue)) {
-    Start-Process -FilePath $dockerDesktop
-  }
-}
-
-$deadline = (Get-Date).AddMinutes(3)
-do {
-  Start-Sleep -Seconds 3
-  $dockerOs = Invoke-Docker info --format '{{.OSType}}'
-  $dockerInfoExitCode = $script:dockerExitCode
-  if ($dockerInfoExitCode -eq 0) { break }
-} while ((Get-Date) -lt $deadline)
+$dockerOs = Invoke-Docker info --format '{{.OSType}}'
+$dockerInfoExitCode = $script:dockerExitCode
 if ($dockerInfoExitCode -ne 0) {
-  throw 'Docker Desktop did not start within 3 minutes. Ensure the Windows runner account can access the Docker engine.'
+  Invoke-Docker desktop start --detach | Out-Null
+  $desktopStartExitCode = $script:dockerExitCode
+  if ($desktopStartExitCode -ne 0) {
+    $desktopCandidates = @(
+      (Join-Path $env:ProgramFiles 'Docker\Docker\Docker Desktop.exe'),
+      (Join-Path $env:LOCALAPPDATA 'Programs\DockerDesktop\Docker Desktop.exe')
+    )
+    $dockerDesktop = $desktopCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if (-not $dockerDesktop) {
+      throw 'Docker Desktop was not found and the Docker engine is unavailable. Install Docker Desktop or start the Linux container engine for the Windows runner account.'
+    }
+    if (-not (Get-Process -Name 'Docker Desktop' -ErrorAction SilentlyContinue)) {
+      Start-Process -FilePath $dockerDesktop
+    }
+  }
+
+  $deadline = (Get-Date).AddMinutes(3)
+  do {
+    Start-Sleep -Seconds 3
+    $dockerOs = Invoke-Docker info --format '{{.OSType}}'
+    $dockerInfoExitCode = $script:dockerExitCode
+    if ($dockerInfoExitCode -eq 0) { break }
+  } while ((Get-Date) -lt $deadline)
+  if ($dockerInfoExitCode -ne 0) {
+    throw 'Docker Desktop did not start within 3 minutes. Ensure the Windows runner account can access the Docker engine.'
+  }
 }
 
 if ($dockerOs -ne 'linux') {
