@@ -143,7 +143,7 @@ describe("MCPConnectorsPanel Russian localization and setup prompt", () => {
     expect(container.querySelectorAll(".mcp-setup-prompt")).toHaveLength(1);
     const promptValue = container.querySelector<HTMLTextAreaElement>(".mcp-setup-prompt")?.value ?? "";
     expect(promptValue).toContain("codex mcp add stovo-messenger --url https://messenger.example/mcp");
-    expect(promptValue).toContain("codex mcp add insight --url https://messenger.example/api/v2/intelligence/mcp");
+    expect(promptValue).toContain("codex mcp add insight --url https://intel.stovo.cc/mcp/");
     expect(promptValue).toContain('Authorization: Bearer private-token');
     expect(promptValue).not.toMatch(/codex mcp add insight[^\n]*Bearer/);
     expect(promptValue).toContain("Do not reuse the Messenger bearer token for Insight");
@@ -170,7 +170,10 @@ describe("MCPConnectorsPanel Russian localization and setup prompt", () => {
     });
 
     expect(result.messengerMcpCommand).toBe('codex mcp add stovo-messenger --url https://example.com/s/demo/mcp --header "Authorization: Bearer secret-abc"');
-    expect(result.insightCommand).toBe("codex mcp add insight --url https://example.com/s/demo/api/v2/intelligence/mcp");
+    expect(result.insightCommand).toBe("codex mcp add insight --url https://intel.stovo.cc/mcp/");
+    expect(result.prompt).toContain("not through the Messenger Space URL");
+    expect(result.prompt).toContain("Local Codex Bridge shown on this page to be paired and running");
+    expect(result.prompt).toContain("does not start a background listener");
     expect(result.prompt).toContain(result.messengerMcpCommand);
     expect(result.prompt).toContain(result.insightCommand);
   });
@@ -185,7 +188,7 @@ describe("MCPConnectorsPanel Russian localization and setup prompt", () => {
     });
 
     expect(result.messengerMcpCommand).toBe('claude mcp add --transport http --scope user stovo-messenger https://example.com/s/demo/mcp --header "Authorization: Bearer messenger-token"');
-    expect(result.insightCommand).toBe("claude mcp add --transport http --scope user insight https://example.com/s/demo/api/v2/intelligence/mcp");
+    expect(result.insightCommand).toBe("claude mcp add --transport http --scope user insight https://intel.stovo.cc/mcp/");
     expect(result.prompt).toContain("Use the insight MCP server for knowledge base facts");
   });
 });

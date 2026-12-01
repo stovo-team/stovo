@@ -140,9 +140,7 @@ export function buildUnifiedSetupPrompt({
     : client === "claude_code"
       ? `claude mcp add --transport http --scope user stovo-messenger ${mcpUrl} --header "Authorization: Bearer ${token}"`
       : `# Add an HTTP MCP server named stovo-messenger at ${mcpUrl}\n# Set its Authorization header to: Bearer ${token}`;
-  const messengerUrl = new URL(mcpUrl);
-  const spacePath = messengerUrl.pathname.match(/^(\/s\/[^/]+)/)?.[1] ?? "";
-  const insightMcpUrl = `${messengerUrl.origin}${spacePath}/api/v2/intelligence/mcp`;
+  const insightMcpUrl = "https://intel.stovo.cc/mcp/";
   const insightCommand = client === "codex"
     ? `codex mcp add insight --url ${insightMcpUrl}`
     : client === "claude_code"
@@ -157,13 +155,20 @@ export function buildUnifiedSetupPrompt({
   ];
 
   if (allowInsightSearch) {
-    sections.push(`2. Add the separate Stovo Insight MCP server for knowledge base search:\n${insightCommand}\nComplete Insight's OAuth sign-in if prompted. Do not reuse the Messenger bearer token for Insight.`);
+    sections.push(`2. Add the separate Stovo Insight MCP server for knowledge base search:\n${insightCommand}\nThis connects directly to Stovo Insight, not through the Messenger Space URL. Complete Insight's OAuth sign-in if prompted. Do not reuse the Messenger bearer token for Insight.`);
+  }
+
+  if (client === "codex") {
+    sections.push("For incoming @codex messages, use the Local Codex Bridge setup prompt shown on this page. The Messenger MCP server above only gives an active Codex session tools; it does not listen for new messages or start Codex in the background. The Bridge uses Insight directly at https://intel.stovo.cc (relay.baseUrl), paired through the separate Insight MCP server at https://intel.stovo.cc/mcp/. Do not pass the Messenger bearer token to Insight or the Bridge.");
   }
 
   sections.push(
     `Agent instructions:\n` +
       `- You are connected to Stovo Messenger as ${formattedAlias}.\n` +
-      `- Use the stovo-messenger MCP server to read and reply in your allowed chats when mentioned as ${formattedAlias} or directly addressed.\n` +
+      `- Use the stovo-messenger MCP server for chat operations during an active Codex session.\n` +
+      (client === "codex"
+        ? `- Incoming ${formattedAlias} messages require the Local Codex Bridge shown on this page to be paired and running; adding this MCP server alone does not start a background listener.\n`
+        : "") +
       (allowInsightSearch
         ? `- Use the insight MCP server for knowledge base facts; use stovo-messenger for chat operations. If Insight is unavailable or not authorized, say so instead of inventing knowledge base facts.\n`
         : "") +

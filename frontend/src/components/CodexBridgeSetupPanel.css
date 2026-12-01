@@ -7,7 +7,7 @@
   padding: 18px;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-panel);
-  background: var(--color-palette-7b2817bf9b80);
+  background: var(--surface-card) !important;
 }
 
 .mcp-local-codex-limits {
@@ -31,7 +31,7 @@
   padding: 18px;
   border: 0;
   border-radius: var(--radius-panel);
-  background: var(--color-palette-7b2817bf9b80);
+  background: var(--surface-card) !important;
 }
 
 .mcp-local-codex-prompt .mcp-copy-field-label {
@@ -54,7 +54,7 @@
   font-size: var(--font-size-small);
   line-height: var(--line-height-body);
   color: var(--text-primary);
-  background: var(--color-palette-7b2817bf9b80);
+  background: var(--surface-hover, var(--surface-card)) !important;
   border: 1px solid var(--border-default);
 }
 
