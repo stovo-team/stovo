@@ -158,7 +158,7 @@ export function buildUnifiedSetupPrompt({
   }
 
   if (client === "codex") {
-    sections.push(`Incoming ${formattedAlias} messages require the Local Codex Bridge setup prompt shown on this page and a paired, running Bridge. The Messenger MCP server above only gives an active Codex session tools; it does not listen for new messages or start Codex in the background. The Bridge uses Insight directly at https://intel.stovo.cc (relay.baseUrl), paired through the separate Insight MCP server at ${insightMcpUrl}. Do not pass the Messenger bearer token to Insight or the Bridge.`);
+    sections.push(`Incoming ${formattedAlias} messages require the separate Local Codex Bridge to be configured and running. The Messenger MCP server above only gives an active Codex session tools; it does not listen for new messages or start Codex in the background. The Bridge connects directly to Messenger REST and Socket.IO using a dedicated Messenger account's access and refresh tokens stored in a private local file. It does not use Insight or this MCP bearer token. Keep Insight as its own MCP server only when you want knowledge-base search.`);
   }
 
   sections.push(
@@ -166,7 +166,7 @@ export function buildUnifiedSetupPrompt({
       `- You are connected to Stovo Messenger as ${formattedAlias}.\n` +
       `- Use the stovo-messenger MCP server for chat operations during an active Codex session.\n` +
       (client === "codex"
-        ? `- Incoming ${formattedAlias} messages require the Local Codex Bridge shown on this page to be paired and running; adding this MCP server alone does not start a background listener.\n`
+        ? `- Incoming ${formattedAlias} messages require the Local Codex Bridge to be configured for Messenger and running; adding this MCP server alone does not start a background listener.\n`
         : "") +
       (allowInsightSearch
         ? `- Use the insight MCP server for knowledge base facts; use stovo-messenger for chat operations. If Insight is unavailable or not authorized, say so instead of inventing knowledge base facts.\n`
