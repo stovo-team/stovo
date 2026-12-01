@@ -3,6 +3,8 @@ set -euo pipefail
 
 bash .github/workflows/trusted-pr-permissions.test.sh
 
+grep -Fq '      skip_checks:' .github/workflows/pipeline.yml || { echo "Manual publishing must offer skip_checks." >&2; exit 1; }
+
 if grep -Eq '^  deploy-android:' .github/workflows/pipeline.yml; then
   echo "Android APK builds must run only from the standalone Android repository." >&2
   exit 1
@@ -125,10 +127,10 @@ awk '
     if (!paths_filter_v4) fail("The pipeline must use the Node.js 24-compatible paths-filter release.")
     if (ci_workflow_triggers_product_jobs) fail("CI workflow-only changes must not trigger product build/deploy jobs.")
     if (insecure_node_override) fail("The pipeline must not enable the insecure Node.js runtime override.")
-    if (job_condition["frontend-ci"] != "needs.changes.outputs.frontend == '\''true'\''") {
+    if (job_condition["frontend-ci"] != "${{ !cancelled() && needs.changes.outputs.frontend == '\''true'\'' && !inputs.skip_checks }}") {
       fail("Frontend CI must run only when frontend paths changed.")
     }
-    if (job_condition["backend_test_shards"] != "${{ !cancelled() && needs.changes.outputs.backend == '\''true'\'' && !inputs.backend_deploy_only }}") {
+    if (job_condition["backend_test_shards"] != "${{ !cancelled() && needs.changes.outputs.backend == '\''true'\'' && !inputs.backend_deploy_only && !inputs.skip_checks }}") {
       fail("Backend test shards must run only when backend paths changed.")
     }
     if (job_needs["frontend_test_shards"] != "[changes, frontend_dependencies]" || job_needs["frontend-ci"] != "[changes, frontend_test_shards]") {
@@ -167,8 +169,8 @@ awk '
     }
     if (!go_cache_disabled) fail("Backend CI must avoid the oversized remote Go cache on persistent self-hosted runners.")
     if (npm_remote_cache_enabled) fail("Frontend CI must use the runner-local npm cache.")
-    expected_frontend = "github.ref == '\''refs/heads/master'\'' && github.event_name != '\''pull_request'\'' && needs.changes.outputs.frontend == '\''true'\''"
-    expected_backend = "${{ !cancelled() && github.ref == '\''refs/heads/master'\'' && needs.changes.result == '\''success'\'' && needs.changes.outputs.backend == '\''true'\'' && needs.publish-ghcr-images.result == '\''success'\'' && (needs.backend-ci.result == '\''success'\'' || (github.event_name == '\''workflow_dispatch'\'' && inputs.backend_deploy_only)) }}"
+    expected_frontend = "${{ !cancelled() && github.ref == '\''refs/heads/master'\'' && needs.changes.result == '\''success'\'' && needs.changes.outputs.frontend == '\''true'\'' && (needs.frontend-ci.result == '\''success'\'' || (github.event_name == '\''workflow_dispatch'\'' && inputs.skip_checks)) }}"
+    expected_backend = "${{ !cancelled() && github.ref == '\''refs/heads/master'\'' && needs.changes.result == '\''success'\'' && needs.changes.outputs.backend == '\''true'\'' && needs.publish-ghcr-images.result == '\''success'\'' && (needs.backend-ci.result == '\''success'\'' || (github.event_name == '\''workflow_dispatch'\'' && (inputs.backend_deploy_only || inputs.skip_checks))) }}"
     if (job_condition["deploy-frontend-web"] != expected_frontend) {
       fail("Frontend deploy must require a master push and the frontend path filter.")
     }

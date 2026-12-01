@@ -77,18 +77,33 @@ test('backend deploy configures root routing before Caddy starts and checks the 
 
 test('pipeline contract recognizes backend-only dispatch with Windows CRLF', () => {
   const workflow = read('.github/workflows/pipeline.yml').replace(/\n/g, '\r\n');
-  assert.match(workflow, /workflow_dispatch:\r?\n    inputs:\r?\n      backend_deploy_only:/);
+  assert.match(workflow, /workflow_dispatch:\r?\n    inputs:\r?\n      skip_checks:[\s\S]*?      backend_deploy_only:/);
 });
 
 test('manual backend-only deployment skips CI and frontend while normal deployments retain their CI gate', () => {
   const workflow = read('.github/workflows/pipeline.yml');
-  assert.match(workflow, /workflow_dispatch:\r?\n    inputs:\r?\n      backend_deploy_only:/);
-  assert.match(workflow, /frontend: \$\{\{ !inputs.backend_deploy_only &&/);
-  assert.match(workflow, /if: \$\{\{ !cancelled\(\) && needs.changes.outputs.backend == 'true' && !inputs.backend_deploy_only \}\}/);
+  assert.match(workflow, /workflow_dispatch:\r?\n    inputs:\r?\n      skip_checks:[\s\S]*?      backend_deploy_only:/);
+  assert.match(workflow, /frontend: \$\{\{ \(!inputs.backend_deploy_only \|\| inputs.skip_checks\) &&/);
+  assert.match(workflow, /if: \$\{\{ !cancelled\(\) && needs.changes.outputs.backend == 'true' && !inputs.backend_deploy_only && !inputs.skip_checks \}\}/);
   const backend = workflow.split('  deploy-backend-web:')[1].split('  publish-ghcr-images:')[0];
   assert.match(backend, /needs: \[changes, backend-ci, publish-ghcr-images\]/);
   assert.match(backend, /needs.changes.result == 'success'/);
   assert.match(backend, /needs.publish-ghcr-images.result == 'success'/);
-  assert.match(backend, /needs.backend-ci.result == 'success' \|\| \(github.event_name == 'workflow_dispatch' && inputs.backend_deploy_only\)/);
+  assert.match(backend, /needs.backend-ci.result == 'success' \|\| \(github.event_name == 'workflow_dispatch' && \(inputs.backend_deploy_only \|\| inputs.skip_checks\)\)/);
   assert.match(backend, /!cancelled\(\)/);
+});
+
+test('manual skip_checks bypasses pipeline checks while keeping publish and deployment prerequisites', () => {
+  const workflow = read('.github/workflows/pipeline.yml');
+  assert.match(workflow, /skip_checks:\n\s+description:.*\n\s+type: boolean\n\s+default: false/);
+  for (const job of ['frontend_dependencies', 'frontend_test_shards', 'frontend-ci', 'backend_test_shards', 'backend_lint', 'backend-ci']) {
+    const body = workflow.split(`  ${job}:`)[1].split(/\n  [\w-]+:/)[0];
+    assert.match(body, /if: .* !inputs\.skip_checks/);
+  }
+  assert.match(workflow, /name: Verify pipeline workflow contract\n\s+if: \$\{\{ !inputs\.skip_checks \}\}/);
+  for (const job of ['publish-ghcr-images', 'deploy-frontend-web', 'deploy-backend-web']) {
+    const body = workflow.split(`  ${job}:`)[1].split(/\n  [\w-]+:/)[0];
+    assert.match(body, /github\.ref == 'refs\/heads\/master'/);
+    assert.match(body, /github\.event_name == 'workflow_dispatch' && (?:\(inputs\.backend_deploy_only \|\| )?inputs\.skip_checks/);
+  }
 });
