@@ -44,11 +44,11 @@ jobs:
     runs-on: ${{ github.event.pull_request.head.repo.full_name == github.repository && fromJSON('["self-hosted","Windows","tests"]') || fromJSON('["ubuntu-24.04"]') }}
     timeout-minutes: 10
     steps:
-      - name: Configure Git long paths
-        if: runner.os == 'Windows'
-        shell: powershell
-        run: git config --global core.longpaths true
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env:
+          GIT_CONFIG_COUNT: 1
+          GIT_CONFIG_KEY_0: core.longpaths
+          GIT_CONFIG_VALUE_0: 'true'
         with:
           ref: refs/pull/${{ github.event.pull_request.number }}/merge
           persist-credentials: false
@@ -83,15 +83,16 @@ jobs:
     runs-on: ${{ github.event.pull_request.head.repo.full_name == github.repository && fromJSON('["self-hosted","e2e"]') || fromJSON('["ubuntu-24.04"]') }}
     timeout-minutes: 20
     env:
-      GIT_CONFIG_COUNT: 1
+      GIT_CONFIG_COUNT: 2
       GIT_CONFIG_KEY_0: core.autocrlf
       GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.longpaths
+      GIT_CONFIG_VALUE_1: 'true'
     steps:
       - name: Configure Git long paths and workspace
         if: runner.os == 'Windows'
         shell: powershell
         run: |
-          git config --global core.longpaths true
           if (Test-Path frontend\node_modules) {
             Remove-Item -LiteralPath frontend\node_modules -Recurse -Force -ErrorAction SilentlyContinue
           }
@@ -134,16 +135,17 @@ jobs:
         shard: [1, 2]
     timeout-minutes: 20
     env:
-      GIT_CONFIG_COUNT: 1
+      GIT_CONFIG_COUNT: 2
       GIT_CONFIG_KEY_0: core.autocrlf
       GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.longpaths
+      GIT_CONFIG_VALUE_1: 'true'
       VITEST_MAX_WORKERS: '1'
     steps:
       - name: Configure Git long paths and workspace
         if: runner.os == 'Windows'
         shell: powershell
         run: |
-          git config --global core.longpaths true
           if (Test-Path frontend\node_modules) {
             Remove-Item -LiteralPath frontend\node_modules -Recurse -Force -ErrorAction SilentlyContinue
           }
@@ -233,12 +235,11 @@ jobs:
         shell: bash
         working-directory: backend
     steps:
-      - name: Configure Git long paths
-        if: runner.os == 'Windows'
-        shell: powershell
-        working-directory: .
-        run: git config --global core.longpaths true
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env:
+          GIT_CONFIG_COUNT: 1
+          GIT_CONFIG_KEY_0: core.longpaths
+          GIT_CONFIG_VALUE_0: 'true'
         with:
           ref: refs/pull/${{ github.event.pull_request.number }}/merge
           fetch-depth: 0
@@ -354,9 +355,13 @@ jobs:
     needs: [changes, pipeline-contract]
     if: ${{ !cancelled() && needs.pipeline-contract.result == 'success' && github.event.pull_request.draft == false && needs.changes.outputs.backend == 'true' }}
     runs-on: ${{ github.event.pull_request.head.repo.full_name == github.repository && fromJSON('["self-hosted","tests","Windows"]') || fromJSON('["ubuntu-24.04"]') }}
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env:
+          GIT_CONFIG_COUNT: 1
+          GIT_CONFIG_KEY_0: core.longpaths
+          GIT_CONFIG_VALUE_0: 'true'
         with:
           ref: refs/pull/${{ github.event.pull_request.number }}/merge
           persist-credentials: false
@@ -453,7 +458,7 @@ jobs:
           working-directory: backend
           verify: true
           skip-cache: true
-          args: --timeout=10m
+          args: --timeout=15m
       - name: Go architecture boundary check
         shell: bash
         working-directory: backend
