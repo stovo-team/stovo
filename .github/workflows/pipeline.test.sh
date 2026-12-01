@@ -246,7 +246,7 @@ for workflow in .github/workflows/pipeline.yml .github/workflows/trusted-pr-test
       exit 1
     fi
   done
-  for required in 'Timeout waiting for worker to respond' '[vitest-pool]: Failed to start' 'process.env.CI === "true"' 'retrying the test command once'; do
+  for required in 'Timeout waiting for worker to respond' '[vitest-pool]: Failed to start' 'process.env.CI === "true"' 'retrying the test command once' 'stdio: ["inherit", "pipe", "pipe"]' 'writeSync(logFd, chunk)' 'output.write(chunk)'; do
     if ! grep -Fq -- "$required" frontend/scripts/run-vitest.mjs; then
       echo "Frontend test command must retry only a CI worker startup timeout ($required)." >&2
       exit 1
