@@ -96,7 +96,7 @@ test('manual backend-only deployment skips CI and frontend while normal deployme
 test('manual skip_checks bypasses pipeline checks while keeping publish and deployment prerequisites', () => {
   const workflow = read('.github/workflows/pipeline.yml');
   assert.match(workflow, /skip_checks:\n\s+description:.*\n\s+type: boolean\n\s+default: false/);
-  for (const job of ['frontend_dependencies', 'frontend_test_shards', 'frontend-ci', 'backend_test_shards', 'backend_lint', 'backend-ci']) {
+  for (const job of ['frontend_checks', 'frontend_light_tests', 'frontend_test_shards', 'frontend-ci', 'backend_test_shards', 'backend_lint', 'backend-ci']) {
     const body = workflow.split(`  ${job}:`)[1].split(/\n  [\w-]+:/)[0];
     assert.match(body, /if: .* !inputs\.skip_checks/);
   }

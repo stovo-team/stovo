@@ -8,6 +8,7 @@ if [[ ! "$shard" =~ ^[12]$ ]]; then
 fi
 
 exec npm test -- \
+  --project frontend-heavy \
   "--shard=${shard}/2" \
   --reporter=default \
   --reporter=json \
