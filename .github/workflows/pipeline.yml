@@ -1358,6 +1358,9 @@ jobs:
           BUILD_FRONTEND: ${{ needs.changes.outputs.frontend }}
           COMMIT_SHA: ${{ github.sha }}
         run: |
+          # Forward the temporary GHCR credentials directory to Forge in WSL.
+          $wslEnvEntries = @($env:WSLENV -split ':' | Where-Object { $_ -and ($_ -split '/')[0] -ine 'DOCKER_CONFIG' })
+          $env:WSLENV = (@($wslEnvEntries) + 'DOCKER_CONFIG/p') -join ':'
           $forge = if ($env:STOVO_FORGE_MODE -eq 'kfg') { $env:STOVO_KFG_CLI } else { $env:STOVO_KIRI_CLI }
           $prefix = @(if ($env:STOVO_FORGE_MODE -eq 'kfg') { 'build' } else { 'forge'; 'build' })
           # Log only known-safe argument values; never print arbitrary CLI inputs or credentials.

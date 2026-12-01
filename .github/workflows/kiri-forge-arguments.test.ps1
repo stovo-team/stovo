@@ -1,5 +1,10 @@
 $ErrorActionPreference = 'Stop'
 $workflow = Get-Content -LiteralPath '.github/workflows/pipeline.yml' -Raw
+$wslForwarding = [regex]::Match($workflow, '(?m)^          \$wslEnvEntries = .*\r?\n          \$env:WSLENV = .*$', 'Multiline').Value
+if (-not $wslForwarding) { throw 'WSL Docker config forwarding was not found in the workflow.' }
+$env:WSLENV = 'EXAMPLE/u:docker_config:OTHER/p'
+Invoke-Expression $wslForwarding
+if ($env:WSLENV -cne 'EXAMPLE/u:OTHER/p:DOCKER_CONFIG/p') { throw 'WSL Docker config forwarding must preserve other entries and translate the path.' }
 $prefixLine = [regex]::Match($workflow, '(?m)^\s*\$prefix = .*$', 'Multiline').Value.Trim()
 $function = [regex]::Match($workflow, '(?ms)^          function New-KiriForgeArguments\(.*?^          }').Value
 if (-not $prefixLine -or -not $function) { throw 'Forge argument builder was not found in the workflow.' }
