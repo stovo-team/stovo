@@ -216,13 +216,19 @@ for workflow in .github/workflows/pipeline.yml .github/workflows/trusted-pr-test
       exit 1
     fi
   done
-  for required in 'needs: [changes, frontend_dependencies]' "VITEST_MAX_WORKERS: '1'" '.github/workflows/frontend-dependencies.mjs restore' 'run: npm test -- --shard='; do
+  for required in 'needs: [changes, frontend_dependencies]' "VITEST_MAX_WORKERS: '1'" '.github/workflows/frontend-dependencies.mjs restore' 'run: bash ../scripts/run-frontend-test-shard.sh ${{ matrix.shard }}'; do
     if ! grep -Fq -- "$required" <<< "$shards"; then
       echo "Frontend shards in $workflow must restore local dependencies or install on a cache miss and run with one worker ($required)." >&2
       exit 1
     fi
   done
-  for required in '--reporter=json' '--outputFile=frontend-test-timings-${{ matrix.shard }}.json' 'name: Upload frontend test timing report' 'frontend/frontend-test-timings-${{ matrix.shard }}.json'; do
+  for required in 'npm test --' 'Timeout waiting for worker to respond' 'Failed to start forks worker' 'retrying shard' '--reporter=json' 'frontend-test-timings-${shard}.json'; do
+    if ! grep -Fq -- "$required" scripts/run-frontend-test-shard.sh; then
+      echo "Frontend shard runner must retry only Vitest fork worker startup timeouts ($required)." >&2
+      exit 1
+    fi
+  done
+  for required in 'name: Upload frontend test timing report' 'frontend/frontend-test-timings-${{ matrix.shard }}.json'; do
     if ! grep -Fq -- "$required" <<< "$shards"; then
       echo "Frontend shards in $workflow must collect per-file Vitest timing reports ($required)." >&2
       exit 1
@@ -417,7 +423,7 @@ grep -Fq 'run: bash .github/workflows/pipeline.test.sh' "$trusted_pr_workflow" |
 }
 
 frontend_ci_contract=$(sed -n '/^  frontend_test_shards:/,/^  backend_test_shards:/p' "$trusted_pr_workflow")
-for required in "Ensure Git Bash is available on Windows" "if: runner.os == 'Windows'" 'shell: bash' '.github/workflows/frontend-dependencies.mjs restore' 'run: npm test' 'run: npm run build'; do
+for required in "Ensure Git Bash is available on Windows" "if: runner.os == 'Windows'" 'shell: bash' '.github/workflows/frontend-dependencies.mjs restore' 'run: bash ../scripts/run-frontend-test-shard.sh ${{ matrix.shard }}' 'run: npm run build'; do
   if ! grep -Fq "$required" <<< "$frontend_ci_contract"; then
     echo "Trusted PR frontend checks must support both hosted Linux and the self-hosted Windows e2e runner ($required)." >&2
     exit 1
