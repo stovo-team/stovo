@@ -37,20 +37,20 @@ describe("CodexBridgeSetupPanel", () => {
     expect(css).toMatch(/\.mcp-local-codex-prompt \.mcp-setup-prompt\s*\{[^}]*border-radius:\s*var\(--radius-control\)/);
   });
 
-  it("offers a copyable prompt with explicit manual pairing and safety boundaries", async () => {
+  it("offers a copyable direct Messenger setup prompt and safety boundaries", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
     const page = renderPage();
     const prompt = page.querySelector<HTMLTextAreaElement>("textarea");
 
-    expect(prompt?.value).toContain("pair_local_codex(connection_id, chat_id)");
-    expect(prompt?.value).toContain("https://intel.stovo.cc/mcp/");
-    expect(prompt?.value).toContain("relay.baseUrl to the HTTPS origin https://intel.stovo.cc");
-    expect(prompt?.value).toContain("Do not derive the Insight URL from the Messenger Space URL");
-    expect(prompt?.value).toContain("Set the trigger property to the exact alias, including @ (the default is @Codex)");
-    expect(prompt?.value).toContain("read, process, codex, and reply grants");
-    expect(prompt?.value).toContain("does not have external_transfer or export");
-    expect(prompt?.value).toContain("never into this chat");
+    expect(prompt?.value).toContain("connects directly to Stovo Messenger using Messenger REST and Socket.IO");
+    expect(prompt?.value).toContain("does not use Stovo Insight, an Insight relay, or MCP pairing");
+    expect(prompt?.value).toContain("dedicated Messenger account");
+    expect(prompt?.value).toContain("botUserId");
+    expect(prompt?.value).toContain("accessToken and refreshToken");
+    expect(prompt?.value).toContain("Do not reuse the stovo-messenger MCP bearer token for the bridge");
+    expect(prompt?.value).toContain("never ask me to paste these credentials into this Codex conversation");
+    expect(prompt?.value).toContain("If I cannot provision the Messenger session tokens locally, stop");
     expect(prompt?.value).toContain("Do not use sudo or edit the system policy automatically");
     expect(page.querySelector(".mcp-local-codex-prompt")?.nextElementSibling?.classList.contains("mcp-local-codex-panel")).toBe(true);
     expect(page.querySelector("button")?.textContent?.trim()).toBe("");

@@ -178,7 +178,9 @@ describe("MCPConnectorsPanel Russian localization and setup prompt", () => {
     expect(result.messengerMcpCommand).toBe('codex mcp add stovo-messenger --url https://example.com/s/demo/mcp --header "Authorization: Bearer secret-abc"');
     expect(result.insightCommand).toBe("codex mcp add insight --url https://intel.stovo.cc/mcp/");
     expect(result.prompt).toContain("not through the Messenger Space URL");
-    expect(result.prompt).toContain("Local Codex Bridge shown on this page to be paired and running");
+    expect(result.prompt).toContain("Local Codex Bridge to be configured for Messenger and running");
+    expect(result.prompt).toContain("connects directly to Messenger REST and Socket.IO");
+    expect(result.prompt).toContain("It does not use Insight or this MCP bearer token");
     expect(result.prompt).toContain("does not start a background listener");
     expect(result.prompt).toContain("Connect your coding agent");
     expect(result.prompt).not.toContain(result.messengerMcpCommand);
