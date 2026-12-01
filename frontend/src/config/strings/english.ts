@@ -25,7 +25,7 @@ export const strings = {
     promptLabel: "Prompt for your local Codex",
     stepsTitle: "What happens next",
     stepOne: "Codex checks your computer for Node.js 22+, Codex CLI, and a workspace you choose.",
-    stepTwo: "It downloads the Messenger-only source branch from the Stovo Connector repository and prepares a private local configuration.",
+    stepTwo: "It clones the Messenger-only source branch, copies that checkout's example config, and installs and runs the connector from the same checkout.",
     stepThree: "Confirm the dedicated Messenger account, allowed chat, local workspace, and trusted approvers.",
     stepFour: "Place the account's access and refresh tokens in the private local token file. The bridge connects directly to Messenger and refreshes that file locally.",
     safetyTitle: "You stay in control",

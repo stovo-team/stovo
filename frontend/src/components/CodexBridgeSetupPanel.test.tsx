@@ -47,6 +47,10 @@ describe("CodexBridgeSetupPanel", () => {
     expect(prompt?.value).toContain("does not use Stovo Insight, an Insight relay, or MCP pairing");
     expect(prompt?.value).toContain("published Messenger-only source branch `ao/stovo-mcp-setup/messenger-only-bridge`");
     expect(prompt?.value).toContain("git clone --branch ao/stovo-mcp-setup/messenger-only-bridge --single-branch");
+    expect(prompt?.value).toContain("copy its own `config.example.json` to `config.json`");
+    expect(prompt?.value).toContain("Never download config from the repository's `main` branch");
+    expect(prompt?.value).toContain("Never download config from the repository's `main` branch, install or invoke the published `@stovo-team/stovo-connector` npm package");
+    expect(prompt?.value).toContain("run its local start script there with `npm start -- ./config.json`");
     expect(prompt?.value).toContain("dedicated Messenger account");
     expect(prompt?.value).toContain("botUserId");
     expect(prompt?.value).toContain("accessToken and refreshToken");
