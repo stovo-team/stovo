@@ -34,6 +34,7 @@ type MCPConnectorAdminOperations struct {
 	Update          func(context.Context, AdminActor, string, MCPConnectorUpdatePayload) (any, error)
 	RegenerateToken func(context.Context, AdminActor, string, *stdhttp.Request) (any, error)
 	Revoke          func(context.Context, AdminActor, string) (any, error)
+	Delete          func(context.Context, AdminActor, string) error
 	ListAudit       func(context.Context, AdminActor, string) (any, error)
 }
 
@@ -112,6 +113,18 @@ func (h MCPConnectorAdminHandler) Revoke(w stdhttp.ResponseWriter, r *stdhttp.Re
 		return
 	}
 	writeAdminPublicAccessJSON(w, stdhttp.StatusOK, result)
+}
+
+func (h MCPConnectorAdminHandler) Delete(w stdhttp.ResponseWriter, r *stdhttp.Request, actor AdminActor) {
+	if !h.allowed(w, actor) {
+		return
+	}
+	connectorID := chi.URLParam(r, "connectorId")
+	if err := h.operations.Delete(r.Context(), actor, connectorID); err != nil {
+		adminError(w, stdhttp.StatusInternalServerError, "Could not delete MCP connector", err)
+		return
+	}
+	w.WriteHeader(stdhttp.StatusNoContent)
 }
 
 func (h MCPConnectorAdminHandler) ListAudit(w stdhttp.ResponseWriter, r *stdhttp.Request, actor AdminActor) {

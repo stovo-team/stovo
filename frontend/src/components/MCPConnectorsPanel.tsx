@@ -1,5 +1,5 @@
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Settings } from "lucide-react";
+import { Settings, X } from "lucide-react";
 
 import { ApiError, ApiRequestOptions } from "../api/client";
 import { Chat } from "../api/chats";
@@ -17,6 +17,7 @@ import {
   MCPAuthMode,
   createMCPConnector,
   defaultMCPAlias,
+  deleteMCPConnector,
   formatMCPAlias,
   listMCPConnectors,
   regenerateMCPConnectorToken,
@@ -213,6 +214,7 @@ export default function MCPConnectorsPanel({
   const [chats, setChats] = useState<Chat[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isDeletingConnector, setIsDeletingConnector] = useState(false);
   const [name, setName] = useState("");
   const [authMode, setAuthMode] = useState<MCPAuthMode>("subscription");
   const [allowedChatIds, setAllowedChatIds] = useState<string[]>([]);
@@ -428,6 +430,22 @@ export default function MCPConnectorsPanel({
       onNotice(copy.connectionRevoked);
     } catch (err) {
       onError(err instanceof ApiError ? String(err.message) : copy.revokeFailed);
+    }
+  }
+
+  async function handleDeleteRevoked(connector: MCPConnector) {
+    if (!connector.revoked || !window.confirm(copy.deleteRevokedConfirmation(connector.name))) return;
+    onError(null);
+    onNotice(null);
+    setIsDeletingConnector(true);
+    try {
+      await deleteMCPConnector(accessToken, connector.id);
+      setConnectors((current) => current.filter((item) => item.id !== connector.id));
+      onNotice(copy.connectionDeleted);
+    } catch (err) {
+      onError(err instanceof ApiError ? String(err.message) : copy.deleteFailed);
+    } finally {
+      setIsDeletingConnector(false);
     }
   }
 
@@ -679,7 +697,6 @@ export default function MCPConnectorsPanel({
                   <div key={group.id} className="mcp-option-group">
                     <div className="mcp-option-group-header">
                       <span className="mcp-option-group-title">
-                        <ChatTypeIcon type={group.id} />
                         {group.label}
                       </span>
                       <label className="mcp-select-all">
@@ -778,6 +795,18 @@ export default function MCPConnectorsPanel({
                         ` · ${copy.active} ${new Date(connector.lastUsedAt).toLocaleDateString()}`}
                     </small>
                   </div>
+                  {connector.revoked && (
+                    <button
+                      type="button"
+                      className="icon-button mcp-icon-button mcp-revoked-delete-button"
+                      onClick={() => void handleDeleteRevoked(connector)}
+                      title={copy.deleteRevoked}
+                      aria-label={copy.deleteRevoked}
+                      disabled={isDeletingConnector}
+                    >
+                      <X size={16} aria-hidden="true" />
+                    </button>
+                  )}
                 </div>
                 <p className="muted-text">
                   {copy.permissions}:{" "}

@@ -7,6 +7,7 @@ const stylesheet = [
   readCssSource(resolve(process.cwd(), "src/design-system/tokens.css")),
   readCssSource(resolve(process.cwd(), "src/styles.css")),
   readCssSource(resolve(process.cwd(), "src/styles/storage-and-admin.css")),
+  readCssSource(resolve(process.cwd(), "src/styles/storage-canvas-and-checklist-previews.css")),
   readCssSource(resolve(process.cwd(), "src/styles/mcp-connectors.css")),
 ].join("\n");
 
@@ -19,6 +20,18 @@ afterEach(() => {
 });
 
 describe("MCP connector settings button", () => {
+  it("gives the connection settings dialog an opaque surface", () => {
+    const root = postcss.parse(stylesheet);
+    const declarations: Record<string, string> = {};
+    root.walkRules(".admin-page .popup-dialog.mcp-edit-modal", (rule) => {
+      rule.walkDecls((declaration) => {
+        declarations[declaration.prop] = declaration.value;
+      });
+    });
+
+    expect(declarations.background).toBe("var(--surface-card)");
+  });
+
   it("stays a square circle inside the admin connector actions", () => {
     styleElement = document.createElement("style");
     styleElement.textContent = stylesheet;

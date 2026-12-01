@@ -419,6 +419,19 @@ func (s *Server) mcpAdminHandler(user userPublic) httptransport.MCPConnectorAdmi
 			s.recordMCPAudit(ctx, connector, "connector.revoke", nil, nil, true, nil, nil)
 			return updated.toPublic(), nil
 		},
+		Delete: func(ctx context.Context, actor httptransport.AdminActor, connectorID string) error {
+			connector, err := s.loadMCPConnectorByID(actor.FamilyID, connectorID)
+			if err != nil {
+				return httptransport.AdminHTTPError{Status: http.StatusNotFound, Detail: "Connector not found"}
+			}
+			if connector.RevokedAt == nil {
+				return httptransport.AdminHTTPError{Status: http.StatusConflict, Detail: "Only revoked connectors can be deleted"}
+			}
+			if err := s.mcpConnectors.Delete(ctx, actor.FamilyID, connector.ID); err != nil {
+				return httptransport.AdminHTTPError{Status: http.StatusInternalServerError, Detail: "Could not delete MCP connector"}
+			}
+			return nil
+		},
 		ListAudit: func(ctx context.Context, actor httptransport.AdminActor, connectorID string) (any, error) {
 			connector, err := s.loadMCPConnectorByID(actor.FamilyID, connectorID)
 			if err != nil {

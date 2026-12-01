@@ -56,6 +56,7 @@ type ConnectorStore interface {
 	UpdateConnector(context.Context, ConnectorUpdate) error
 	RegenerateToken(context.Context, string, string, string) error
 	RevokeConnector(context.Context, ConnectorRevoke) error
+	DeleteConnector(context.Context, string, string) error
 }
 
 type ConnectorService struct{ store ConnectorStore }
@@ -110,4 +111,7 @@ func (s *ConnectorService) RegenerateToken(ctx context.Context, connectorID, fam
 }
 func (s *ConnectorService) Revoke(ctx context.Context, command ConnectorRevoke) error {
 	return s.store.RevokeConnector(ctx, command)
+}
+func (s *ConnectorService) Delete(ctx context.Context, familyID, connectorID string) error {
+	return s.store.DeleteConnector(ctx, familyID, connectorID)
 }

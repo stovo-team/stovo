@@ -10,6 +10,8 @@ type connectorStoreFake struct {
 	create ConnectorCreate
 	update ConnectorUpdate
 	revoke ConnectorRevoke
+	deletedFamilyID string
+	deletedID       string
 	taken  bool
 	row    Connector
 	err    error
@@ -47,6 +49,10 @@ func (s *connectorStoreFake) RevokeConnector(_ context.Context, command Connecto
 	s.revoke = command
 	return s.err
 }
+func (s *connectorStoreFake) DeleteConnector(_ context.Context, familyID, connectorID string) error {
+	s.deletedFamilyID, s.deletedID = familyID, connectorID
+	return s.err
+}
 func TestConnectorServiceDelegatesCommands(t *testing.T) {
 	store := &connectorStoreFake{}
 	service := NewConnectorService(store)
@@ -62,6 +68,9 @@ func TestConnectorServiceDelegatesCommands(t *testing.T) {
 	}
 	if err := service.Revoke(context.Background(), ConnectorRevoke{ConnectorID: "connector"}); err != nil || store.revoke.ConnectorID != "connector" {
 		t.Fatalf("revoke=%+v err=%v", store.revoke, err)
+	}
+	if err := service.Delete(context.Background(), "family", "connector"); err != nil || store.deletedFamilyID != "family" || store.deletedID != "connector" {
+		t.Fatalf("delete=%s/%s err=%v", store.deletedFamilyID, store.deletedID, err)
 	}
 	store.err = errors.New("store failed")
 	if _, err := service.AliasTaken(context.Background(), "family", "alias", ""); !errors.Is(err, store.err) {

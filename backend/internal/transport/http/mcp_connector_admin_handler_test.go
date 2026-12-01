@@ -98,3 +98,44 @@ func TestMCPConnectorAdminHandlerRevoke(t *testing.T) {
 		t.Fatalf("expected 404, got %d", recorder404.Code)
 	}
 }
+
+func TestMCPConnectorAdminHandlerDelete(t *testing.T) {
+	deleted := ""
+	h := NewMCPConnectorAdminHandler(MCPConnectorAdminOperations{
+		IsAdmin: func(AdminActor) bool { return true },
+		Delete: func(_ context.Context, _ AdminActor, connectorID string) error {
+			if connectorID == "active" {
+				return AdminHTTPError{Status: stdhttp.StatusConflict, Detail: "Only revoked connectors can be deleted"}
+			}
+			if connectorID == "unknown" {
+				return AdminHTTPError{Status: stdhttp.StatusNotFound, Detail: "Connector not found"}
+			}
+			deleted = connectorID
+			return nil
+		},
+	})
+	newReq := func(connectorID string) *stdhttp.Request {
+		r := httptest.NewRequest(stdhttp.MethodDelete, "/api/admin/mcp-connectors/"+connectorID, nil)
+		rctx := chi.NewRouteContext()
+		rctx.URLParams.Add("connectorId", connectorID)
+		return r.WithContext(context.WithValue(r.Context(), chi.RouteCtxKey, rctx))
+	}
+
+	activeRecorder := httptest.NewRecorder()
+	h.Delete(activeRecorder, newReq("active"), AdminActor{Role: "admin"})
+	if activeRecorder.Code != stdhttp.StatusConflict {
+		t.Fatalf("active delete status=%d, want 409", activeRecorder.Code)
+	}
+
+	deletedRecorder := httptest.NewRecorder()
+	h.Delete(deletedRecorder, newReq("conn-1"), AdminActor{Role: "admin"})
+	if deletedRecorder.Code != stdhttp.StatusNoContent || deletedRecorder.Body.Len() != 0 || deleted != "conn-1" {
+		t.Fatalf("delete status=%d body=%q deleted=%q", deletedRecorder.Code, deletedRecorder.Body.String(), deleted)
+	}
+
+	unknownRecorder := httptest.NewRecorder()
+	h.Delete(unknownRecorder, newReq("unknown"), AdminActor{Role: "admin"})
+	if unknownRecorder.Code != stdhttp.StatusNotFound {
+		t.Fatalf("unknown delete status=%d, want 404", unknownRecorder.Code)
+	}
+}

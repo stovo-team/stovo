@@ -83,6 +83,11 @@ func (s *Store) RevokeConnector(ctx context.Context, command featuremcp.Connecto
 		return s.repository.RevokeMCPConnector(ctx, tx, repository.RevokeMCPConnectorParams{ConnectorID: command.ConnectorID, FamilyID: command.FamilyID, RevokedAt: command.RevokedAt, TokenHash: command.TokenHash, DisplayName: command.DisplayName, ActorUserID: command.ActorUserID})
 	})
 }
+func (s *Store) DeleteConnector(ctx context.Context, familyID, connectorID string) error {
+	return s.repository.WithTx(ctx, func(tx *ent.Tx) error {
+		return s.repository.DeleteMCPConnector(ctx, tx, familyID, connectorID)
+	})
+}
 
 func connectorFromEnt(row *ent.McpConnector) featuremcp.Connector {
 	if row == nil {

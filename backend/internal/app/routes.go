@@ -1344,6 +1344,9 @@ func (s *Server) adminRoutes() httptransport.AdminRoutes {
 		RevokeMCPConnector: s.authenticated(func(w http.ResponseWriter, r *http.Request, user userPublic) {
 			s.mcpAdminHandler(user).Revoke(w, r, httptransport.AdminActor{ID: user.ID, FamilyID: user.FamilyID, Role: user.Role})
 		}),
+		DeleteMCPConnector: s.authenticated(func(w http.ResponseWriter, r *http.Request, user userPublic) {
+			s.mcpAdminHandler(user).Delete(w, r, httptransport.AdminActor{ID: user.ID, FamilyID: user.FamilyID, Role: user.Role})
+		}),
 		ListMCPConnectorAudit: s.authenticated(func(w http.ResponseWriter, r *http.Request, user userPublic) {
 			s.mcpAdminHandler(user).ListAudit(w, r, httptransport.AdminActor{ID: user.ID, FamilyID: user.FamilyID, Role: user.Role})
 		}),
