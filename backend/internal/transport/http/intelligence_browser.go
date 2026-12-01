@@ -4,9 +4,12 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"time"
 )
+
+var intelligenceClusterPrefixPattern = regexp.MustCompile(`^/s/[A-Za-z0-9_-]+$`)
 
 func validIntelligenceBrowserSessionRequest(request IntelligenceBrowserSessionRequest) bool {
 	parameters := IntelligenceSourceV2ConsentParameters{
@@ -34,11 +37,21 @@ func validIntelligenceBrowserSessionRequest(request IntelligenceBrowserSessionRe
 	}
 }
 
-func browserCookieForSessionRequest(appURL, flow string) (string, string) {
+func browserCookieForSessionRequest(appURL, flow string, request *http.Request) (string, string) {
 	if flow == "oidc" {
 		return intelligenceOIDCBrowserCookieName, "/oauth2/authorize"
 	}
-	return intelligenceSourceV2BrowserCookieName, intelligenceSourceV2BrowserCookiePath(appURL)
+	return intelligenceSourceV2BrowserCookieName, intelligenceSourceV2BrowserCookiePathForRequest(appURL, request)
+}
+
+func intelligenceSourceV2BrowserCookiePathForRequest(appURL string, request *http.Request) string {
+	if request != nil {
+		prefix := strings.TrimSpace(request.Header.Get("X-Forwarded-Prefix"))
+		if intelligenceClusterPrefixPattern.MatchString(prefix) {
+			return prefix + "/api/v2/intelligence/authorize"
+		}
+	}
+	return intelligenceSourceV2BrowserCookiePath(appURL)
 }
 
 func intelligenceSourceV2BrowserCookiePath(appURL string) string {
