@@ -1,47 +1,52 @@
 $ErrorActionPreference = 'Stop'
-$workflow = Get-Content -LiteralPath '.github/workflows/pipeline.yml' -Raw
-$wslForwarding = [regex]::Match($workflow, '(?m)^          \$wslEnvEntries = .*\r?\n          \$env:WSLENV = .*$', 'Multiline').Value
-if (-not $wslForwarding) { throw 'WSL Docker config forwarding was not found in the workflow.' }
-$env:WSLENV = 'EXAMPLE/u:docker_config:OTHER/p'
-Invoke-Expression $wslForwarding
-if ($env:WSLENV -cne 'EXAMPLE/u:OTHER/p:DOCKER_CONFIG/p') { throw 'WSL Docker config forwarding must preserve other entries and translate the path.' }
-$prefixLine = [regex]::Match($workflow, '(?m)^\s*\$prefix = .*$', 'Multiline').Value.Trim()
-$function = [regex]::Match($workflow, '(?ms)^          function New-KiriForgeArguments\(.*?^          }').Value
-if (-not $prefixLine -or -not $function) { throw 'Forge argument builder was not found in the workflow.' }
-$env:COMMIT_SHA = '0123456789abcdef0123456789abcdef01234567'
-foreach ($mode in @('kfg', 'kiri')) {
-  $env:STOVO_FORGE_MODE = $mode
-  Invoke-Expression $prefixLine
-  Invoke-Expression $function
-  $actual = New-KiriForgeArguments 'backend/Dockerfile' './backend' @('ghcr.io/stovo-team/stovo-backend:latest') -labelRevision
-  $expectedPrefix = if ($mode -eq 'kfg') { @('build') } else { @('forge', 'build') }
-  $expected = @($expectedPrefix) + @('--standalone', '--platform', 'linux/amd64,linux/arm64', '--file', 'backend/Dockerfile', '--label', "org.opencontainers.image.revision=$env:COMMIT_SHA", '--tag', 'ghcr.io/stovo-team/stovo-backend:latest', '--push', './backend')
-  if (($actual.Count -ne $expected.Count) -or (($actual -join "`n") -cne ($expected -join "`n"))) {
-    throw "Incorrect argument vector for $mode. Got: $($actual -join ' | ')"
-  }
-}
-Write-Host 'Kiri Forge argument vectors passed for kfg and kiri.'
-
-# Exercise the actual workflow invocation using a native Windows process that
-# writes progress to stderr, as Forge does, under the runner's Stop preference.
-$invokeFunction = [regex]::Match($workflow, '(?ms)^          function Invoke-KiriForgeBuild\(.*?^          }').Value
-if (-not $invokeFunction) { throw 'Forge invocation function was not found in the workflow.' }
-function Write-KiriForgeDiagnostics([string[]]$buildArguments) { }
-Invoke-Expression $invokeFunction
-$forge = "$env:SystemRoot\System32\cmd.exe"
-$env:RUNNER_TEMP = [IO.Path]::GetTempPath()
-$env:GITHUB_RUN_ID = "forge-test-$PID"
-$env:GITHUB_RUN_ATTEMPT = '1'
-$testLog = Join-Path $env:RUNNER_TEMP "kiri-forge-build-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT.log"
+$buildScript = Join-Path (Get-Location) '.stovo-toolchain/actions/kiri-build/build.ps1'
+$temp = Join-Path ([IO.Path]::GetTempPath()) "kiri-action-test-$PID"
+New-Item -ItemType Directory -Path $temp -Force | Out-Null
 try {
-  Invoke-KiriForgeBuild @('/d', '/c', 'echo build progress 1>&2 & exit /b 0') | Out-Null
-  if ((Get-Content -LiteralPath $testLog -Raw) -notmatch 'build progress') { throw 'Forge stderr was not logged.' }
-  if ($ErrorActionPreference -ne 'Stop') { throw 'ErrorActionPreference was not restored.' }
-  $failed = $false
-  try { Invoke-KiriForgeBuild @('/d', '/c', 'echo build failed 1>&2 & exit /b 7') | Out-Null }
-  catch { if ($_.Exception.Message -match 'exit code 7') { $failed = $true } else { throw } }
-  if (-not $failed) { throw 'A nonzero Forge exit must fail the build.' }
-} finally {
-  Remove-Item -LiteralPath $testLog -Force -ErrorAction SilentlyContinue
-}
-Write-Host 'Kiri Forge stderr and exit-code handling passed.'
+  if (-not (Test-Path -LiteralPath $buildScript)) {
+    $checkout = Join-Path $temp 'toolchain'
+    git init -q $checkout
+    if ($LASTEXITCODE -ne 0) { throw 'Could not initialize toolchain checkout.' }
+    git -C $checkout fetch -q --depth=1 https://github.com/stovo-team/stovo-toolchain.git 242dab326ac074896d5947d8f5aad8f3a7b5b24b
+    if ($LASTEXITCODE -ne 0) { throw 'Could not fetch pinned toolchain.' }
+    git -C $checkout checkout -q --detach FETCH_HEAD
+    if ($LASTEXITCODE -ne 0) { throw 'Could not check out pinned toolchain.' }
+    $buildScript = Join-Path $checkout 'actions/kiri-build/build.ps1'
+  }
+  $fake = Join-Path $temp 'forge.cmd'
+  $capture = Join-Path $temp 'arguments.txt'
+  $env:KIRI_TEST_CAPTURE = $capture
+  $env:KIRI_TEST_WSLENV = Join-Path $temp 'wslenv.txt'
+  Set-Content -LiteralPath $fake -Encoding ascii -Value '@echo off', 'echo %* > "%KIRI_TEST_CAPTURE%"', 'echo %WSLENV% > "%KIRI_TEST_WSLENV%"', 'echo build progress 1>&2', 'exit /b %KIRI_TEST_EXIT%'
+  $env:STOVO_KIRI_CLI = $fake
+  $env:STOVO_KFG_CLI = $fake
+  $env:DOCKER_CONFIG = $temp
+  $env:RUNNER_TEMP = $temp
+  $env:WSLENV = 'EXAMPLE/u:docker_config:OTHER/p'
+  $env:BUILD_CONTEXT = './backend'
+  $env:BUILD_DOCKERFILE = 'backend/Dockerfile'
+  $env:BUILD_PLATFORMS = 'linux/amd64,linux/arm64'
+  $env:BUILD_TAGS = 'ghcr.io/stovo-team/stovo-backend:latest'
+  $env:BUILD_LABELS = 'org.opencontainers.image.revision=0123456789abcdef0123456789abcdef01234567'
+  foreach ($mode in @('kfg', 'kiri')) {
+    $env:STOVO_FORGE_MODE = $mode
+    $env:KIRI_TEST_EXIT = '0'
+    $ErrorActionPreference = 'Continue'
+    & powershell.exe -NoProfile -NonInteractive -File $buildScript
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
+    if ($code -ne 0) { throw "Forge failed for $mode." }
+    $forwarded = (Get-Content -LiteralPath $env:KIRI_TEST_WSLENV -Raw).Trim()
+    if ($forwarded -cne 'EXAMPLE/u:OTHER/p:DOCKER_CONFIG/p') { throw "Incorrect WSLENV: $forwarded" }
+    $actual = (Get-Content -LiteralPath $capture -Raw).Trim()
+    $prefix = if ($mode -eq 'kfg') { 'build' } else { 'forge build' }
+    $expected = "$prefix --standalone --platform linux/amd64,linux/arm64 --file backend/Dockerfile --label $env:BUILD_LABELS --tag $env:BUILD_TAGS --push ./backend"
+    if ($actual -cne $expected) { throw "Incorrect arguments for $mode`: $actual" }
+  }
+  $env:KIRI_TEST_EXIT = '7'
+  $ErrorActionPreference = 'Continue'
+  & powershell.exe -NoProfile -NonInteractive -File $buildScript
+  $code = $LASTEXITCODE
+  $ErrorActionPreference = 'Stop'
+  if ($code -eq 0) { throw 'A failing Forge process must fail the build.' }
+} finally { Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue }
