@@ -23,9 +23,9 @@ export type MCPPermissions = Record<MCPPermissionKey, boolean>;
 export const MCP_PROVIDERS = [
   {
     id: "claude_code",
-    label: "Claude Code",
-    shortLabel: "Claude Code",
-    description: "Anthropic app"
+    label: "Coding agent",
+    shortLabel: "Coding agent",
+    description: "MCP-compatible coding agent"
   },
   {
     id: "codex",
@@ -118,7 +118,7 @@ export function defaultMCPPermissions(): MCPPermissions {
 
 export function mcpProviderLabel(provider: string | undefined | null) {
   const match = MCP_PROVIDERS.find((item) => item.id === provider);
-  return match?.label ?? "Claude Code";
+  return match?.label ?? "Coding agent";
 }
 
 export function defaultMCPAlias(provider: MCPProviderId | string) {
@@ -168,10 +168,10 @@ export function mcpUiSetupSteps(provider: string | undefined | null): string[] {
       ];
     default:
       return [
-        "Open Claude Code → Settings → MCP",
-        "Add a custom HTTP MCP connector",
-        "Paste the MCP URL and Authorization Bearer token",
-        "Save and connect. The agent will verify the connection session"
+        "Open your coding agent's MCP settings",
+        "Add a Streamable HTTP MCP server",
+        "Enter the MCP URL and set Authorization: Bearer <token> as an HTTP header",
+        "Save, reload if requested, then use the setup prompt above to verify the connection"
       ];
   }
 }

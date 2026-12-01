@@ -23,7 +23,7 @@ for (const scenario of shellScenarios) {
           authMode: "subscription", allowedChatIds: ["chat-planning-team"],
         },
         token: "visual-private-token", mcpUrl: "https://messenger.example/api/mcp/visual-connected-agent",
-        setupPrompt: "Connect to stovo-messenger over Streamable HTTP. Keep its Messenger bearer token in the Authorization header. Add the separate insight MCP using its OAuth sign-in; do not reuse the Messenger token for Insight. To verify the connection, call stovo_connection_status. Do not list chats or send messages.",
+        setupPrompt: "Connect your coding agent to Stovo Messenger as @researcher.\n1. Add a Streamable HTTP MCP server named stovo-messenger.\nMCP URL: https://messenger.example/api/mcp/visual-connected-agent\nAuthorization: Bearer visual-private-token\nDo not add an env field or configure a local stdio command.\n\n2. Add a separate Streamable HTTP MCP server named insight.\nMCP URL: https://messenger.example/api/v2/intelligence/mcp\nComplete Insight's OAuth sign-in if prompted. Do not reuse the Messenger bearer token for Insight.\n\nTo verify the connection, call stovo_connection_status once and report whether it is ready. Do not list chats, read history, send messages, or perform any other verification or action.",
         cliCommand: "codex mcp add stovo-messenger", claudeCommand: "codex mcp add stovo-messenger",
       } });
     });
@@ -33,15 +33,15 @@ for (const scenario of shellScenarios) {
 
     const pageTitle = scenario.locale === "ru" ? "Подключённые агенты" : "Connected Agents";
     const nicknameLabel = scenario.locale === "ru" ? "Псевдоним агента" : "Agent nickname";
-    const insightLabel = scenario.locale === "ru" ? "Разрешения Stovo Insight" : "Stovo Insight permissions";
-    const selectedPermissions = page.locator(".mcp-connector-form input[type='checkbox']:checked");
+    const insightLabel = scenario.locale === "ru" ? "Добавить Stovo Insight в настройку" : "Include Stovo Insight in setup";
+    const selectedChats = page.locator(".mcp-tag-fieldset input[type='checkbox']:checked");
 
     await expect(page.getByRole("heading", { level: 1, name: pageTitle })).toBeVisible();
     await expect(page.getByLabel(nicknameLabel)).toBeVisible();
     await expect(page.locator(".mcp-provider-choice")).toHaveCount(0);
     await expect(page.locator(".mcp-provider-tab")).toHaveCount(0);
     await expect(page.getByText(insightLabel)).toBeVisible();
-    await expect(selectedPermissions).toHaveCount(0);
+    await expect(selectedChats).toHaveCount(0);
     await expect(page.getByRole("button", { name: scenario.locale === "ru" ? "Создать подключение" : "Create connection" })).toBeDisabled();
     await screenshot(page, info, { ...scenario, id: `CA-create-${scenario.id}` });
 
@@ -51,9 +51,11 @@ for (const scenario of shellScenarios) {
 
     await expect(page.getByText(scenario.locale === "ru" ? "Настройка: Researcher" : "Set up Researcher")).toBeVisible();
     await expect(page.locator(".mcp-secret-card .mcp-setup-prompt")).toHaveCount(1);
-    await expect(page.locator(".mcp-secret-card .mcp-setup-prompt")).toHaveValue(/To verify the connection/);
+    await expect(page.locator(".mcp-secret-card .mcp-setup-prompt")).toHaveValue(/Connect your coding agent/);
+    await expect(page.locator(".mcp-secret-card .mcp-setup-prompt")).toHaveValue(/call stovo_connection_status once/);
     await expect(page.locator(".mcp-secret-card .mcp-setup-prompt")).toHaveValue(/Do not reuse the Messenger bearer token for Insight/);
-    await expect(page.locator(".mcp-setup-steps")).toContainText("stovo-messenger");
+    await expect(page.locator(".mcp-secret-card .mcp-setup-prompt")).not.toHaveValue(/claude mcp add|codex mcp add|stovo_list_chats/i);
+    await expect(page.locator(".mcp-setup-steps")).toContainText("coding agent's MCP settings");
     await expect(page.locator(".mcp-setup-steps")).toContainText("Streamable HTTP");
     await expect(page.locator(".mcp-setup-steps")).toContainText(scenario.locale === "ru" ? "не добавляйте env" : "do not add env");
     await expect(page.getByText(scenario.locale === "ru" ? "ШАГ 3 ИЗ 3" : "STEP 3 OF 3")).toHaveCount(0);
