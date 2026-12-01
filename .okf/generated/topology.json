@@ -51,7 +51,7 @@
         "time",
         "unicode"
       ],
-      "symbol_count": 875
+      "symbol_count": 880
     },
     {
       "name": "e2e",
@@ -105,9 +105,9 @@
         "yjs",
         "}\n            {originChat ? (\n              <button\n                type="
       ],
-      "symbol_count": 810
+      "symbol_count": 812
     }
   ],
-  "total_files": 1740,
-  "total_symbols": 18194
+  "total_files": 1747,
+  "total_symbols": 18316
 }
