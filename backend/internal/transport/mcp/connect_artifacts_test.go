@@ -22,7 +22,7 @@ func TestBuildConnectArtifactsPreservesClientSpecificContracts(t *testing.T) {
 	if !strings.Contains(artifacts.SetupPrompt, "This URL is bound to one Stovo Space") || !strings.Contains(artifacts.SetupPrompt, "stovo_connection_status") {
 		t.Fatalf("expected post-connection logic in prompt: %s", artifacts.SetupPrompt)
 	}
-	for _, want := range []string{"named \"stovo-messenger\"", "do not add an env field", "local stdio command", "Configure only this Stovo Messenger endpoint", "To test the connection", "Do not list chats or send messages."} {
+	for _, want := range []string{"named \"stovo-messenger\"", "do not add an env field", "local stdio command", "Use this token only for the Stovo Messenger MCP server", "complete its own OAuth sign-in", "never reuse the Messenger token for Insight", "To test the connection", "Do not list chats or send messages."} {
 		if !strings.Contains(artifacts.SetupPrompt, want) {
 			t.Errorf("expected prompt to contain %q: %s", want, artifacts.SetupPrompt)
 		}

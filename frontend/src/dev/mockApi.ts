@@ -133,12 +133,13 @@ async function handleMockRequest(url: URL, method: string, input: FetchInput, in
     mockMCPConnectors = [connector, ...mockMCPConnectors];
     const mcpUrl = `${url.origin}/api/mcp/${id}`;
     const token = `local-mock-token-${id}`;
+    const insightMcpUrl = `${url.origin}/api/v2/intelligence/mcp`;
     return jsonResponse({
       connector,
       token,
       mcpUrl,
       claudeCommand: `codex mcp add stovo-messenger --url ${mcpUrl} --header "Authorization: Bearer ${token}"`,
-      setupPrompt: `Connect Stovo to your agent via MCP server named "stovo-messenger".\nMCP URL: ${mcpUrl}\nAuthorization: Bearer ${token}\n\nFor Codex CLI, run the provided CLI command; it configures the Authorization header directly. This is a streamable HTTP server: do not add an env field or configure a local stdio command.\n\nConfigure only this Stovo Messenger endpoint. Do not substitute or add unrelated MCP servers.\n\nTo test the connection, first save the server and restart/reload the agent if it requests that. Then send this test prompt: ‘Call stovo_connection_status and tell me whether the connection is ready. Do not list chats or send messages.’`,
+      setupPrompt: `Connect Stovo Messenger to your agent through the stovo-messenger MCP server.\nMCP URL: ${mcpUrl}\nAuthorization: Bearer ${token}\nUse this token only for Messenger. If Insight search is enabled, configure the separate insight MCP at ${insightMcpUrl} and complete its OAuth sign-in; do not reuse the Messenger token.\n\nTo test the connection, save/reload the MCP server if requested, then call stovo_connection_status. Do not list chats or send messages during the connection check.`,
       cliCommand: `codex mcp add stovo-messenger --url ${mcpUrl} --header "Authorization: Bearer ${token}"`,
     });
   }

@@ -49,7 +49,7 @@ describe("MCPConnectorsPanel Russian localization and setup prompt", () => {
     expect(container.textContent).toContain("Создать подключение агента");
     expect(container.textContent).toContain("Псевдоним агента");
     expect(container.textContent).toContain("Доступ к чатам в этом Space");
-    expect(container.textContent).toContain("Разрешить поиск в Stovo Insight");
+    expect(container.textContent).toContain("Добавить Stovo Insight в настройку");
     expect(container.textContent).not.toContain("Разрешения Stovo Insight");
     expect(container.textContent).not.toContain("Права (изначально выключены)");
     expect(container.textContent).toContain("Существующие подключения");
@@ -95,7 +95,7 @@ describe("MCPConnectorsPanel Russian localization and setup prompt", () => {
     expect(container.textContent).toContain("@researcher");
   });
 
-  it("submits selected scope and generates unified setup prompt with stovo-connector and insight commands", async () => {
+  it("submits selected scope and generates Messenger and Insight MCP setup commands", async () => {
     vi.mocked(createMCPConnector).mockResolvedValueOnce({
       connector: {
         id: "connector-one", name: "Researcher", actorUserId: "agent-user", enabled: true, revoked: false,
@@ -142,11 +142,14 @@ describe("MCPConnectorsPanel Russian localization and setup prompt", () => {
 
     expect(container.querySelectorAll(".mcp-setup-prompt")).toHaveLength(1);
     const promptValue = container.querySelector<HTMLTextAreaElement>(".mcp-setup-prompt")?.value ?? "";
-    expect(promptValue).toContain("stovo-connector --agent @researcher");
+    expect(promptValue).toContain("codex mcp add stovo-messenger --url https://messenger.example/mcp");
     expect(promptValue).toContain("codex mcp add insight --url https://messenger.example/api/v2/intelligence/mcp");
-    expect(promptValue).toContain("Search Stovo Insight using the insight MCP server");
+    expect(promptValue).toContain('Authorization: Bearer private-token');
+    expect(promptValue).not.toMatch(/codex mcp add insight[^\n]*Bearer/);
+    expect(promptValue).toContain("Do not reuse the Messenger bearer token for Insight");
+    expect(promptValue).toContain("Use the insight MCP server for knowledge base facts");
 
-    expect(container.textContent).toContain("Команда запуска stovo-connector");
+    expect(container.textContent).toContain("Команда MCP Stovo Messenger");
     expect(container.textContent).toContain("Команда Insight MCP");
 
     expect(container.querySelector("form")).toBeNull();
@@ -157,7 +160,7 @@ describe("MCPConnectorsPanel Russian localization and setup prompt", () => {
     expect(doneButton).toBeTruthy();
   });
 
-  it("buildUnifiedSetupPrompt includes connector and insight commands", () => {
+  it("buildUnifiedSetupPrompt includes separate client-native Messenger and Insight MCP commands", () => {
     const result = buildUnifiedSetupPrompt({
       alias: "support-bot",
       provider: "Codex",
@@ -166,9 +169,23 @@ describe("MCPConnectorsPanel Russian localization and setup prompt", () => {
       allowInsightSearch: true,
     });
 
-    expect(result.connectorCommand).toBe("stovo-connector --agent @support-bot --url https://example.com/s/demo/mcp --token secret-abc");
-    expect(result.insightCommand).toBe('codex mcp add insight --url https://example.com/s/demo/api/v2/intelligence/mcp --header "Authorization: Bearer secret-abc"');
-    expect(result.prompt).toContain(result.connectorCommand);
+    expect(result.messengerMcpCommand).toBe('codex mcp add stovo-messenger --url https://example.com/s/demo/mcp --header "Authorization: Bearer secret-abc"');
+    expect(result.insightCommand).toBe("codex mcp add insight --url https://example.com/s/demo/api/v2/intelligence/mcp");
+    expect(result.prompt).toContain(result.messengerMcpCommand);
     expect(result.prompt).toContain(result.insightCommand);
+  });
+
+  it("builds a Claude Code setup command for Messenger and Insight", () => {
+    const result = buildUnifiedSetupPrompt({
+      alias: "codex",
+      provider: "claude_code",
+      mcpUrl: "https://example.com/s/demo/mcp",
+      token: "messenger-token",
+      allowInsightSearch: true,
+    });
+
+    expect(result.messengerMcpCommand).toBe('claude mcp add --transport http --scope user stovo-messenger https://example.com/s/demo/mcp --header "Authorization: Bearer messenger-token"');
+    expect(result.insightCommand).toBe("claude mcp add --transport http --scope user insight https://example.com/s/demo/api/v2/intelligence/mcp");
+    expect(result.prompt).toContain("Use the insight MCP server for knowledge base facts");
   });
 });

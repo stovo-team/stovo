@@ -34,7 +34,7 @@ type SecretReveal = {
   provider: string;
   alias: string;
   allowInsightSearch: boolean;
-  stovoConnectorCommand: string;
+  messengerMcpCommand: string;
   insightMcpCommand: string;
 };
 
@@ -132,36 +132,48 @@ export function buildUnifiedSetupPrompt({
   mcpUrl: string;
   token: string;
   allowInsightSearch: boolean;
-}): { prompt: string; connectorCommand: string; insightCommand: string } {
+}): { prompt: string; messengerMcpCommand: string; insightCommand: string } {
   const formattedAlias = formatMCPAlias(alias) || `@${alias}`;
-  const connectorCommand = `stovo-connector --agent ${formattedAlias} --url ${mcpUrl} --token ${token}`;
-  const insightMcpUrl = mcpUrl.replace(/\/mcp\/?$/, "") + "/api/v2/intelligence/mcp";
-  const insightCommand = `codex mcp add insight --url ${insightMcpUrl} --header "Authorization: Bearer ${token}"`;
+  const client = (provider ?? "claude_code").toLowerCase();
+  const messengerMcpCommand = client === "codex"
+    ? `codex mcp add stovo-messenger --url ${mcpUrl} --header "Authorization: Bearer ${token}"`
+    : client === "claude_code"
+      ? `claude mcp add --transport http --scope user stovo-messenger ${mcpUrl} --header "Authorization: Bearer ${token}"`
+      : `# Add an HTTP MCP server named stovo-messenger at ${mcpUrl}\n# Set its Authorization header to: Bearer ${token}`;
+  const messengerUrl = new URL(mcpUrl);
+  const spacePath = messengerUrl.pathname.match(/^(\/s\/[^/]+)/)?.[1] ?? "";
+  const insightMcpUrl = `${messengerUrl.origin}${spacePath}/api/v2/intelligence/mcp`;
+  const insightCommand = client === "codex"
+    ? `codex mcp add insight --url ${insightMcpUrl}`
+    : client === "claude_code"
+      ? `claude mcp add --transport http --scope user insight ${insightMcpUrl}`
+      : `# Add an HTTP MCP server named insight at ${insightMcpUrl}\n# Complete Stovo Insight's OAuth sign-in when prompted`;
 
   const sections: string[] = [
     provider
       ? `Connect Stovo Messenger agent "${formattedAlias}" (${provider}).`
       : `Connect Stovo Messenger agent "${formattedAlias}".`,
-    `1. Start the stovo-connector for this agent:\n${connectorCommand}`
+    `1. Add the Stovo Messenger MCP server:\n${messengerMcpCommand}\nThis is a Streamable HTTP MCP server. Set its bearer credential as the Authorization header; do not add an env field or configure a local stdio command.`
   ];
 
   if (allowInsightSearch) {
-    sections.push(`2. Add Stovo Insight MCP server for knowledge base search:\n${insightCommand}`);
+    sections.push(`2. Add the separate Stovo Insight MCP server for knowledge base search:\n${insightCommand}\nComplete Insight's OAuth sign-in if prompted. Do not reuse the Messenger bearer token for Insight.`);
   }
 
   sections.push(
     `Agent instructions:\n` +
       `- You are connected to Stovo Messenger as ${formattedAlias}.\n` +
-      `- Monitor and reply in your allowed chats when mentioned as ${formattedAlias} or directly addressed.\n` +
+      `- Use the stovo-messenger MCP server to read and reply in your allowed chats when mentioned as ${formattedAlias} or directly addressed.\n` +
       (allowInsightSearch
-        ? `- Search Stovo Insight using the insight MCP server when users ask questions requiring knowledge base facts.\n`
+        ? `- Use the insight MCP server for knowledge base facts; use stovo-messenger for chat operations. If Insight is unavailable or not authorized, say so instead of inventing knowledge base facts.\n`
         : "") +
-      `- Operate strictly within the allowed chats and permissions configured in Stovo Space.`
+      `- Operate strictly within the allowed chats and permissions configured in Stovo Space.\n` +
+      `To verify the connection, call stovo_connection_status. Do not list chats or send messages during the connection check.`
   );
 
   return {
     prompt: sections.join("\n\n"),
-    connectorCommand,
+    messengerMcpCommand,
     insightCommand
   };
 }
@@ -212,7 +224,7 @@ export default function MCPConnectorsPanel({
   const [editPermissions, setEditPermissions] = useState<MCPPermissions>(defaultFullPermissions());
   const [editChatIds, setEditChatIds] = useState<string[]>([]);
   const [secret, setSecret] = useState<SecretReveal | null>(null);
-  const [copied, setCopied] = useState<"token" | "prompt" | "url" | "cli" | "connector" | "insight" | null>(null);
+  const [copied, setCopied] = useState<"token" | "prompt" | "url" | "cli" | "messenger" | "insight" | null>(null);
   const [showCli, setShowCli] = useState(false);
   const onboardingHeadingRef = useRef<HTMLHeadingElement>(null);
 
@@ -324,13 +336,13 @@ export default function MCPConnectorsPanel({
       token: result.token,
       mcpUrl: result.mcpUrl,
       setupPrompt: promptDetails.prompt,
-      cliCommand: result.cliCommand || result.claudeCommand || promptDetails.connectorCommand,
+      cliCommand: result.cliCommand || result.claudeCommand || promptDetails.messengerMcpCommand,
       connectorName: result.connector.name,
       connectorId: result.connector.id,
       provider: result.connector.provider || "claude_code",
       alias: result.connector.alias,
       allowInsightSearch: insightSearchAllowed,
-      stovoConnectorCommand: promptDetails.connectorCommand,
+      messengerMcpCommand: promptDetails.messengerMcpCommand,
       insightMcpCommand: promptDetails.insightCommand
     });
     setShowCli(false);
@@ -373,7 +385,7 @@ export default function MCPConnectorsPanel({
     }
   }
 
-  async function handleCopy(kind: "token" | "prompt" | "url" | "cli" | "connector" | "insight", value: string) {
+  async function handleCopy(kind: "token" | "prompt" | "url" | "cli" | "messenger" | "insight", value: string) {
     const ok = await copyText(value);
     if (!ok) {
       onError(copy.copyFailed);
@@ -516,20 +528,20 @@ export default function MCPConnectorsPanel({
 
           <div className="mcp-copy-field">
             <div className="mcp-copy-field-label">
-              <span>{copy.stovoConnectorCommand}</span>
+              <span>{copy.messengerMcpCommand}</span>
               <button
                 type="button"
                 className="mcp-inline-copy"
-                onClick={() => void handleCopy("connector", secret.stovoConnectorCommand)}
-                aria-label={copy.copyConnectorCommand}
+                onClick={() => void handleCopy("messenger", secret.messengerMcpCommand)}
+                aria-label={copy.copyMessengerMcpCommand}
               >
                 <span className="ms-icon ms-icon--18" aria-hidden>
                   content_copy
                 </span>
-                {copied === "connector" ? copy.copied : copy.copy}
+                {copied === "messenger" ? copy.copied : copy.copy}
               </button>
             </div>
-            <code>{secret.stovoConnectorCommand}</code>
+            <code>{secret.messengerMcpCommand}</code>
           </div>
 
           {secret.allowInsightSearch && (

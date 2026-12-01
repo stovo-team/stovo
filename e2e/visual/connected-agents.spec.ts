@@ -23,7 +23,7 @@ for (const scenario of shellScenarios) {
           authMode: "subscription", allowedChatIds: ["chat-planning-team"],
         },
         token: "visual-private-token", mcpUrl: "https://messenger.example/api/mcp/visual-connected-agent",
-        setupPrompt: "Connect to stovo-messenger over Streamable HTTP. Set Authorization: Bearer <token> as an HTTP header; do not add env or configure an unrelated MCP server. To test the connection, call stovo_connection_status. Do not list chats or send messages.",
+        setupPrompt: "Connect to stovo-messenger over Streamable HTTP. Keep its Messenger bearer token in the Authorization header. Add the separate insight MCP using its OAuth sign-in; do not reuse the Messenger token for Insight. To verify the connection, call stovo_connection_status. Do not list chats or send messages.",
         cliCommand: "codex mcp add stovo-messenger", claudeCommand: "codex mcp add stovo-messenger",
       } });
     });
@@ -51,8 +51,8 @@ for (const scenario of shellScenarios) {
 
     await expect(page.getByText(scenario.locale === "ru" ? "Настройка: Researcher" : "Set up Researcher")).toBeVisible();
     await expect(page.locator(".mcp-secret-card .mcp-setup-prompt")).toHaveCount(1);
-    await expect(page.locator(".mcp-secret-card .mcp-setup-prompt")).toHaveValue(/To test the connection/);
-    await expect(page.locator(".mcp-secret-card .mcp-setup-prompt")).toHaveValue(/pair_local_codex\(connection_id, chat_id\)/);
+    await expect(page.locator(".mcp-secret-card .mcp-setup-prompt")).toHaveValue(/To verify the connection/);
+    await expect(page.locator(".mcp-secret-card .mcp-setup-prompt")).toHaveValue(/Do not reuse the Messenger bearer token for Insight/);
     await expect(page.locator(".mcp-setup-steps")).toContainText("stovo-messenger");
     await expect(page.locator(".mcp-setup-steps")).toContainText("Streamable HTTP");
     await expect(page.locator(".mcp-setup-steps")).toContainText(scenario.locale === "ru" ? "не добавляйте env" : "do not add env");

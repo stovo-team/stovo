@@ -30,6 +30,7 @@ func BuildConnectArtifacts(mcpURL, provider, authMode, alias, connectorName, raw
 		name = "stovo"
 	}
 	provider = strings.TrimSpace(strings.ToLower(provider))
+	insightMCPURL := strings.TrimSuffix(strings.TrimRight(strings.TrimSpace(mcpURL), "/"), "/mcp") + "/api/v2/intelligence/mcp"
 	safeName := strings.ReplaceAll(strings.ToLower(name), " ", "-")
 	if safeName == "" {
 		safeName = "stovo"
@@ -50,12 +51,12 @@ func BuildConnectArtifacts(mcpURL, provider, authMode, alias, connectorName, raw
 		"Connect Stovo to your agent via MCP server named %q.\n"+
 			"MCP URL: %s\n"+
 			"Authorization: Bearer %s\n\n"+
-			"For Codex CLI, run the provided CLI command; it configures the Authorization header directly. This is a streamable HTTP server: do not add an env field or configure a local stdio command.\n\n"+
-			"Configure only this Stovo Messenger endpoint. Do not substitute or add unrelated MCP servers.\n\n"+
+			"Use the provided client-specific setup command. This is a Streamable HTTP server: set the Authorization header directly; do not add an env field or configure a local stdio command.\n\n"+
+			"Use this token only for the Stovo Messenger MCP server. If Stovo Insight search is enabled, configure its separate MCP server at %s and complete its own OAuth sign-in; never reuse the Messenger token for Insight.\n\n"+
 			"This URL is bound to one Stovo Space; do not use it for another Space.\n\n"+
 			"To test the connection, first save the server and restart/reload the agent if it requests that. Then send this test prompt: ‘Call stovo_connection_status and tell me whether the connection is ready. Do not list chats or send messages.’\n\n"+
 			"If status is ready, call stovo_list_chats only when the user asks to see chats. Read history or send messages only when authorized or requested.",
-		safeName, mcpURL, rawToken,
+		safeName, mcpURL, rawToken, insightMCPURL,
 	)
 	return ConnectArtifacts{URL: mcpURL, CLICommand: command, SetupPrompt: prompt}
 }
