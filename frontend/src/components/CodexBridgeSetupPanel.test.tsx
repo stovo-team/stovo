@@ -25,15 +25,15 @@ function renderPage() {
 }
 
 describe("CodexBridgeSetupPanel", () => {
-  it("styles the setup text as a readable UI-font prompt in a black box", async () => {
+  it("styles the setup text with readable theme-aware surfaces", async () => {
     const { readTextFile } = await import("../testUtils/readTextFile");
     const css = readTextFile("src/components/CodexBridgeSetupPanel.css");
-    expect(css).toMatch(/\.mcp-local-codex-panel\s*\{[^}]*background:\s*var\(--color-palette-7b2817bf9b80\)/);
+    expect(css).toMatch(/\.mcp-local-codex-panel\s*\{[^}]*background:\s*var\(--surface-card\)/);
     expect(css).toMatch(/\.mcp-local-codex-panel\s*\{[^}]*padding:\s*18px/);
-    expect(css).toMatch(/\.mcp-local-codex-prompt\s*\{[^}]*background:\s*var\(--color-palette-7b2817bf9b80\)/);
+    expect(css).toMatch(/\.mcp-local-codex-prompt\s*\{[^}]*background:\s*var\(--surface-card\)/);
     expect(css).toMatch(/\.mcp-local-codex-prompt\s*\{[^}]*border-radius:\s*var\(--radius-panel\)/);
     expect(css).toMatch(/\.mcp-local-codex-prompt \.mcp-setup-prompt\s*\{[^}]*font-family:\s*var\(--font-family-ui\)/);
-    expect(css).toMatch(/\.mcp-local-codex-prompt \.mcp-setup-prompt\s*\{[^}]*background:\s*var\(--color-palette-7b2817bf9b80\)/);
+    expect(css).toMatch(/\.mcp-local-codex-prompt \.mcp-setup-prompt\s*\{[^}]*background:\s*var\(--surface-hover,\s*var\(--surface-card\)\)/);
     expect(css).toMatch(/\.mcp-local-codex-prompt \.mcp-setup-prompt\s*\{[^}]*border-radius:\s*var\(--radius-control\)/);
   });
 
@@ -44,6 +44,10 @@ describe("CodexBridgeSetupPanel", () => {
     const prompt = page.querySelector<HTMLTextAreaElement>("textarea");
 
     expect(prompt?.value).toContain("pair_local_codex(connection_id, chat_id)");
+    expect(prompt?.value).toContain("https://intel.stovo.cc/mcp/");
+    expect(prompt?.value).toContain("relay.baseUrl to the HTTPS origin https://intel.stovo.cc");
+    expect(prompt?.value).toContain("Do not derive the Insight URL from the Messenger Space URL");
+    expect(prompt?.value).toContain("Set the trigger property to the exact alias, including @ (the default is @Codex)");
     expect(prompt?.value).toContain("read, process, codex, and reply grants");
     expect(prompt?.value).toContain("does not have external_transfer or export");
     expect(prompt?.value).toContain("never into this chat");

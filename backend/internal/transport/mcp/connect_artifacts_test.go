@@ -27,6 +27,12 @@ func TestBuildConnectArtifactsPreservesClientSpecificContracts(t *testing.T) {
 			t.Errorf("expected prompt to contain %q: %s", want, artifacts.SetupPrompt)
 		}
 	}
+	if !strings.Contains(artifacts.SetupPrompt, "https://intel.stovo.cc/mcp/") || !strings.Contains(artifacts.SetupPrompt, "not through the Messenger Space URL") {
+		t.Fatalf("expected Insight setup to use its direct endpoint: %s", artifacts.SetupPrompt)
+	}
+	if !strings.Contains(artifacts.SetupPrompt, "Local Codex Bridge") || !strings.Contains(artifacts.SetupPrompt, "does not start a background listener") {
+		t.Fatalf("expected Codex prompt to explain the background bridge requirement: %s", artifacts.SetupPrompt)
+	}
 	for _, unwanted := range []string{"Claude Code", "Codex CLI", "stovo_list_chats"} {
 		if strings.Contains(artifacts.SetupPrompt, unwanted) {
 			t.Errorf("expected prompt not to contain %q: %s", unwanted, artifacts.SetupPrompt)

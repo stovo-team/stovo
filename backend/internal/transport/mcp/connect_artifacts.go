@@ -30,7 +30,7 @@ func BuildConnectArtifacts(mcpURL, provider, authMode, alias, connectorName, raw
 		name = "stovo"
 	}
 	provider = strings.TrimSpace(strings.ToLower(provider))
-	insightMCPURL := strings.TrimSuffix(strings.TrimRight(strings.TrimSpace(mcpURL), "/"), "/mcp") + "/api/v2/intelligence/mcp"
+	insightMCPURL := "https://intel.stovo.cc/mcp/"
 	safeName := strings.ReplaceAll(strings.ToLower(name), " ", "-")
 	if safeName == "" {
 		safeName = "stovo"
@@ -52,11 +52,14 @@ func BuildConnectArtifacts(mcpURL, provider, authMode, alias, connectorName, raw
 			"MCP URL: %s\n"+
 			"Authorization: Bearer %s\n\n"+
 			"In your coding agent, add a Streamable HTTP MCP server using this URL and set Authorization: Bearer <token> as an HTTP header. Do not add an env field or configure a local stdio command.\n\n"+
-			"Use this token only for the Stovo Messenger MCP server. If Stovo Insight search is enabled, configure its separate MCP server at %s and complete its own OAuth sign-in; never reuse the Messenger token for Insight.\n\n"+
+			"Use this token only for the Stovo Messenger MCP server. If Stovo Insight search is enabled, configure its separate MCP server at %s and complete its own OAuth sign-in; this connects directly to Insight, not through the Messenger Space URL; never reuse the Messenger token for Insight.\n\n"+
 			"This URL is bound to one Stovo Space; do not use it for another Space.\n\n"+
 			"To verify the connection, save the server and restart/reload the agent if requested. Then call stovo_connection_status once and report whether it is ready. Do not list chats, read history, send messages, or perform any other verification or action.\n\n"+
 			"After verification, use Stovo tools only when the user asks or authorizes it. Read history or send messages only when authorized or requested.",
 		safeName, mcpURL, rawToken, insightMCPURL,
 	)
+	if provider == "codex" {
+		prompt += "\n\nIncoming chat mentions require the Local Codex Bridge to be paired and running; adding this MCP server alone does not start a background listener."
+	}
 	return ConnectArtifacts{URL: mcpURL, CLICommand: command, SetupPrompt: prompt}
 }
