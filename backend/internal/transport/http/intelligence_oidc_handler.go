@@ -228,6 +228,14 @@ func singleFormValue(values url.Values, key string) (string, bool) {
 	return entries[0], true
 }
 
+func singleFormValueAllowEmpty(values url.Values, key string) (string, bool) {
+	entries, ok := values[key]
+	if !ok || len(entries) != 1 {
+		return "", false
+	}
+	return entries[0], true
+}
+
 func writeOIDCOperationError(w stdhttp.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, ErrIntelligenceOIDCInvalidClient):

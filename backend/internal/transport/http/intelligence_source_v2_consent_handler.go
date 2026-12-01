@@ -264,7 +264,7 @@ func (h *IntelligenceSourceV2ConsentHandler) createBrowserSession(w stdhttp.Resp
 		writeSourceV2ConsentError(w, stdhttp.StatusServiceUnavailable, "server_error")
 		return
 	}
-	cookieName, cookiePath := browserCookieForSessionRequest(h.config.BrowserAppURL, request.Flow)
+	cookieName, cookiePath := browserCookieForSessionRequest(h.config.BrowserAppURL, request.Flow, r)
 	setIntelligenceBrowserCookie(w, h.config.BrowserAppURL, cookieName, cookiePath, ticket.Value)
 	writeSourceV2ConsentJSON(w, stdhttp.StatusOK, map[string]int64{"expires_in": ticket.ExpiresIn})
 }
@@ -295,7 +295,7 @@ func (h *IntelligenceSourceV2ConsentHandler) authorizeBrowser(w stdhttp.Response
 	state, d := singleFormValue(r.PostForm, "state")
 	challenge, e := singleFormValue(r.PostForm, "code_challenge")
 	method, f := singleFormValue(r.PostForm, "code_challenge_method")
-	chatID, g := singleFormValue(r.PostForm, "chat_id")
+	chatID, g := singleFormValueAllowEmpty(r.PostForm, "chat_id")
 	scopeKind, hPresent := singleFormValue(r.PostForm, "scope_kind")
 	confirmedValue, i := singleFormValue(r.PostForm, "confirm_space_access")
 	if len(r.PostForm) == 13 {
@@ -327,11 +327,11 @@ func (h *IntelligenceSourceV2ConsentHandler) authorizeBrowser(w stdhttp.Response
 	result, err := h.config.Operations.AuthorizeBrowser(ctx, r, cookie.Value, request)
 	if err != nil {
 		if errors.Is(err, ErrIntelligenceSourceV2ConsentUnauthorized) {
-			clearIntelligenceBrowserCookie(w, h.config.BrowserAppURL, intelligenceSourceV2BrowserCookieName, intelligenceSourceV2BrowserCookiePath(h.config.BrowserAppURL))
+			clearIntelligenceBrowserCookie(w, h.config.BrowserAppURL, intelligenceSourceV2BrowserCookieName, intelligenceSourceV2BrowserCookiePathForRequest(h.config.BrowserAppURL, r))
 		}
 		writeSourceV2ConsentOperationError(w, err)
 		return
 	}
-	clearIntelligenceBrowserCookie(w, h.config.BrowserAppURL, intelligenceSourceV2BrowserCookieName, intelligenceSourceV2BrowserCookiePath(h.config.BrowserAppURL))
+	clearIntelligenceBrowserCookie(w, h.config.BrowserAppURL, intelligenceSourceV2BrowserCookieName, intelligenceSourceV2BrowserCookiePathForRequest(h.config.BrowserAppURL, r))
 	redirectIntelligenceAuthorization(w, r, result, parameters.RedirectURI, parameters.State)
 }
