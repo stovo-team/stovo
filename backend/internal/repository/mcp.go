@@ -249,6 +249,15 @@ func (s *Store) RevokeMCPConnector(ctx context.Context, tx *ent.Tx, p RevokeMCPC
 	return err
 }
 
+// DeleteMCPConnector permanently removes a connector. Foreign-key cascades
+// remove its chat bindings and audit history.
+func (s *Store) DeleteMCPConnector(ctx context.Context, tx *ent.Tx, familyID, connectorID string) error {
+	_, err := s.client(tx).McpConnector.Delete().
+		Where(mcpconnector.IDEQ(connectorID), mcpconnector.FamilyIDEQ(familyID)).
+		Exec(ctx)
+	return err
+}
+
 // SyncMCPConnectorChats replaces the chats a connector may access. It deliberately
 // does not create chat_member rows: a connector is a connection to Stovo, not a
 // person, agent, or member of a chat.

@@ -165,6 +165,11 @@ func TestMCPConnectorAuthAndPolicy(t *testing.T) {
 	if created.Connector.Permissions.Has(mcpPermMessagesDelete) {
 		t.Fatal("delete permission should remain disabled by default")
 	}
+	activeDeleteResp := jsonRequest(t, client, http.MethodDelete, httpServer.URL+"/api/admin/mcp-connectors/"+created.Connector.ID, owner.AccessToken, nil)
+	if activeDeleteResp.StatusCode != http.StatusConflict {
+		t.Fatalf("active connector delete status = %d, want 409", activeDeleteResp.StatusCode)
+	}
+	_ = activeDeleteResp.Body.Close()
 
 	t.Run("connector is not a chat member", func(t *testing.T) {
 		chatsResp := jsonRequest(t, client, http.MethodGet, httpServer.URL+"/api/chats", owner.AccessToken, nil)
@@ -305,6 +310,20 @@ func TestMCPConnectorAuthAndPolicy(t *testing.T) {
 		status, _ := mcpJSONRPC(t, httpServer.URL, created.Token, mcpInitializeBody())
 		if status != http.StatusUnauthorized {
 			t.Fatalf("revoked token status = %d, want 401", status)
+		}
+		deleteResp := jsonRequest(t, client, http.MethodDelete, httpServer.URL+"/api/admin/mcp-connectors/"+created.Connector.ID, owner.AccessToken, nil)
+		if deleteResp.StatusCode != http.StatusNoContent {
+			t.Fatalf("revoked connector delete status = %d body=%s, want 204", deleteResp.StatusCode, readBody(t, deleteResp))
+		}
+		_ = deleteResp.Body.Close()
+		listResp := jsonRequest(t, client, http.MethodGet, httpServer.URL+"/api/admin/mcp-connectors", owner.AccessToken, nil)
+		if listResp.StatusCode != http.StatusOK {
+			t.Fatalf("list after delete status = %d body=%s", listResp.StatusCode, readBody(t, listResp))
+		}
+		for _, connector := range decodeJSON[[]mcpConnectorPublic](t, listResp) {
+			if connector.ID == created.Connector.ID {
+				t.Fatal("deleted connector remained in history")
+			}
 		}
 	})
 

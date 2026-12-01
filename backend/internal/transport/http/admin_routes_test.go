@@ -23,7 +23,7 @@ func TestRegisterAdminRoutesPreservesMethodsAndPaths(t *testing.T) {
 		GetNotificationProvider: handler, UpdateNotificationProvider: handler,
 		ListMCPConnectors: handler, CreateMCPConnector: handler,
 		GetMCPConnector: handler, UpdateMCPConnector: handler,
-		RegenerateMCPConnectorToken: handler, RevokeMCPConnector: handler,
+		RegenerateMCPConnectorToken: handler, RevokeMCPConnector: handler, DeleteMCPConnector: handler,
 		ListMCPConnectorAudit: handler, ListPlugins: handler, UpdatePlugin: handler,
 	}
 	RegisterAdminRoutes(router, routes)
@@ -50,6 +50,7 @@ func TestRegisterAdminRoutesPreservesMethodsAndPaths(t *testing.T) {
 		{stdhttp.MethodPatch, "/api/admin/mcp-connectors/connector-1"},
 		{stdhttp.MethodPost, "/api/admin/mcp-connectors/connector-1/regenerate-token"},
 		{stdhttp.MethodPost, "/api/admin/mcp-connectors/connector-1/revoke"},
+		{stdhttp.MethodDelete, "/api/admin/mcp-connectors/connector-1"},
 		{stdhttp.MethodGet, "/api/admin/mcp-connectors/connector-1/audit"},
 		{stdhttp.MethodGet, "/api/admin/plugins"},
 		{stdhttp.MethodPatch, "/api/admin/plugins/plugin-rich-stats"},
@@ -78,7 +79,7 @@ func TestRegisterAdminRoutesRejectsWrongMethod(t *testing.T) {
 		GetNotificationProvider: handler, UpdateNotificationProvider: handler,
 		ListMCPConnectors: handler, CreateMCPConnector: handler,
 		GetMCPConnector: handler, UpdateMCPConnector: handler,
-		RegenerateMCPConnectorToken: handler, RevokeMCPConnector: handler,
+		RegenerateMCPConnectorToken: handler, RevokeMCPConnector: handler, DeleteMCPConnector: handler,
 		ListMCPConnectorAudit: handler, ListPlugins: handler, UpdatePlugin: handler,
 	})
 	recorder := httptest.NewRecorder()

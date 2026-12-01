@@ -31,6 +31,7 @@ type AdminRoutes struct {
 	UpdateMCPConnector          stdhttp.Handler
 	RegenerateMCPConnectorToken stdhttp.Handler
 	RevokeMCPConnector          stdhttp.Handler
+	DeleteMCPConnector          stdhttp.Handler
 	ListMCPConnectorAudit       stdhttp.Handler
 	ListPlugins                 stdhttp.Handler
 	UpdatePlugin                stdhttp.Handler
@@ -61,6 +62,7 @@ func RegisterAdminRoutes(router chi.Router, routes AdminRoutes) {
 	router.Method(stdhttp.MethodPatch, "/api/admin/mcp-connectors/{connectorId}", routes.UpdateMCPConnector)
 	router.Method(stdhttp.MethodPost, "/api/admin/mcp-connectors/{connectorId}/regenerate-token", routes.RegenerateMCPConnectorToken)
 	router.Method(stdhttp.MethodPost, "/api/admin/mcp-connectors/{connectorId}/revoke", routes.RevokeMCPConnector)
+	router.Method(stdhttp.MethodDelete, "/api/admin/mcp-connectors/{connectorId}", routes.DeleteMCPConnector)
 	router.Method(stdhttp.MethodGet, "/api/admin/mcp-connectors/{connectorId}/audit", routes.ListMCPConnectorAudit)
 	router.Method(stdhttp.MethodGet, "/api/admin/plugins", routes.ListPlugins)
 	router.Method(stdhttp.MethodPatch, "/api/admin/plugins/{pluginId}", routes.UpdatePlugin)

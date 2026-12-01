@@ -159,6 +159,10 @@
   padding: 24px;
 }
 
+.admin-page .popup-dialog.mcp-edit-modal {
+  background: var(--surface-card);
+}
+
 .mcp-edit-modal .modal-header {
   display: flex;
   align-items: flex-start;

@@ -143,6 +143,22 @@ async function handleMockRequest(url: URL, method: string, input: FetchInput, in
       cliCommand: `codex mcp add stovo-messenger --url ${mcpUrl} --header "Authorization: Bearer ${token}"`,
     });
   }
+  const mcpRevokeMatch = path.match(/^\/api\/admin\/mcp-connectors\/([^/]+)\/revoke$/);
+  if (mcpRevokeMatch && method === "POST") {
+    const index = mockMCPConnectors.findIndex((connector) => connector.id === mcpRevokeMatch[1]);
+    if (index < 0) return errorResponse(404, "Mock MCP connector not found.");
+    const revoked = { ...mockMCPConnectors[index], enabled: false, revoked: true, allowedChatIds: [] };
+    mockMCPConnectors = mockMCPConnectors.map((connector, connectorIndex) => connectorIndex === index ? revoked : connector);
+    return jsonResponse(revoked);
+  }
+  const mcpDeleteMatch = path.match(/^\/api\/admin\/mcp-connectors\/([^/]+)$/);
+  if (mcpDeleteMatch && method === "DELETE") {
+    const index = mockMCPConnectors.findIndex((connector) => connector.id === mcpDeleteMatch[1]);
+    if (index < 0) return errorResponse(404, "Mock MCP connector not found.");
+    if (!mockMCPConnectors[index].revoked) return errorResponse(409, "Only revoked MCP connectors can be deleted.");
+    mockMCPConnectors = mockMCPConnectors.filter((connector) => connector.id !== mcpDeleteMatch[1]);
+    return new Response(null, { status: 204 });
+  }
   if (method === "GET" && path === "/api/v1/config/manifest") return jsonResponse(createMockManifest());
   if (method === "GET" && path === "/api/chats") return jsonResponse(mockData.chats);
   const canvasResponse = await handleMockCanvasRequest(

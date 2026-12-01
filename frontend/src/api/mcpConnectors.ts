@@ -266,6 +266,12 @@ export function revokeMCPConnector(caller: MCPApiCaller, connectorId: string) {
   });
 }
 
+export function deleteMCPConnector(caller: MCPApiCaller, connectorId: string) {
+  return requestWithTokenOrCaller<void>(caller, `/api/admin/mcp-connectors/${connectorId}`, {
+    method: "DELETE"
+  });
+}
+
 export function listMCPConnectorAudit(caller: MCPApiCaller, connectorId: string) {
   return requestWithTokenOrCaller<MCPAuditEvent[]>(caller, `/api/admin/mcp-connectors/${connectorId}/audit`);
 }

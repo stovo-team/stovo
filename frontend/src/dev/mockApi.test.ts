@@ -5,7 +5,7 @@ import type { FamilyFile } from "../api/files";
 import type { Family } from "../api/family";
 import type { Chat, Message, MessageHistoryPage, PinnedMessage } from "../api/chats";
 import { sendMessage } from "../api/chats";
-import { createMCPConnector, defaultMCPPermissions, listMCPConnectors } from "../api/mcpConnectors";
+import { createMCPConnector, defaultMCPPermissions, deleteMCPConnector, listMCPConnectors, revokeMCPConnector } from "../api/mcpConnectors";
 import { appendCanvasDocumentUpdate, createCanvas, getCanvas, getCanvasDocument, getStorageCanvases, renameCanvas } from "../api/canvas";
 import { deleteFile, downloadFileBlob, getFile, getFiles, uploadFile, updateFilePreferences } from "../api/files";
 import { resetMockFileStore } from "./mockFileStore";
@@ -49,6 +49,21 @@ describe("local mock chat API", () => {
     });
     expect(created.token).toEqual(expect.any(String));
     await expect(listMCPConnectors("local-mock-access-token")).resolves.toEqual([created.connector]);
+  });
+
+  it("permanently removes only revoked MCP connectors from the mock history", async () => {
+    seedMockSession(MOCK_ORIGIN);
+    const created = await createMCPConnector("local-mock-access-token", {
+      name: "Researcher", provider: "codex", alias: "researcher", authMode: "subscription",
+      allowedChatIds: [FIRST_CHAT_ID], permissions: defaultMCPPermissions(), maxHistoryMessages: 50,
+    });
+
+    await expect(deleteMCPConnector("local-mock-access-token", created.connector.id)).rejects.toMatchObject({ status: 409 });
+    const revoked = await revokeMCPConnector("local-mock-access-token", created.connector.id);
+    expect(revoked.revoked).toBe(true);
+
+    await expect(deleteMCPConnector("local-mock-access-token", created.connector.id)).resolves.toBeUndefined();
+    await expect(listMCPConnectors("local-mock-access-token")).resolves.toEqual([]);
   });
 
   it("starts without an automatic family chat and saves chat avatar choices", async () => {
