@@ -5,8 +5,8 @@ import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 
 const mode = process.argv[2];
-if (mode !== 'restore') {
-  throw new Error('Usage: node .github/workflows/frontend-dependencies.mjs restore');
+if (!['prepare', 'restore'].includes(mode)) {
+  throw new Error('Usage: node .github/workflows/frontend-dependencies.mjs <prepare|restore>');
 }
 
 const root = process.cwd();

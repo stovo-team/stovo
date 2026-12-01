@@ -27,7 +27,7 @@ SCRIPT
   export PATH="$tmp/bin:$PATH" NPM_CALLS="$tmp/npm-calls" XDG_CACHE_HOME="$tmp/cache"
   cd "$project"
 
-  FRONTEND_DEPENDENCY_CACHE_WRITE=true node .github/workflows/frontend-dependencies.mjs restore
+  FRONTEND_DEPENDENCY_CACHE_WRITE=true node .github/workflows/frontend-dependencies.mjs prepare
   test "$(wc -l < "$NPM_CALLS")" -eq 1
   test -f frontend/node_modules/example.txt
   test "$(realpath frontend/node_modules)" = "$(realpath "$(find "$tmp/cache" -type f -name .package-lock.json -printf '%h\n' | head -1)")"
