@@ -2,14 +2,16 @@ import { realpathSync } from "node:fs";
 import { afterEach, expect, it, vi } from "vitest";
 
 afterEach(() => { vi.unstubAllEnvs(); vi.resetModules(); });
-it("runs CI test files in one worker to avoid parallel fork startup timeouts", async () => {
+it("uses one thread for CI tests to avoid fork startup timeouts", async () => {
   vi.stubEnv("CI", "true");
   const { default: config } = await import("./vite.config");
+  expect(config.test?.pool).toBe("threads");
   expect(config.test?.maxWorkers).toBe(1);
 });
 it("retains automatic local worker selection outside CI", async () => {
   vi.stubEnv("CI", undefined);
   const { default: config } = await import("./vite.config");
+  expect(config.test?.pool).toBeUndefined();
   expect(config.test?.maxWorkers).toBeUndefined();
 });
 it("allows overriding CI workers via VITEST_MAX_WORKERS", async () => {
