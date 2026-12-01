@@ -1397,8 +1397,15 @@ jobs:
             $logFile = Join-Path $env:RUNNER_TEMP "kiri-forge-build-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT.log"
             while ($true) {
               Remove-Item -LiteralPath $logFile -Force -ErrorAction SilentlyContinue
-              & $forge @buildArguments 2>&1 | Tee-Object -FilePath $logFile
-              $exitCode = $LASTEXITCODE
+              $previousPreference = $ErrorActionPreference
+              try {
+                # Forge writes normal build progress to stderr. Check its exit code instead.
+                $ErrorActionPreference = 'Continue'
+                & $forge @buildArguments 2>&1 | Tee-Object -FilePath $logFile
+                $exitCode = $LASTEXITCODE
+              } finally {
+                $ErrorActionPreference = $previousPreference
+              }
               if ($exitCode -eq 0) { return }
               $log = Get-Content -LiteralPath $logFile -Raw -ErrorAction SilentlyContinue
               if ($log -notmatch 'lookup ghcr\.io.*(no such host|temporary failure)|dial tcp.*lookup ghcr\.io' -or $attempt -ge 3) {

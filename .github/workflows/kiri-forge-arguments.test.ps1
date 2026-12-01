@@ -16,3 +16,27 @@ foreach ($mode in @('kfg', 'kiri')) {
   }
 }
 Write-Host 'Kiri Forge argument vectors passed for kfg and kiri.'
+
+# Exercise the actual workflow invocation using a native Windows process that
+# writes progress to stderr, as Forge does, under the runner's Stop preference.
+$invokeFunction = [regex]::Match($workflow, '(?ms)^          function Invoke-KiriForgeBuild\(.*?^          }').Value
+if (-not $invokeFunction) { throw 'Forge invocation function was not found in the workflow.' }
+function Write-KiriForgeDiagnostics([string[]]$buildArguments) { }
+Invoke-Expression $invokeFunction
+$forge = "$env:SystemRoot\System32\cmd.exe"
+$env:RUNNER_TEMP = [IO.Path]::GetTempPath()
+$env:GITHUB_RUN_ID = "forge-test-$PID"
+$env:GITHUB_RUN_ATTEMPT = '1'
+$testLog = Join-Path $env:RUNNER_TEMP "kiri-forge-build-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT.log"
+try {
+  Invoke-KiriForgeBuild @('/d', '/c', 'echo build progress 1>&2 & exit /b 0') | Out-Null
+  if ((Get-Content -LiteralPath $testLog -Raw) -notmatch 'build progress') { throw 'Forge stderr was not logged.' }
+  if ($ErrorActionPreference -ne 'Stop') { throw 'ErrorActionPreference was not restored.' }
+  $failed = $false
+  try { Invoke-KiriForgeBuild @('/d', '/c', 'echo build failed 1>&2 & exit /b 7') | Out-Null }
+  catch { if ($_.Exception.Message -match 'exit code 7') { $failed = $true } else { throw } }
+  if (-not $failed) { throw 'A nonzero Forge exit must fail the build.' }
+} finally {
+  Remove-Item -LiteralPath $testLog -Force -ErrorAction SilentlyContinue
+}
+Write-Host 'Kiri Forge stderr and exit-code handling passed.'
