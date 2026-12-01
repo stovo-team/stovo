@@ -101,10 +101,10 @@ test('bug report deployment dropdown parser accepts Windows CRLF files', () => {
   assert.equal(deploymentFieldOf(windowsBugReport), deploymentFieldOf(bugReport));
 });
 
-test('README opens with the approved corporate positioning and tagline', () => {
+test('README opens with the self-hosted team workspace positioning and tagline', () => {
   const readme = read('README.md');
   const opening = readme.slice(0, readme.search(/^## /m));
-  assert.match(opening, /Self-hosted corporate messenger/i);
+  assert.match(opening, /Self-hosted team communication and collaboration/i);
   assert.match(opening, /Your company's private workspace\. On your terms\./);
   assert.match(opening, /^>\s*Your company's private workspace\. On your terms\./m, 'tagline should appear as the short lead line');
 });
@@ -112,7 +112,15 @@ test('README opens with the approved corporate positioning and tagline', () => {
 test('product README and linked guides cover the required topics', () => {
   const readme = read('README.md');
   const headings = markdownHeadings(readme);
-  for (const heading of ['One workspace for team communication', 'Explore Stovo', 'About this project']) {
+  for (const heading of [
+    'Quick start',
+    'What you can do with Stovo',
+    'Why Stovo?',
+    'See Stovo in action',
+    'Architecture and documentation',
+    'Community and contributing',
+    'License',
+  ]) {
     assert.ok(headings.has(slugHeading(heading)), `missing README section: ${heading}`);
   }
   assert.match(readme, /Apache License 2\.0/i);
@@ -125,6 +133,20 @@ test('product README and linked guides cover the required topics', () => {
     const guideHeadings = markdownHeadings(read(file));
     for (const section of sections) assert.ok(guideHeadings.has(slugHeading(section)), `missing ${file} section: ${section}`);
   }
+});
+
+test('README keeps the Stovo logo and all four animated product previews', () => {
+  const readme = read('README.md');
+  assert.match(readme, /<img src="frontend\/public\/Logo\.svg"/);
+  assert.ok(existsSync(path.join(root, 'frontend/public/Logo.svg')));
+
+  const previews = [...readme.matchAll(/!\[[^\]]+\]\(docs\/assets\/readme\/([^)]+\.gif)\)/g)];
+  assert.deepEqual(previews.map(([, file]) => file), [
+    'conversations.gif',
+    'files.gif',
+    'plans.gif',
+    'call-notes.gif',
+  ]);
 });
 
 test('production and stage Compose require deployment credentials', () => {
