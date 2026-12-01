@@ -24,6 +24,10 @@ on:
       - '.github/workflows/caddy-watchdog.yml'
   workflow_dispatch:
     inputs:
+      skip_checks:
+        description: 'Publish and deploy backend and frontend without CI checks'
+        type: boolean
+        default: false
       backend_deploy_only:
         description: 'Deploy backend immediately, skipping CI and frontend jobs'
         type: boolean
@@ -51,7 +55,7 @@ jobs:
     permissions:
       contents: read
     outputs:
-      frontend: ${{ !inputs.backend_deploy_only && (github.event_name == 'workflow_dispatch' || steps.filter.outputs.frontend == 'true') }}
+      frontend: ${{ (!inputs.backend_deploy_only || inputs.skip_checks) && (github.event_name == 'workflow_dispatch' || steps.filter.outputs.frontend == 'true') }}
       backend: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.backend == 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -72,6 +76,7 @@ jobs:
           Write-Host "Using Git for Windows Bash at $gitBash."
           Add-Content -Path $env:GITHUB_PATH -Value $gitBashDirectory
       - name: Verify pipeline workflow contract
+        if: ${{ !inputs.skip_checks }}
         shell: bash
         run: bash .github/workflows/pipeline.test.sh
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
@@ -98,7 +103,7 @@ jobs:
   frontend_dependencies:
     name: Prepare frontend dependencies
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.frontend == 'true' }}
+    if: ${{ !cancelled() && needs.changes.outputs.frontend == 'true' && !inputs.skip_checks }}
     runs-on: [self-hosted, e2e]
     timeout-minutes: 20
     env:
@@ -137,7 +142,7 @@ jobs:
   frontend_test_shards:
     name: Frontend CI test shards
     needs: [changes, frontend_dependencies]
-    if: ${{ !cancelled() && needs.changes.outputs.frontend == 'true' }}
+    if: ${{ !cancelled() && needs.changes.outputs.frontend == 'true' && !inputs.skip_checks }}
     runs-on: [self-hosted, e2e]
     permissions:
       contents: read
@@ -210,7 +215,7 @@ jobs:
   frontend-ci:
     name: Frontend CI
     needs: [changes, frontend_test_shards]
-    if: needs.changes.outputs.frontend == 'true'
+    if: ${{ !cancelled() && needs.changes.outputs.frontend == 'true' && !inputs.skip_checks }}
     runs-on: [self-hosted, e2e]
     steps:
       - name: Require successful frontend test shards
@@ -228,7 +233,7 @@ jobs:
   backend_test_shards:
     name: Backend CI test shards
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.backend == 'true' && !inputs.backend_deploy_only }}
+    if: ${{ !cancelled() && needs.changes.outputs.backend == 'true' && !inputs.backend_deploy_only && !inputs.skip_checks }}
     runs-on: [self-hosted, tests, Windows]
     timeout-minutes: 45
     defaults:
@@ -405,7 +410,7 @@ jobs:
   backend_lint:
     name: Backend Go lint
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.backend == 'true' && !inputs.backend_deploy_only }}
+    if: ${{ !cancelled() && needs.changes.outputs.backend == 'true' && !inputs.backend_deploy_only && !inputs.skip_checks }}
     runs-on: [self-hosted, tests, Windows]
     timeout-minutes: 25
     steps:
@@ -477,7 +482,7 @@ jobs:
   backend-ci:
     name: Backend CI
     needs: [changes, backend_test_shards, backend_lint]
-    if: ${{ !cancelled() && needs.changes.outputs.backend == 'true' && !inputs.backend_deploy_only }}
+    if: ${{ !cancelled() && needs.changes.outputs.backend == 'true' && !inputs.backend_deploy_only && !inputs.skip_checks }}
     runs-on: [self-hosted, tests, Windows]
     permissions:
       actions: read
@@ -578,7 +583,7 @@ jobs:
   deploy-frontend-web:
     name: Deploy Frontend Web
     needs: [changes, frontend-ci]
-    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request' && needs.changes.outputs.frontend == 'true'
+    if: ${{ !cancelled() && github.ref == 'refs/heads/master' && needs.changes.result == 'success' && needs.changes.outputs.frontend == 'true' && (needs.frontend-ci.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.skip_checks)) }}
     runs-on: [self-hosted, tests, Windows]
     timeout-minutes: 35
     env:
@@ -710,7 +715,7 @@ jobs:
   deploy-backend-web:
     name: Deploy Backend Web
     needs: [changes, backend-ci, publish-ghcr-images]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/master' && needs.changes.result == 'success' && needs.changes.outputs.backend == 'true' && needs.publish-ghcr-images.result == 'success' && (needs.backend-ci.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.backend_deploy_only)) }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/master' && needs.changes.result == 'success' && needs.changes.outputs.backend == 'true' && needs.publish-ghcr-images.result == 'success' && (needs.backend-ci.result == 'success' || (github.event_name == 'workflow_dispatch' && (inputs.backend_deploy_only || inputs.skip_checks))) }}
     runs-on: [self-hosted, tests, Windows]
     timeout-minutes: 35
     env:
@@ -1092,7 +1097,7 @@ jobs:
   publish-ghcr-images:
     name: Publish GHCR Images
     needs: [changes, frontend-ci, backend-ci]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/master' && needs.changes.result == 'success' && (needs.changes.outputs.backend == 'true' || needs.changes.outputs.frontend == 'true') && (needs.backend-ci.result == 'success' || needs.changes.outputs.backend != 'true' || (github.event_name == 'workflow_dispatch' && inputs.backend_deploy_only)) && (needs.frontend-ci.result == 'success' || needs.changes.outputs.frontend != 'true' || (github.event_name == 'workflow_dispatch' && inputs.backend_deploy_only)) }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/master' && needs.changes.result == 'success' && (needs.changes.outputs.backend == 'true' || needs.changes.outputs.frontend == 'true') && (needs.backend-ci.result == 'success' || needs.changes.outputs.backend != 'true' || (github.event_name == 'workflow_dispatch' && (inputs.backend_deploy_only || inputs.skip_checks))) && (needs.frontend-ci.result == 'success' || needs.changes.outputs.frontend != 'true' || (github.event_name == 'workflow_dispatch' && (inputs.backend_deploy_only || inputs.skip_checks))) }}
     runs-on: [self-hosted, tests, Windows]
     timeout-minutes: 30
     permissions:
@@ -1355,7 +1360,38 @@ jobs:
         run: |
           $forge = if ($env:STOVO_FORGE_MODE -eq 'kfg') { $env:STOVO_KFG_CLI } else { $env:STOVO_KIRI_CLI }
           $prefix = if ($env:STOVO_FORGE_MODE -eq 'kfg') { @('build') } else { @('forge', 'build') }
+          # Log only known-safe argument values; never print arbitrary CLI inputs or credentials.
+          function Write-KiriForgeDiagnostics([string[]]$buildArguments) {
+            Write-Host "Forge mode: $env:STOVO_FORGE_MODE"
+            foreach ($tool in @(@{ Name = 'kiri'; Path = $env:STOVO_KIRI_CLI }, @{ Name = 'kfg'; Path = $env:STOVO_KFG_CLI })) {
+              $name = $tool.Name
+              $path = $tool.Path
+              if (-not $path) { Write-Host "${name} version: unavailable"; continue }
+              try {
+                $previousPreference = $ErrorActionPreference
+                $ErrorActionPreference = 'Continue'
+                $versionOutput = (& $path version 2>&1 | Out-String)
+                $versionExit = $LASTEXITCODE
+                if ($versionExit -eq 0 -and $versionOutput -match '(?<![0-9])v?([0-9]+\.[0-9]+\.[0-9]+)(?![0-9])') {
+                  Write-Host "${name} version: $($Matches[1])"
+                } else {
+                  Write-Host "${name} version: unavailable (exit $versionExit)"
+                }
+              } catch {
+                Write-Host "${name} version: unavailable"
+              } finally {
+                $ErrorActionPreference = $previousPreference
+              }
+            }
+            for ($i = 0; $i -lt $buildArguments.Count; $i++) {
+              $arg = $buildArguments[$i]
+              $safe = if ($arg -cmatch '^(build|forge|--standalone|--platform|--file|--label|--tag|--push|linux/amd64,linux/arm64|backend/Dockerfile(\.orchestrator)?|frontend/Dockerfile|\./(backend|frontend)|ghcr\.io/stovo-team/stovo-(orchestrator|backend|frontend):(latest|[0-9a-f]{40})|org\.opencontainers\.image\.revision=[0-9a-f]{40})$') { $arg } else { '<redacted>' }
+              Write-Host "Forge argument [$i]: $safe"
+            }
+          }
+
           function Invoke-KiriForgeBuild([string[]]$buildArguments) {
+            Write-KiriForgeDiagnostics $buildArguments
             $attempt = 1
             $delay = 15
             $logFile = Join-Path $env:RUNNER_TEMP "kiri-forge-build-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT.log"
