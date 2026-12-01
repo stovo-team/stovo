@@ -1359,7 +1359,7 @@ jobs:
           COMMIT_SHA: ${{ github.sha }}
         run: |
           $forge = if ($env:STOVO_FORGE_MODE -eq 'kfg') { $env:STOVO_KFG_CLI } else { $env:STOVO_KIRI_CLI }
-          $prefix = if ($env:STOVO_FORGE_MODE -eq 'kfg') { @('build') } else { @('forge', 'build') }
+          $prefix = @(if ($env:STOVO_FORGE_MODE -eq 'kfg') { 'build' } else { 'forge'; 'build' })
           # Log only known-safe argument values; never print arbitrary CLI inputs or credentials.
           function Write-KiriForgeDiagnostics([string[]]$buildArguments) {
             Write-Host "Forge mode: $env:STOVO_FORGE_MODE"

@@ -3,6 +3,10 @@ set -euo pipefail
 
 bash .github/workflows/trusted-pr-permissions.test.sh
 
+if command -v powershell.exe >/dev/null 2>&1; then
+  powershell.exe -NoProfile -NonInteractive -File .github/workflows/kiri-forge-arguments.test.ps1
+fi
+
 grep -Fq '      skip_checks:' .github/workflows/pipeline.yml || { echo "Manual publishing must offer skip_checks." >&2; exit 1; }
 
 if grep -Eq '^  deploy-android:' .github/workflows/pipeline.yml; then
