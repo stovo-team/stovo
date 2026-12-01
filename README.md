@@ -39,7 +39,7 @@ For an existing cluster, use the [Helm guide](docs/self-hosting/kubernetes.md) t
 
 ### Try the web app locally
 
-With Node.js 22 installed, run the real web frontend with sample data from the repository root.
+Use Node.js 22.22 or later to run the web frontend with sample data. Run these commands from the repository root.
 
 ```sh
 npm --prefix frontend ci
