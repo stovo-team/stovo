@@ -1507,7 +1507,7 @@ export const strings = {
         codex: ["In Codex, add an MCP server named stovo-messenger", "Choose Streamable HTTP and enter the MCP URL", "Set Authorization: Bearer <token> as an HTTP header (do not add env)", "Save, restart/reload if prompted, then use the setup prompt above to test the connection"],
         openclaw: ["Open OpenClaw → Connectors / MCP", "Add a custom HTTP MCP server", "Paste the MCP URL and Authorization Bearer token", "Save and connect to establish the connection session"],
         hermes: ["Open Hermes → Connectors / MCP", "Add a custom HTTP server", "Paste the MCP URL and Authorization Bearer token", "Save and turn it on to establish the connection"],
-        claude: ["Open Claude Code → Settings → MCP", "Add a new server using the MCP URL", "Paste the Authorization Bearer token when prompted", "Save and connect. Claude Code will verify available tools and chats"],
+        claude: ["Open your coding agent's MCP settings", "Add a Streamable HTTP MCP server", "Enter the MCP URL and set Authorization: Bearer <token> as an HTTP header; do not add env or local stdio", "Save, reload if requested, then use the setup prompt above to verify the connection"],
       },
       allowInsightSearch: "Include Stovo Insight in setup",
       allowInsightSearchDesc: "Add the separate Insight MCP server to the setup prompt. The agent signs in to Insight separately, where its access is managed.",

@@ -34,8 +34,9 @@ export default defineConfig({
   cacheDir: process.env.STOVO_VITE_CACHE_DIR || undefined,
   plugins: [react(), bundlePdfJsSupportAssets()],
   test: {
-    // Start one worker at a time on shared Windows E2E runners; parallel forks
-    // intermittently time out during worker startup before running their tests.
+    // Use a single thread on shared Windows E2E runners; Vitest forks
+    // intermittently time out during worker startup before running tests.
+    pool: process.env.CI === "true" ? "threads" : undefined,
     maxWorkers: process.env.CI
       ? process.env.VITEST_MAX_WORKERS
         ? Number(process.env.VITEST_MAX_WORKERS)

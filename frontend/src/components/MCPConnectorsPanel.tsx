@@ -150,14 +150,12 @@ export function buildUnifiedSetupPrompt({
       : `# Add an HTTP MCP server named insight at ${insightMcpUrl}\n# Complete Stovo Insight's OAuth sign-in when prompted`;
 
   const sections: string[] = [
-    provider
-      ? `Connect Stovo Messenger agent "${formattedAlias}" (${provider}).`
-      : `Connect Stovo Messenger agent "${formattedAlias}".`,
-    `1. Add the Stovo Messenger MCP server:\n${messengerMcpCommand}\nThis is a Streamable HTTP MCP server. Set its bearer credential as the Authorization header; do not add an env field or configure a local stdio command.`
+    `Connect your coding agent to Stovo Messenger as ${formattedAlias}.`,
+    `1. Add a Streamable HTTP MCP server named "stovo-messenger".\nMCP URL: ${mcpUrl}\nAuthorization: Bearer ${token}\nDo not add an env field or configure a local stdio command.`
   ];
 
   if (allowInsightSearch) {
-    sections.push(`2. Add the separate Stovo Insight MCP server for knowledge base search:\n${insightCommand}\nComplete Insight's OAuth sign-in if prompted. Do not reuse the Messenger bearer token for Insight.`);
+    sections.push(`2. Add a separate Streamable HTTP MCP server named "insight" for Stovo Insight search.\nMCP URL: ${insightMcpUrl}\nComplete Insight's OAuth sign-in if prompted. Do not reuse the Messenger bearer token for Insight.`);
   }
 
   sections.push(
@@ -168,7 +166,7 @@ export function buildUnifiedSetupPrompt({
         ? `- Use the insight MCP server for knowledge base facts; use stovo-messenger for chat operations. If Insight is unavailable or not authorized, say so instead of inventing knowledge base facts.\n`
         : "") +
       `- Operate strictly within the allowed chats and permissions configured in Stovo Space.\n` +
-      `To verify the connection, call stovo_connection_status. Do not list chats or send messages during the connection check.`
+      `To verify the connection, call stovo_connection_status once and report whether it is ready. Do not list chats, read history, send messages, or perform any other verification or action.`
   );
 
   return {
