@@ -222,9 +222,15 @@ for workflow in .github/workflows/pipeline.yml .github/workflows/trusted-pr-test
       exit 1
     fi
   done
-  for required in 'npm test --' 'Timeout waiting for worker to respond' 'Failed to start forks worker' 'retrying shard' '--reporter=json' 'frontend-test-timings-${shard}.json'; do
+  for required in 'npm test --' '--reporter=json' 'frontend-test-timings-${shard}.json'; do
     if ! grep -Fq -- "$required" scripts/run-frontend-test-shard.sh; then
-      echo "Frontend shard runner must retry only Vitest fork worker startup timeouts ($required)." >&2
+      echo "Frontend shard runner must delegate to the Vitest test command ($required)." >&2
+      exit 1
+    fi
+  done
+  for required in 'Timeout waiting for worker to respond' '[vitest-pool]: Failed to start' 'process.env.CI === "true"' 'retrying the test command once'; do
+    if ! grep -Fq -- "$required" frontend/scripts/run-vitest.mjs; then
+      echo "Frontend test command must retry only a CI worker startup timeout ($required)." >&2
       exit 1
     fi
   done
