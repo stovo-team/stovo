@@ -51,11 +51,11 @@ func BuildConnectArtifacts(mcpURL, provider, authMode, alias, connectorName, raw
 		"Connect Stovo to your agent via MCP server named %q.\n"+
 			"MCP URL: %s\n"+
 			"Authorization: Bearer %s\n\n"+
-			"Use the provided client-specific setup command. This is a Streamable HTTP server: set the Authorization header directly; do not add an env field or configure a local stdio command.\n\n"+
-			"Use this token only for the Stovo Messenger MCP server. If Stovo Insight search is enabled, configure its separate MCP server at %s and complete its own OAuth sign-in; this endpoint connects directly to Insight, not through the Messenger Space URL. Never reuse the Messenger token for Insight.\n\n"+
+			"In your coding agent, add a Streamable HTTP MCP server using this URL and set Authorization: Bearer <token> as an HTTP header. Do not add an env field or configure a local stdio command.\n\n"+
+			"Use this token only for the Stovo Messenger MCP server. If Stovo Insight search is enabled, configure its separate MCP server at %s and complete its own OAuth sign-in; this connects directly to Insight, not through the Messenger Space URL; never reuse the Messenger token for Insight.\n\n"+
 			"This URL is bound to one Stovo Space; do not use it for another Space.\n\n"+
-			"To test the connection, first save the server and restart/reload the agent if it requests that. Then send this test prompt: ‘Call stovo_connection_status and tell me whether the connection is ready. Do not list chats or send messages.’\n\n"+
-			"If status is ready, call stovo_list_chats only when the user asks to see chats. Read history or send messages only when authorized or requested.",
+			"To verify the connection, save the server and restart/reload the agent if requested. Then call stovo_connection_status once and report whether it is ready. Do not list chats, read history, send messages, or perform any other verification or action.\n\n"+
+			"After verification, use Stovo tools only when the user asks or authorizes it. Read history or send messages only when authorized or requested.",
 		safeName, mcpURL, rawToken, insightMCPURL,
 	)
 	if provider == "codex" {

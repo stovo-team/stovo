@@ -148,18 +148,16 @@ export function buildUnifiedSetupPrompt({
       : `# Add an HTTP MCP server named insight at ${insightMcpUrl}\n# Complete Stovo Insight's OAuth sign-in when prompted`;
 
   const sections: string[] = [
-    provider
-      ? `Connect Stovo Messenger agent "${formattedAlias}" (${provider}).`
-      : `Connect Stovo Messenger agent "${formattedAlias}".`,
-    `1. Add the Stovo Messenger MCP server:\n${messengerMcpCommand}\nThis is a Streamable HTTP MCP server. Set its bearer credential as the Authorization header; do not add an env field or configure a local stdio command.`
+    `Connect your coding agent to Stovo Messenger as ${formattedAlias}.`,
+    `1. Add a Streamable HTTP MCP server named "stovo-messenger".\nMCP URL: ${mcpUrl}\nAuthorization: Bearer ${token}\nDo not add an env field or configure a local stdio command.`
   ];
 
   if (allowInsightSearch) {
-    sections.push(`2. Add the separate Stovo Insight MCP server for knowledge base search:\n${insightCommand}\nThis connects directly to Stovo Insight, not through the Messenger Space URL. Complete Insight's OAuth sign-in if prompted. Do not reuse the Messenger bearer token for Insight.`);
+    sections.push(`2. Add a separate Streamable HTTP MCP server named "insight" for Stovo Insight search.\nMCP URL: ${insightMcpUrl}\nThis connects directly to Stovo Insight, not through the Messenger Space URL. Complete Insight's OAuth sign-in if prompted. Do not reuse the Messenger bearer token for Insight.`);
   }
 
   if (client === "codex") {
-    sections.push("For incoming @codex messages, use the Local Codex Bridge setup prompt shown on this page. The Messenger MCP server above only gives an active Codex session tools; it does not listen for new messages or start Codex in the background. The Bridge uses Insight directly at https://intel.stovo.cc (relay.baseUrl), paired through the separate Insight MCP server at https://intel.stovo.cc/mcp/. Do not pass the Messenger bearer token to Insight or the Bridge.");
+    sections.push(`Incoming ${formattedAlias} messages require the Local Codex Bridge setup prompt shown on this page and a paired, running Bridge. The Messenger MCP server above only gives an active Codex session tools; it does not listen for new messages or start Codex in the background. The Bridge uses Insight directly at https://intel.stovo.cc (relay.baseUrl), paired through the separate Insight MCP server at ${insightMcpUrl}. Do not pass the Messenger bearer token to Insight or the Bridge.`);
   }
 
   sections.push(
@@ -173,7 +171,7 @@ export function buildUnifiedSetupPrompt({
         ? `- Use the insight MCP server for knowledge base facts; use stovo-messenger for chat operations. If Insight is unavailable or not authorized, say so instead of inventing knowledge base facts.\n`
         : "") +
       `- Operate strictly within the allowed chats and permissions configured in Stovo Space.\n` +
-      `To verify the connection, call stovo_connection_status. Do not list chats or send messages during the connection check.`
+      `To verify the connection, call stovo_connection_status once and report whether it is ready. Do not list chats, read history, send messages, or perform any other verification or action.`
   );
 
   return {
