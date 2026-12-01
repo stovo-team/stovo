@@ -335,6 +335,11 @@ awk '
 ' .github/workflows/pipeline.yml
 
 trusted_pr_workflow=".github/workflows/trusted-pr-tests.yml"
+frontend_quick_checks=$(sed -n '/^  frontend_checks:/,/^  frontend_light_tests:/p' "$trusted_pr_workflow")
+if ! grep -Fq 'runs-on: ubuntu-24.04' <<< "$frontend_quick_checks"; then
+  echo "PR-controlled frontend quick checks must run on an ephemeral GitHub-hosted runner." >&2
+  exit 1
+fi
 if ! grep -Fq 'frontend_ui: ${{ steps.filter.outputs.frontend_ui }}' "$trusted_pr_workflow" || \
    ! grep -Fq -- '--frontend "${{ needs.changes.outputs.frontend_ui }}"' "$trusted_pr_workflow" || \
    ! grep -Fq -- "- 'frontend/src/**'" "$trusted_pr_workflow"; then
@@ -433,7 +438,10 @@ require_trusted_pr_runner() {
 
 require_trusted_pr_runner changes 'self-hosted Windows tests'
 require_trusted_pr_runner pipeline-contract 'self-hosted Windows tests'
-require_trusted_pr_runner frontend_checks 'self-hosted e2e'
+if [[ "$(trusted_pr_job_runner frontend_checks)" != 'ubuntu-24.04' ]]; then
+  echo "Trusted PR frontend quick checks must use an ephemeral GitHub-hosted runner." >&2
+  exit 1
+fi
 require_trusted_pr_runner frontend_light_tests 'self-hosted e2e'
 require_trusted_pr_runner frontend_test_shards 'self-hosted e2e'
 require_trusted_pr_runner frontend-ci 'self-hosted e2e'
