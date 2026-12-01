@@ -45,6 +45,8 @@ describe("CodexBridgeSetupPanel", () => {
 
     expect(prompt?.value).toContain("connects directly to Stovo Messenger using Messenger REST and Socket.IO");
     expect(prompt?.value).toContain("does not use Stovo Insight, an Insight relay, or MCP pairing");
+    expect(prompt?.value).toContain("published Messenger-only source branch `ao/stovo-mcp-setup/messenger-only-bridge`");
+    expect(prompt?.value).toContain("git clone --branch ao/stovo-mcp-setup/messenger-only-bridge --single-branch");
     expect(prompt?.value).toContain("dedicated Messenger account");
     expect(prompt?.value).toContain("botUserId");
     expect(prompt?.value).toContain("accessToken and refreshToken");
