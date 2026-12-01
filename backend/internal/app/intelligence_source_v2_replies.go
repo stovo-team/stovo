@@ -13,7 +13,7 @@ func (s *Server) intelligenceSourceV2Reply(ctx context.Context, identity httptra
 	if s.sqlDB == nil || operationID == "" || revision < 1 || text == "" || len(text) > httptransport.IntelligenceSourceV2ReplyMaxBytes {
 		return "", httptransport.ErrIntelligenceSourceInvalidRequest
 	}
-	tx, err := s.sqlDB.BeginTx(ctx, nil)
+	tx, err := s.intelligenceSourceV2Persistence().BeginTransaction(ctx)
 	if err != nil {
 		return "", httptransport.ErrIntelligenceSourceUnavailable
 	}

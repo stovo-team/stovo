@@ -20,6 +20,10 @@ type BackupStore = Store
 func NewPostgresStore(db *sql.DB) *Store { return &Store{db: db} }
 func NewBackupStore(db *sql.DB) *Store { return NewPostgresStore(db) }
 
+func (s *Store) BeginTransaction(ctx context.Context) (*sql.Tx, error) {
+	return s.db.BeginTx(ctx, nil)
+}
+
 func (s *Store) RegisterBackupHorizon(ctx context.Context, backupID string, createdAt, restorableUntil time.Time) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil { return err }
