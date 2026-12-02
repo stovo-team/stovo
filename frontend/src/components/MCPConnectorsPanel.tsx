@@ -169,7 +169,7 @@ export function buildUnifiedSetupPrompt({
 
   sections.push(
     (client === "codex"
-      ? `After saving, tell me to restart Codex so the new MCP server loads. Do not claim the connection is ready yet. Once the server's tools are available in a fresh Codex session, call stovo_connection_status exactly once and report whether it is ready. Give me this follow-up prompt: "Call stovo_connection_status and report whether Stovo Messenger is ready." Ask me to send a test message beginning with ${formattedAlias} in the allowed chat, then report whether the bridge received it. Do not list chats, read history, or send messages during MCP verification.\n\n`
+      ? `After saving the config, do not try to reload or check MCP tools in this current session: it cannot load the new server. Finish any bridge setup you can, then tell me to restart Codex and start a new session. Give me this exact follow-up prompt to send in that new session: "Call stovo_connection_status and report whether Stovo Messenger is ready." Do not call stovo_connection_status in this session or claim the connection is ready without a successful status result. In the new session, call stovo_connection_status exactly once and report whether it is ready. Ask me to send a test message beginning with ${formattedAlias} in the allowed chat, then report whether the bridge received it. Do not list chats, read history, or send messages during MCP verification.\n\n`
       : `After saving, restart or reload the current coding agent if needed. Once the server's tools are available, call stovo_connection_status exactly once and report whether it is ready. Do not list chats, read history, send messages, or perform any other verification or action.\n\n`) +
       `Agent instructions:\n` +
       `- You are connected to Stovo Messenger as ${formattedAlias} only after stovo_connection_status reports ready.\n` +
@@ -535,6 +535,10 @@ export default function MCPConnectorsPanel({
             <div>
               <strong>{isSecretConnected ? copy.connectedSuccessfully : copy.waitingForAgent}</strong>
               <p>{isSecretConnected ? copy.connectedDescription : copy.waitingDescription}</p>
+              {!isSecretConnected && <div className="mcp-status-followup">
+                <strong>{copy.waitingStatusPrompt}</strong>
+                <p>{copy.waitingBridgeNote}</p>
+              </div>}
             </div>
           </div>
 

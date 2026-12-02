@@ -141,6 +141,8 @@ describe("MCPConnectorsPanel Russian localization and setup prompt", () => {
     }));
 
     expect(container.querySelectorAll(".mcp-setup-prompt")).toHaveLength(1);
+    expect(container.querySelector(".mcp-status-followup")?.textContent).toContain("stovo_connection_status");
+    expect(container.querySelector(".mcp-status-followup")?.textContent).toContain("локальный мост");
     const promptValue = container.querySelector<HTMLTextAreaElement>(".mcp-setup-prompt")?.value ?? "";
     expect(promptValue).toContain("Connect Codex to Stovo Messenger as @researcher.");
     expect(promptValue).toContain("[mcp_servers.stovo-messenger]");
@@ -168,6 +170,8 @@ describe("MCPConnectorsPanel Russian localization and setup prompt", () => {
     expect(prompt).toContain("trigger to @codex");
     expect(prompt).toContain("npm start -- ./config.json");
     expect(prompt).toContain("restart Codex");
+    expect(prompt).toContain("do not try to reload or check MCP tools in this current session");
+    expect(prompt).toContain("Do not call stovo_connection_status in this session");
     expect(prompt).toContain("stovo_connection_status");
     expect(prompt).toContain("validate the complete TOML");
     expect(prompt).not.toContain("Insight");
