@@ -116,10 +116,11 @@ jobs:
 
   frontend_light_tests:
     name: Frontend light tests
-    needs: [changes, pipeline-contract]
+    needs: [changes, pipeline-contract, frontend_checks]
     if: >-
       !cancelled() &&
       needs.pipeline-contract.result == 'success' &&
+      needs.frontend_checks.result == 'success' &&
       github.event.pull_request.draft == false &&
       needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-24.04
@@ -176,10 +177,12 @@ jobs:
 
   frontend_build:
     name: Frontend production build
-    needs: [changes, pipeline-contract]
+    needs: [changes, pipeline-contract, frontend_checks, frontend_light_tests]
     if: >-
       !cancelled() &&
       needs.pipeline-contract.result == 'success' &&
+      needs.frontend_checks.result == 'success' &&
+      needs.frontend_light_tests.result == 'success' &&
       github.event.pull_request.draft == false &&
       needs.changes.outputs.frontend == 'true'
     # Build executes PR-controlled npm scripts, so keep it on an ephemeral runner.
@@ -204,10 +207,12 @@ jobs:
 
   frontend_test_shards:
     name: Frontend heavy test shards
-    needs: [changes, pipeline-contract, frontend_build]
+    needs: [changes, pipeline-contract, frontend_checks, frontend_light_tests, frontend_build]
     if: >-
       !cancelled() &&
       needs.pipeline-contract.result == 'success' &&
+      needs.frontend_checks.result == 'success' &&
+      needs.frontend_light_tests.result == 'success' &&
       needs.frontend_build.result == 'success' &&
       github.event.pull_request.draft == false &&
       needs.changes.outputs.frontend == 'true'
@@ -215,10 +220,10 @@ jobs:
     permissions:
       contents: read
     strategy:
-      fail-fast: false
-      max-parallel: 4
+      fail-fast: true
+      max-parallel: 2
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2]
     timeout-minutes: 25
     env:
       GIT_CONFIG_COUNT: 2
@@ -226,7 +231,7 @@ jobs:
       GIT_CONFIG_VALUE_0: 'false'
       GIT_CONFIG_KEY_1: core.longpaths
       GIT_CONFIG_VALUE_1: 'true'
-      VITEST_MAX_WORKERS: '4'
+      VITEST_MAX_WORKERS: '1'
       FRONTEND_DEPENDENCY_CACHE_WRITE: 'false'
     steps:
       - name: Configure Git long paths and workspace
