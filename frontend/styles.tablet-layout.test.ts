@@ -6,12 +6,12 @@ vi.mock("@capacitor/core", () => ({ Capacitor: { isNativePlatform: () => false }
 
 describe("tablet app layout", () => {
   it.each([768, 820, 960, 1024, 1165, 1199])("uses mobile interaction state at %ipx", (width) => {
-    vi.stubGlobal("matchMedia", (query: string) => ({ matches: width <= Number(query.match(/max-width: (\d+)px/)?.[1]) }));
+    vi.stubGlobal("window", { matchMedia: (query: string) => ({ matches: width <= Number(query.match(/max-width: (\d+)px/)?.[1]) }) });
     try { expect(isMobileCallViewport()).toBe(true); } finally { vi.unstubAllGlobals(); }
   });
 
   it.each([1200, 1201])("uses desktop interaction state at %ipx", (width) => {
-    vi.stubGlobal("matchMedia", (query: string) => ({ matches: width <= Number(query.match(/max-width: (\d+)px/)?.[1]) }));
+    vi.stubGlobal("window", { matchMedia: (query: string) => ({ matches: width <= Number(query.match(/max-width: (\d+)px/)?.[1]) }) });
     try { expect(isMobileCallViewport()).toBe(false); } finally { vi.unstubAllGlobals(); }
   });
 

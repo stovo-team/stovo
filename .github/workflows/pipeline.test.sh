@@ -106,12 +106,12 @@ awk '
   job == "changes" && /GIT_CONFIG_VALUE_1: HTTP\/1\.1/ { checkout_http_version_http1 = 1 }
   job == "changes" && /GIT_CONFIG_KEY_2: core\.longpaths/ { checkout_longpaths_key = 1 }
   job == "changes" && /GIT_CONFIG_VALUE_2: .true./ { checkout_longpaths_enabled = 1 }
-  (job == "frontend-ci" || job == "frontend_test_shards") && /GIT_CONFIG_COUNT: 2/ { frontend_git_config_count = 1 }
-  (job == "frontend-ci" || job == "frontend_test_shards") && /GIT_CONFIG_KEY_0: core\.autocrlf/ { frontend_autocrlf_key = 1 }
-  (job == "frontend-ci" || job == "frontend_test_shards") && /GIT_CONFIG_VALUE_0: .false./ { frontend_autocrlf_disabled = 1 }
-  (job == "frontend-ci" || job == "frontend_test_shards") && /GIT_CONFIG_KEY_1: core\.longpaths/ { frontend_longpaths_key = 1 }
-  (job == "frontend-ci" || job == "frontend_test_shards") && /GIT_CONFIG_VALUE_1: .true./ { frontend_longpaths_enabled = 1 }
-  (job == "frontend-ci" || job == "frontend_test_shards") && /npm cache clean --force/ { frontend_npm_cache_cleaned = 1 }
+  (job == "frontend_light_tests" || job == "frontend_test_shards") && /GIT_CONFIG_COUNT: 2/ { frontend_git_config_count = 1 }
+  (job == "frontend_light_tests" || job == "frontend_test_shards") && /GIT_CONFIG_KEY_0: core\.autocrlf/ { frontend_autocrlf_key = 1 }
+  (job == "frontend_light_tests" || job == "frontend_test_shards") && /GIT_CONFIG_VALUE_0: .false./ { frontend_autocrlf_disabled = 1 }
+  (job == "frontend_light_tests" || job == "frontend_test_shards") && /GIT_CONFIG_KEY_1: core\.longpaths/ { frontend_longpaths_key = 1 }
+  (job == "frontend_light_tests" || job == "frontend_test_shards") && /GIT_CONFIG_VALUE_1: .true./ { frontend_longpaths_enabled = 1 }
+  (job == "frontend_light_tests" || job == "frontend_test_shards") && /npm cache clean --force/ { frontend_npm_cache_cleaned = 1 }
   job == "changes" && /^      - name: Verify pipeline workflow contract$/ { pipeline_contract_step = 1 }
   job == "changes" && pipeline_contract_step && /^        shell: bash$/ { pipeline_contract_shell = 1 }
   job == "backend-ci" && /^[[:space:]]+cache:[[:space:]]+false$/ { go_cache_disabled = 1 }
@@ -137,14 +137,14 @@ awk '
     if (job_condition["backend_test_shards"] != "${{ !cancelled() && needs.changes.outputs.backend == '\''true'\'' && !inputs.backend_deploy_only && !inputs.skip_checks }}") {
       fail("Backend test shards must run only when backend paths changed.")
     }
-    if (job_needs["frontend_test_shards"] != "[changes, frontend_dependencies]" || job_needs["frontend-ci"] != "[changes, frontend_test_shards]") {
-      fail("Frontend shards must depend on dependency preparation and Frontend CI must aggregate the shards.")
+    if (job_needs["frontend_checks"] != "changes" || job_needs["frontend_light_tests"] != "changes" || job_needs["frontend_build"] != "changes" || job_needs["frontend_test_shards"] != "[changes, frontend_build]" || job_needs["frontend-ci"] != "[changes, frontend_checks, frontend_light_tests, frontend_build, frontend_test_shards]") {
+      fail("Frontend build must precede heavy shards, while quick checks and light tests run independently and Frontend CI aggregates all frontend jobs.")
     }
     if (job_needs["backend_test_shards"] != "changes" || job_needs["backend-ci"] != "[changes, backend_test_shards, backend_lint]") {
       fail("Backend shards must run independently of Frontend CI and Backend CI must aggregate the shards.")
     }
-    if (job_runner["frontend_test_shards"] != "[self-hosted, e2e]" || job_runner["frontend-ci"] != "[self-hosted, e2e]") {
-      fail("Frontend shards and aggregate must stay on the frontend runner labeled e2e.")
+    if (job_runner["frontend_checks"] != "[self-hosted, e2e]" || job_runner["frontend_light_tests"] != "[self-hosted, e2e]" || job_runner["frontend_build"] != "[self-hosted, e2e]" || job_runner["frontend_test_shards"] != "[self-hosted, e2e]" || job_runner["frontend-ci"] != "[self-hosted, e2e]") {
+      fail("Frontend jobs must stay on the runner pool labeled e2e.")
     }
     if (job_runner["changes"] != "[self-hosted, Windows, tests]") {
       fail("The changes job must use the Windows self-hosted tests runner instead of GitHub-hosted Windows.")
@@ -208,51 +208,83 @@ for workflow in .github/workflows/pipeline.yml .github/workflows/trusted-pr-test
 done
 
 for workflow in .github/workflows/pipeline.yml .github/workflows/trusted-pr-tests.yml; do
-  preparation=$(sed -n '/^  frontend_dependencies:/,/^  frontend_test_shards:/p' "$workflow")
-  shards=$(sed -n '/^  frontend_test_shards:/,/^  frontend-ci:/p' "$workflow")
-  for required in '.github/workflows/frontend-dependencies.mjs prepare' 'frontend_dependencies'; do
-    if ! grep -Fq -- "$required" <<< "$preparation"; then
-      echo "Frontend preparation in $workflow must use the local runner dependency cache ($required)." >&2
+  quick=$(sed -n '/^  frontend_checks:/,/^  frontend_light_tests:/p' "$workflow")
+  light=$(sed -n '/^  frontend_light_tests:/,/^  frontend_test_shards:/p' "$workflow")
+  heavy=$(sed -n '/^  frontend_test_shards:/,/^  frontend-ci:/p' "$workflow")
+  aggregate=$(sed -n '/^  frontend-ci:/,/^  backend_test_shards:/p' "$workflow")
+  if grep -Eq '^  frontend_dependencies:' "$workflow"; then
+    echo "Frontend workflow $workflow must not serialize dependency preparation before tests." >&2
+    exit 1
+  fi
+  for required in 'npm run check:css-size' 'npm run audit'; do
+    if ! grep -Fq -- "$required" <<< "$quick"; then
+      echo "Frontend quick checks in $workflow must retain independent CSS and dependency audit gates ($required)." >&2
       exit 1
     fi
   done
-  for required in 'needs: [changes, frontend_dependencies]' "VITEST_MAX_WORKERS: '1'" '.github/workflows/frontend-dependencies.mjs restore' 'run: bash ../scripts/run-frontend-test-shard.sh ${{ matrix.shard }}'; do
-    if ! grep -Fq -- "$required" <<< "$shards"; then
-      echo "Frontend shards in $workflow must restore local dependencies or install on a cache miss and run with one worker ($required)." >&2
+  for required in '.github/workflows/frontend-dependencies.mjs restore' "VITEST_MAX_WORKERS: '4'" 'timeout-minutes: 25' 'run: bash ../scripts/run-frontend-light-tests.sh'; do
+    if ! grep -Fq -- "$required" <<< "$light"; then
+      echo "Frontend light tests in $workflow must restore runner-local dependencies, use four workers, and have a hard timeout ($required)." >&2
       exit 1
     fi
   done
-  for required in 'npm test --' '--reporter=json' 'frontend-test-timings-${shard}.json'; do
+  for required in '.github/workflows/frontend-dependencies.mjs restore' "VITEST_MAX_WORKERS: '4'" 'timeout-minutes: 25' 'run: bash ../scripts/run-frontend-test-shard.sh ${{ matrix.shard }}'; do
+    if ! grep -Fq -- "$required" <<< "$heavy"; then
+      echo "Frontend heavy shards in $workflow must restore runner-local dependencies, use four workers, and have a hard timeout ($required)." >&2
+      exit 1
+    fi
+  done
+  for required in 'npm test --' '--project frontend-heavy' '--reporter=json' 'frontend-test-timings-${shard}.json'; do
     if ! grep -Fq -- "$required" scripts/run-frontend-test-shard.sh; then
-      echo "Frontend shard runner must delegate to the Vitest test command ($required)." >&2
+      echo "Frontend heavy-shard runner must delegate to the Vitest heavy project ($required)." >&2
       exit 1
     fi
   done
-  for required in 'Timeout waiting for worker to respond' '[vitest-pool]: Failed to start' 'process.env.CI === "true"' 'retrying the test command once'; do
+  for required in 'shard="${1:-}"' '^[1-4]$' '"--shard=${shard}/4"'; do
+    if ! grep -Fq -- "$required" scripts/run-frontend-test-shard.sh; then
+      echo "Frontend heavy-shard runner must support all four independently timed shards ($required)." >&2
+      exit 1
+    fi
+  done
+  for required in '"styles.*.test.ts"' '"src/pages/AppFrame.responsive-layout.test.ts"' '"src/pages/FilesPage.storage-prod-layout.test.ts"' '"src/components/ui/PopupControls.styles.test.ts"'; do
+    if ! grep -Fq -- "$required" frontend/vite.config.ts; then
+      echo "Frontend Node project must include DOM-free CSS and layout tests ($required)." >&2
+      exit 1
+    fi
+  done
+  for required in 'npm test --' '--project frontend-light' '--reporter=json' 'frontend-test-timings-light.json'; do
+    if ! grep -Fq -- "$required" scripts/run-frontend-light-tests.sh; then
+      echo "Frontend light-test runner must delegate to the Vitest light project ($required)." >&2
+      exit 1
+    fi
+  done
+  for required in 'Timeout waiting for worker to respond' '[vitest-pool]: Failed to start' 'process.env.CI === "true"' 'retrying the test command once' 'stdio: ["inherit", "pipe", "pipe"]' 'writeSync(logFd, chunk)' 'output.write(chunk)'; do
     if ! grep -Fq -- "$required" frontend/scripts/run-vitest.mjs; then
       echo "Frontend test command must retry only a CI worker startup timeout ($required)." >&2
       exit 1
     fi
   done
-  for required in 'name: Upload frontend test timing report' 'frontend/frontend-test-timings-${{ matrix.shard }}.json'; do
-    if ! grep -Fq -- "$required" <<< "$shards"; then
-      echo "Frontend shards in $workflow must collect per-file Vitest timing reports ($required)." >&2
+  for required in 'frontend_checks.result' 'frontend_light_tests.result' 'frontend_test_shards.result'; do
+    if ! grep -Fq -- "$required" <<< "$aggregate"; then
+      echo "Frontend CI in $workflow must require all parallel frontend jobs ($required)." >&2
       exit 1
     fi
   done
-  if grep -Eq 'actions/(upload|download)-artifact|tar -xzf|frontend-dependencies\.tar\.gz' <<< "$preparation"; then
-    echo "Frontend dependency jobs in $workflow must not package or transfer node_modules artifacts." >&2
-    exit 1
-  fi
+  for required in 'name: Upload frontend light test timing report' 'frontend/frontend-test-timings-light.json'; do
+    if ! grep -Fq -- "$required" <<< "$light"; then
+      echo "Frontend light tests in $workflow must upload the timing report ($required)." >&2
+      exit 1
+    fi
+  done
+  for required in 'name: Upload frontend test timing report' 'frontend/frontend-test-timings-${{ matrix.shard }}.json'; do
+    if ! grep -Fq -- "$required" <<< "$heavy"; then
+      echo "Frontend heavy shards in $workflow must upload per-file Vitest timing reports ($required)." >&2
+      exit 1
+    fi
+  done
 done
-master_preparation=$(sed -n '/^  frontend_dependencies:/,/^  frontend_test_shards:/p' .github/workflows/pipeline.yml)
-pr_preparation=$(sed -n '/^  frontend_dependencies:/,/^  frontend_test_shards:/p' .github/workflows/trusted-pr-tests.yml)
-if ! grep -Fq "FRONTEND_DEPENDENCY_CACHE_WRITE: \${{ github.ref == 'refs/heads/master' }}" <<< "$master_preparation" || ! grep -Fq "FRONTEND_DEPENDENCY_CACHE_WRITE: 'false'" <<< "$pr_preparation"; then
+if ! grep -Fq "FRONTEND_DEPENDENCY_CACHE_WRITE: \${{ github.ref == 'refs/heads/master' }}" .github/workflows/pipeline.yml || ! grep -Fq "FRONTEND_DEPENDENCY_CACHE_WRITE: 'false'" .github/workflows/trusted-pr-tests.yml; then
   echo "Only master may populate the runner-local frontend dependency cache." >&2
-  exit 1
-fi
-if ! grep -Fq 'github.event.pull_request.head.repo.full_name == github.repository' <<< "$pr_preparation"; then
-  echo "Fork PRs must skip dependency preparation on ephemeral runners." >&2
   exit 1
 fi
 
@@ -315,6 +347,17 @@ awk '
 ' .github/workflows/pipeline.yml
 
 trusted_pr_workflow=".github/workflows/trusted-pr-tests.yml"
+frontend_quick_checks=$(sed -n '/^  frontend_checks:/,/^  frontend_light_tests:/p' "$trusted_pr_workflow")
+if ! grep -Fq 'runs-on: ubuntu-24.04' <<< "$frontend_quick_checks"; then
+  echo "PR-controlled frontend quick checks must run on an ephemeral GitHub-hosted runner." >&2
+  exit 1
+fi
+if ! grep -Fq 'frontend_ui: ${{ steps.filter.outputs.frontend_ui }}' "$trusted_pr_workflow" || \
+   ! grep -Fq -- '--frontend "${{ needs.changes.outputs.frontend_ui }}"' "$trusted_pr_workflow" || \
+   ! grep -Fq -- "- 'frontend/src/**'" "$trusted_pr_workflow"; then
+  echo "Trusted PR descriptions must require screenshots only for visible frontend UI changes." >&2
+  exit 1
+fi
 for workflow in .github/workflows/pipeline.yml "$trusted_pr_workflow"; do
   if [[ "$workflow" == .github/workflows/pipeline.yml ]]; then
     change_contract=$(sed -n '/^  changes:/,/^  frontend_test_shards:/p' "$workflow")
@@ -359,12 +402,12 @@ if grep -Fq 'pr-budget.test.mjs' "$trusted_pr_workflow" || [[ -f .github/pr-budg
   echo "PR size budget regressions must be removed." >&2
   exit 1
 fi
-grep -Fq '  pull_request_target:' "$trusted_pr_workflow" || {
-  echo "Trusted PR runner selection must come from the base-branch pull_request_target workflow." >&2
+grep -Fq '  pull_request:' "$trusted_pr_workflow" || {
+  echo "PR validation must use the unprivileged pull_request event." >&2
   exit 1
 }
-if grep -Fq '  pull_request:' "$trusted_pr_workflow"; then
-  echo "Trusted PR runner selection must not use a PR-controlled pull_request workflow." >&2
+if grep -Fq '  pull_request_target:' "$trusted_pr_workflow" || grep -Eq '^    runs-on:.*self-hosted' "$trusted_pr_workflow"; then
+  echo "PR-controlled code must not run in pull_request_target or on persistent self-hosted runners." >&2
   exit 1
 fi
 grep -Fq 'persist-credentials: false' "$trusted_pr_workflow" || {
@@ -385,40 +428,18 @@ trusted_pr_job_runner() {
     }
   ' "$trusted_pr_workflow"
 }
-
-require_trusted_pr_runner() {
-  job="$1"
-  expected_labels="$2"
-  runner=$(trusted_pr_job_runner "$job")
-
-  if [[ "$runner" != *'github.event.pull_request.head.repo.full_name == github.repository'* ||
-        "$runner" != *'ubuntu-24.04'* ||
-        "$runner" == *'author_association'* ]]; then
-    echo "Trusted PR $job must route fork code to GitHub-hosted Ubuntu based on repository identity." >&2
+for job in changes pipeline-contract frontend_checks frontend_light_tests frontend_build frontend_test_shards frontend-ci backend_test_shards backend_lint backend-ci; do
+  if [[ "$(trusted_pr_job_runner "$job")" != 'ubuntu-24.04' ]]; then
+    echo "PR-controlled job $job must run on an ephemeral GitHub-hosted Ubuntu runner." >&2
     exit 1
   fi
-  for label in $expected_labels; do
-    if [[ "$runner" != *"$label"* ]]; then
-      echo "Trusted PR $job must retain the $label self-hosted runner label for same-repository PRs." >&2
-      exit 1
-    fi
-  done
-}
-
-require_trusted_pr_runner changes 'self-hosted Windows tests'
-require_trusted_pr_runner pipeline-contract 'self-hosted Windows tests'
-require_trusted_pr_runner frontend_dependencies 'self-hosted e2e'
-require_trusted_pr_runner frontend_test_shards 'self-hosted e2e'
-require_trusted_pr_runner frontend-ci 'self-hosted e2e'
-require_trusted_pr_runner backend_test_shards 'self-hosted tests Windows'
-require_trusted_pr_runner backend_lint 'self-hosted tests Windows'
-require_trusted_pr_runner backend-ci 'self-hosted tests Windows'
+done
 if grep -Fq 'author_association' "$trusted_pr_workflow"; then
-  echo "Trusted PR runner selection must not trust the author's association; fork code stays on hosted runners." >&2
+  echo "PR runner selection must not rely on author association." >&2
   exit 1
 fi
 trusted_backend_shards_contract=$(sed -n '/^  backend_test_shards:/,/^  [[:alnum:]_-][[:alnum:]_-]*:/p' "$trusted_pr_workflow")
-for required in 'head.repo.full_name == github.repository' 'Start shared test services on Windows runner' 'Start shared test services on hosted Linux runner' 'backend-test-services.ps1 -Action Start' 'Stop shared backend test containers' 'always()'; do
+for required in 'Start shared test services on Windows runner' 'Start shared test services on hosted Linux runner' 'backend-test-services.ps1 -Action Start' 'Stop shared backend test containers' 'always()'; do
   if ! grep -Fq "$required" <<< "$trusted_backend_shards_contract"; then echo "Trusted PR backend shards must start and clean services on the same runner ($required)." >&2; exit 1; fi
 done
 if grep -Fq 'Verify shared backend test service host' <<< "$trusted_backend_shards_contract" || grep -Eq '^    strategy:|matrix\.shard' <<< "$trusted_backend_shards_contract"; then echo "Trusted PR backend services and shards must stay in one non-matrix job." >&2; exit 1; fi
@@ -428,10 +449,24 @@ grep -Fq 'run: bash .github/workflows/pipeline.test.sh' "$trusted_pr_workflow" |
   exit 1
 }
 
-frontend_ci_contract=$(sed -n '/^  frontend_test_shards:/,/^  backend_test_shards:/p' "$trusted_pr_workflow")
-for required in "Ensure Git Bash is available on Windows" "if: runner.os == 'Windows'" 'shell: bash' '.github/workflows/frontend-dependencies.mjs restore' 'run: bash ../scripts/run-frontend-test-shard.sh ${{ matrix.shard }}' 'run: npm run build'; do
+frontend_ci_contract=$(sed -n '/^  frontend_test_shards:/,/^  frontend-ci:/p' "$trusted_pr_workflow")
+for required in 'cache: npm' '.github/workflows/frontend-dependencies.mjs restore' "VITEST_MAX_WORKERS: '4'" 'timeout-minutes: 25' 'max-parallel: 4' 'shard: [1, 2, 3, 4]' 'run: bash ../scripts/run-frontend-test-shard.sh ${{ matrix.shard }}'; do
   if ! grep -Fq "$required" <<< "$frontend_ci_contract"; then
     echo "Trusted PR frontend checks must support both hosted Linux and the self-hosted Windows e2e runner ($required)." >&2
+    exit 1
+  fi
+done
+frontend_build_contract=$(sed -n '/^  frontend_build:/,/^  frontend_test_shards:/p' "$trusted_pr_workflow")
+for required in 'needs: [changes, pipeline-contract]' 'cache: npm' 'working-directory: frontend' 'run: npm ci' 'run: npm run build'; do
+  if ! grep -Fq "$required" <<< "$frontend_build_contract"; then
+    echo "Trusted PR frontend build must complete before the heavy shards ($required)." >&2
+    exit 1
+  fi
+done
+frontend_light_contract=$(sed -n '/^  frontend_light_tests:/,/^  frontend_test_shards:/p' "$trusted_pr_workflow")
+for required in '.github/workflows/frontend-dependencies.mjs restore' "VITEST_MAX_WORKERS: '4'" 'FRONTEND_DEPENDENCY_CACHE_WRITE: '\''false'\''' 'run: bash ../scripts/run-frontend-light-tests.sh'; do
+  if ! grep -Fq "$required" <<< "$frontend_light_contract"; then
+    echo "Trusted PR light tests must use four workers and a read-only runner-local cache ($required)." >&2
     exit 1
   fi
 done
@@ -450,8 +485,8 @@ if ! grep -Fq '!cancelled()' <<< "$trusted_backend_aggregate"; then
   exit 1
 fi
 trusted_backend_guard=$(sed -n '/^      - name: Require successful backend test shards/,/^      - name: Aggregate successful backend shards/p' <<< "$trusted_backend_aggregate")
-if ! grep -Fq '          }' <<< "$trusted_backend_guard" || grep -Eq '^[[:space:]]+fi[[:space:]]*$' <<< "$trusted_backend_guard"; then
-  echo "Trusted PR Backend CI PowerShell guard must close its block with a brace, not Bash's fi." >&2
+if ! grep -Fq '          fi' <<< "$trusted_backend_guard" || grep -Fq '          }' <<< "$trusted_backend_guard"; then
+  echo "Trusted PR Backend CI guard must use Bash syntax on Ubuntu." >&2
   exit 1
 fi
 

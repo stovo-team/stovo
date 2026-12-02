@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { closeSync, mkdtempSync, openSync, readFileSync, rmSync } from "node:fs";
+import { closeSync, mkdtempSync, openSync, readFileSync, rmSync, writeSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,17 +12,35 @@ function runVitest() {
     const logDir = mkdtempSync(join(tmpdir(), "stovo-vitest-"));
     const logPath = join(logDir, "vitest.log");
     const logFd = openSync(logPath, "w");
-    const child = spawn(process.execPath, args, { stdio: ["inherit", logFd, logFd] });
-    closeSync(logFd);
+    const child = spawn(process.execPath, args, { stdio: ["inherit", "pipe", "pipe"] });
+    let settled = false;
+    let logClosed = false;
+    const closeLog = () => {
+      if (!logClosed) {
+        closeSync(logFd);
+        logClosed = true;
+      }
+    };
+    for (const [stream, output] of [[child.stdout, process.stdout], [child.stderr, process.stderr]]) {
+      stream.on("data", (chunk) => {
+        writeSync(logFd, chunk);
+        output.write(chunk);
+      });
+    }
 
     child.once("error", (error) => {
+      if (settled) return;
+      settled = true;
+      closeLog();
       rmSync(logDir, { recursive: true, force: true });
       reject(error);
     });
     child.once("close", (code, signal) => {
+      if (settled) return;
+      settled = true;
+      closeLog();
       const output = readFileSync(logPath, "utf8");
       rmSync(logDir, { recursive: true, force: true });
-      process.stdout.write(output);
       resolve({ code: code ?? 1, signal, output });
     });
   });

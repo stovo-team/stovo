@@ -61,19 +61,51 @@ async function install() {
 
 async function publish() {
   const staging = `${cache}.tmp-${process.pid}-${Date.now()}`;
+  const stagedModules = path.join(staging, 'node_modules');
+  const cacheModules = path.join(cache, 'node_modules');
+  let modulesMoved = false;
+  let cachePublished = false;
   await mkdir(cacheBase, { recursive: true });
   try {
     await mkdir(staging, { recursive: true });
-    await cp(modules, path.join(staging, 'node_modules'), { recursive: true });
+    try {
+      // The workspace and runner-local cache normally share a volume, so a
+      // rename avoids copying thousands of small files on Windows.
+      await rename(modules, stagedModules);
+      modulesMoved = true;
+    } catch (error) {
+      if (error.code !== 'EXDEV') throw error;
+      await cp(modules, stagedModules, { recursive: true });
+    }
     await writeFile(path.join(staging, '.stovo-cache-key'), key);
     try {
       await rename(staging, cache);
+      cachePublished = true;
       console.log(`Published frontend node_modules to the local runner cache (${key}).`);
     } catch (error) {
       // Another master run may have published this immutable key concurrently.
       if (!['EEXIST', 'ENOTEMPTY', 'EPERM'].includes(error.code)) throw error;
-      console.log(`Local frontend dependency cache already exists (${key}).`);
+      if (!(await restore())) {
+        await rm(cache, { recursive: true, force: true });
+        await rename(staging, cache);
+        cachePublished = true;
+        console.log(`Replaced an incomplete frontend dependency cache (${key}).`);
+      } else {
+        console.log(`Local frontend dependency cache already exists (${key}).`);
+        return;
+      }
     }
+    await rm(modules, { recursive: true, force: true });
+    await symlink(cacheModules, modules, platform() === 'win32' ? 'junction' : 'dir');
+  } catch (error) {
+    if (modulesMoved) {
+      if (cachePublished) {
+        await symlink(cacheModules, modules, platform() === 'win32' ? 'junction' : 'dir').catch(() => {});
+      } else {
+        await rename(stagedModules, modules).catch(() => {});
+      }
+    }
+    throw error;
   } finally {
     await rm(staging, { recursive: true, force: true });
   }
@@ -81,7 +113,7 @@ async function publish() {
 
 if (!(await restore())) {
   await install();
-  if (mode === 'prepare' && process.env.FRONTEND_DEPENDENCY_CACHE_WRITE === 'true') {
+  if (process.env.FRONTEND_DEPENDENCY_CACHE_WRITE === 'true') {
     await publish();
   }
 }
