@@ -178,6 +178,33 @@ describe("MCPConnectorsPanel Russian localization and setup prompt", () => {
     const doneButton = Array.from(container.querySelectorAll<HTMLButtonElement>(".public-access-actions button"))
       .find((button) => button.textContent?.trim() === "Готово");
     expect(doneButton).toBeTruthy();
+
+    expect(container.textContent).toContain("ШАГ 1 ИЗ 4");
+    const nextButton = () => Array.from(container.querySelectorAll<HTMLButtonElement>(".public-access-actions button"))
+      .find((button) => button.textContent?.trim() === "Далее");
+    const backButton = () => Array.from(container.querySelectorAll<HTMLButtonElement>(".public-access-actions button"))
+      .find((button) => button.textContent?.trim() === "Назад");
+
+    expect(nextButton()).toBeTruthy();
+    expect(backButton()).toBeUndefined();
+
+    await act(async () => nextButton()!.click());
+    expect(container.textContent).toContain("ШАГ 2 ИЗ 4");
+    expect(container.textContent).toContain("Call stovo_connection_status and report whether Stovo Messenger is ready.");
+    expect(backButton()).toBeTruthy();
+
+    await act(async () => nextButton()!.click());
+    expect(container.textContent).toContain("ШАГ 3 ИЗ 4");
+    expect(container.textContent).toContain("npm start -- ./config.json");
+    expect(container.textContent).toContain("stovo-connector");
+
+    await act(async () => nextButton()!.click());
+    expect(container.textContent).toContain("ШАГ 4 ИЗ 4");
+    expect(container.textContent).toContain("@researcher");
+    expect(nextButton()).toBeUndefined();
+
+    await act(async () => backButton()!.click());
+    expect(container.textContent).toContain("ШАГ 3 ИЗ 4");
   });
 
   it("sets up the bridge for the requested alias and gives a restart verification prompt", () => {
