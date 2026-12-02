@@ -240,7 +240,8 @@ export default function MCPConnectorsPanel({
   const [editPermissions, setEditPermissions] = useState<MCPPermissions>(defaultFullPermissions());
   const [editChatIds, setEditChatIds] = useState<string[]>([]);
   const [secret, setSecret] = useState<SecretReveal | null>(null);
-  const [copied, setCopied] = useState<"token" | "prompt" | "url" | "cli" | "messenger" | "insight" | null>(null);
+  const [onboardingStep, setOnboardingStep] = useState(1);
+  const [copied, setCopied] = useState<"token" | "prompt" | "url" | "cli" | "messenger" | "insight" | "verify" | "bridge" | null>(null);
   const [showCli, setShowCli] = useState(false);
   const onboardingHeadingRef = useRef<HTMLHeadingElement>(null);
 
@@ -286,7 +287,10 @@ export default function MCPConnectorsPanel({
   }, [accessToken, secret, isSecretConnected]);
 
   useEffect(() => {
-    if (secret) onboardingHeadingRef.current?.focus();
+    if (secret) {
+      setOnboardingStep(1);
+      onboardingHeadingRef.current?.focus();
+    }
   }, [secret?.connectorId]);
 
   function toggleChat(chatId: string) {
@@ -401,7 +405,7 @@ export default function MCPConnectorsPanel({
     }
   }
 
-  async function handleCopy(kind: "token" | "prompt" | "url" | "cli" | "messenger" | "insight", value: string) {
+  async function handleCopy(kind: "token" | "prompt" | "url" | "cli" | "messenger" | "insight" | "verify" | "bridge", value: string) {
     const ok = await copyText(value);
     if (!ok) {
       onError(copy.copyFailed);
@@ -518,6 +522,23 @@ export default function MCPConnectorsPanel({
       : copy.setupSteps.codex;
   const secretProviderName =
     MCP_PROVIDERS.find((item) => item.id === secret?.provider)?.label ?? secret?.provider ?? "";
+  const formattedSecretAlias = secret ? formatMCPAlias(secret.alias) : "";
+  const wizardSteps: Array<{ id: "configureMcp" | "verifyMcp" | "localBridge" | "finish"; label: string }> =
+    secret?.provider === "codex"
+      ? [
+          { id: "configureMcp", label: copy.wizardStepLabels.configureMcp },
+          { id: "verifyMcp", label: copy.wizardStepLabels.verifyMcp },
+          { id: "localBridge", label: copy.wizardStepLabels.localBridge },
+          { id: "finish", label: copy.wizardStepLabels.finish },
+        ]
+      : [
+          { id: "configureMcp", label: copy.wizardStepLabels.configureMcp },
+          { id: "verifyMcp", label: copy.wizardStepLabels.verifyMcp },
+          { id: "finish", label: copy.wizardStepLabels.finish },
+        ];
+  const currentWizardStep = Math.min(Math.max(1, onboardingStep), wizardSteps.length);
+  const currentStepId = wizardSteps[currentWizardStep - 1]?.id ?? "configureMcp";
+  const bridgeStartCommand = "npm start -- ./config.json";
 
   return (
     <section className="mcp-connectors-panel">
@@ -529,7 +550,7 @@ export default function MCPConnectorsPanel({
                 {copy.onboardingTitle(secret.connectorName)}
               </h2>
               <p>
-                {copy.connectionFor(secret.connectorName, secretProviderName, formatMCPAlias(secret.alias))}
+                {copy.connectionFor(secret.connectorName, secretProviderName, formattedSecretAlias)}
               </p>
             </div>
             <span className={`mcp-status-pill ${isSecretConnected ? "is-connected" : "is-waiting"}`}>
@@ -549,128 +570,253 @@ export default function MCPConnectorsPanel({
             </div>
           </div>
 
-          <div className="mcp-copy-field">
-            <div className="mcp-copy-field-label">
-              <span>{copy.setupPrompt}</span>
-              <button
-                type="button"
-                className="mcp-inline-copy"
-                onClick={() => void handleCopy("prompt", secret.setupPrompt)}
-                aria-label={copy.copySetupPrompt}
-              >
-                <span className="ms-icon ms-icon--18" aria-hidden>
-                  content_copy
-                </span>
-                {copied === "prompt" ? copy.copied : copy.copy}
-              </button>
-            </div>
-            <textarea className="mcp-setup-prompt" readOnly rows={6} value={secret.setupPrompt} />
-          </div>
-
-          <div className="mcp-copy-field">
-            <div className="mcp-copy-field-label">
-              <span>{copy.messengerMcpCommand}</span>
-              <button
-                type="button"
-                className="mcp-inline-copy"
-                onClick={() => void handleCopy("messenger", secret.messengerMcpCommand)}
-                aria-label={copy.copyMessengerMcpCommand}
-              >
-                <span className="ms-icon ms-icon--18" aria-hidden>
-                  content_copy
-                </span>
-                {copied === "messenger" ? copy.copied : copy.copy}
-              </button>
-            </div>
-            <code>{secret.messengerMcpCommand}</code>
-          </div>
-
-          {secret.allowInsightSearch && (
-            <div className="mcp-copy-field">
-              <div className="mcp-copy-field-label">
-                <span>{copy.insightMcpCommand}</span>
-                <button
-                  type="button"
-                  className="mcp-inline-copy"
-                  onClick={() => void handleCopy("insight", secret.insightMcpCommand)}
-                  aria-label={copy.copyInsightMcpCommand}
-                >
-                  <span className="ms-icon ms-icon--18" aria-hidden>
-                    content_copy
-                  </span>
-                  {copied === "insight" ? copy.copied : copy.copy}
-                </button>
-              </div>
-              <code>{secret.insightMcpCommand}</code>
-            </div>
-          )}
-
-          <div className="mcp-copy-field">
-            <div className="mcp-copy-field-label">
-              <span>{copy.mcpUrl}</span>
-              <button
-                type="button"
-                className="mcp-inline-copy"
-                onClick={() => void handleCopy("url", secret.mcpUrl)}
-                aria-label={copy.copyMcpUrl}
-              >
-                <span className="ms-icon ms-icon--18" aria-hidden>
-                  content_copy
-                </span>
-                {copied === "url" ? copy.copied : copy.copy}
-              </button>
-            </div>
-            <code>{secret.mcpUrl}</code>
-          </div>
-
-          <div className="mcp-copy-field">
-            <div className="mcp-copy-field-label">
-              <span>{copy.bearerToken}</span>
-              <button
-                type="button"
-                className="mcp-inline-copy"
-                onClick={() => void handleCopy("token", secret.token)}
-                aria-label={copy.copyBearerToken}
-              >
-                <span className="ms-icon ms-icon--18" aria-hidden>
-                  content_copy
-                </span>
-                {copied === "token" ? copy.copied : copy.copy}
-              </button>
-            </div>
-            <code>{secret.token}</code>
-          </div>
-
-          <div className="mcp-setup-block">
-            <strong>{copy.nativeAgentSetup}</strong>
-            <p className="muted-text">{copy.onboardingAgentDescription}</p>
-            <ol className="mcp-setup-steps">
-              {setupSteps.map((step) => (
-                <li key={step}>{step}</li>
-              ))}
-            </ol>
-          </div>
-
-          {showCli && secret.provider !== "codex" && (
-            <div className="mcp-cli-toggle">
-              <code>{secret.cliCommand}</code>
-            </div>
-          )}
-
-          <div className="public-access-actions">
-            {secret.provider !== "codex" && (
-              <>
-                <button type="button" className="secondary-button" onClick={() => setShowCli((current) => !current)}>
-                  {showCli ? copy.hideCliAlternative : copy.showCliAlternative}
-                </button>
-                {showCli && (
-                  <button type="button" onClick={() => void handleCopy("cli", secret.cliCommand)}>
-                    {copied === "cli" ? copy.commandCopied : copy.copyCliCommand}
+          <div className="mcp-wizard-header">
+            <span className="mcp-onboarding-eyebrow">{copy.onboardingStep(currentWizardStep, wizardSteps.length)}</span>
+            <nav className="mcp-wizard-steps" aria-label={copy.nativeAgentSetup}>
+              {wizardSteps.map((step, index) => {
+                const stepNumber = index + 1;
+                const isActive = stepNumber === currentWizardStep;
+                const isCompleted = stepNumber < currentWizardStep;
+                return (
+                  <button
+                    key={step.id}
+                    type="button"
+                    className={`mcp-wizard-step-tab${isActive ? " is-active" : ""}${isCompleted ? " is-completed" : ""}`}
+                    aria-current={isActive ? "step" : undefined}
+                    onClick={() => setOnboardingStep(stepNumber)}
+                  >
+                    <span>{stepNumber}.</span> {step.label}
                   </button>
-                )}
+                );
+              })}
+            </nav>
+          </div>
+
+          <div className="mcp-onboarding-step">
+            {currentStepId === "configureMcp" && (
+              <>
+                <h3>{copy.wizardStep1Title}</h3>
+                <p>{copy.wizardStep1Description}</p>
+
+                <div className="mcp-copy-field">
+                  <div className="mcp-copy-field-label">
+                    <span>{copy.setupPrompt}</span>
+                    <button
+                      type="button"
+                      className="mcp-inline-copy"
+                      onClick={() => void handleCopy("prompt", secret.setupPrompt)}
+                      aria-label={copy.copySetupPrompt}
+                    >
+                      <span className="ms-icon ms-icon--18" aria-hidden>
+                        content_copy
+                      </span>
+                      {copied === "prompt" ? copy.copied : copy.copy}
+                    </button>
+                  </div>
+                  <textarea className="mcp-setup-prompt" readOnly rows={6} value={secret.setupPrompt} />
+                </div>
+
+                <details className="mcp-wizard-details">
+                  <summary>{copy.wizardManualCredentials}</summary>
+                  <div className="mcp-wizard-details-body">
+                    <div className="mcp-copy-field">
+                      <div className="mcp-copy-field-label">
+                        <span>{copy.messengerMcpCommand}</span>
+                        <button
+                          type="button"
+                          className="mcp-inline-copy"
+                          onClick={() => void handleCopy("messenger", secret.messengerMcpCommand)}
+                          aria-label={copy.copyMessengerMcpCommand}
+                        >
+                          <span className="ms-icon ms-icon--18" aria-hidden>
+                            content_copy
+                          </span>
+                          {copied === "messenger" ? copy.copied : copy.copy}
+                        </button>
+                      </div>
+                      <code>{secret.messengerMcpCommand}</code>
+                    </div>
+
+                    {secret.allowInsightSearch && (
+                      <div className="mcp-copy-field">
+                        <div className="mcp-copy-field-label">
+                          <span>{copy.insightMcpCommand}</span>
+                          <button
+                            type="button"
+                            className="mcp-inline-copy"
+                            onClick={() => void handleCopy("insight", secret.insightMcpCommand)}
+                            aria-label={copy.copyInsightMcpCommand}
+                          >
+                            <span className="ms-icon ms-icon--18" aria-hidden>
+                              content_copy
+                            </span>
+                            {copied === "insight" ? copy.copied : copy.copy}
+                          </button>
+                        </div>
+                        <code>{secret.insightMcpCommand}</code>
+                      </div>
+                    )}
+
+                    <div className="mcp-copy-field">
+                      <div className="mcp-copy-field-label">
+                        <span>{copy.mcpUrl}</span>
+                        <button
+                          type="button"
+                          className="mcp-inline-copy"
+                          onClick={() => void handleCopy("url", secret.mcpUrl)}
+                          aria-label={copy.copyMcpUrl}
+                        >
+                          <span className="ms-icon ms-icon--18" aria-hidden>
+                            content_copy
+                          </span>
+                          {copied === "url" ? copy.copied : copy.copy}
+                        </button>
+                      </div>
+                      <code>{secret.mcpUrl}</code>
+                    </div>
+
+                    <div className="mcp-copy-field">
+                      <div className="mcp-copy-field-label">
+                        <span>{copy.bearerToken}</span>
+                        <button
+                          type="button"
+                          className="mcp-inline-copy"
+                          onClick={() => void handleCopy("token", secret.token)}
+                          aria-label={copy.copyBearerToken}
+                        >
+                          <span className="ms-icon ms-icon--18" aria-hidden>
+                            content_copy
+                          </span>
+                          {copied === "token" ? copy.copied : copy.copy}
+                        </button>
+                      </div>
+                      <code>{secret.token}</code>
+                    </div>
+
+                    <div className="mcp-setup-block">
+                      <strong>{copy.nativeAgentSetup}</strong>
+                      <p className="muted-text">{copy.onboardingAgentDescription}</p>
+                      <ol className="mcp-setup-steps">
+                        {setupSteps.map((step) => (
+                          <li key={step}>{step}</li>
+                        ))}
+                      </ol>
+                    </div>
+
+                    {showCli && secret.provider !== "codex" && (
+                      <div className="mcp-cli-toggle">
+                        <code>{secret.cliCommand}</code>
+                      </div>
+                    )}
+
+                    {secret.provider !== "codex" && (
+                      <div className="mcp-wizard-cli-actions">
+                        <button type="button" className="secondary-button" onClick={() => setShowCli((current) => !current)}>
+                          {showCli ? copy.hideCliAlternative : copy.showCliAlternative}
+                        </button>
+                        {showCli && (
+                          <button type="button" onClick={() => void handleCopy("cli", secret.cliCommand)}>
+                            {copied === "cli" ? copy.commandCopied : copy.copyCliCommand}
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </details>
               </>
             )}
-            <button type="button" className="secondary-button" onClick={() => setSecret(null)}>
+
+            {currentStepId === "verifyMcp" && (
+              <>
+                <h3>{copy.wizardStep2Title}</h3>
+                <p>{copy.wizardStep2Description}</p>
+
+                <div className="mcp-copy-field">
+                  <div className="mcp-copy-field-label">
+                    <span>{copy.setupPrompt}</span>
+                    <button
+                      type="button"
+                      className="mcp-inline-copy"
+                      onClick={() => void handleCopy("verify", copy.wizardVerifyPrompt)}
+                      aria-label={copy.wizardCopyVerifyPrompt}
+                    >
+                      <span className="ms-icon ms-icon--18" aria-hidden>
+                        content_copy
+                      </span>
+                      {copied === "verify" ? copy.copied : copy.copy}
+                    </button>
+                  </div>
+                  <code>{copy.wizardVerifyPrompt}</code>
+                </div>
+
+                <p className="muted-text">{copy.wizardStep2StatusHint}</p>
+              </>
+            )}
+
+            {currentStepId === "localBridge" && (
+              <>
+                <h3>{copy.wizardStep3Title}</h3>
+                <p>{copy.wizardStep3Description}</p>
+
+                <ol className="mcp-setup-steps">
+                  {copy.wizardBridgeSteps(formattedSecretAlias).map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ol>
+
+                <div className="mcp-copy-field">
+                  <div className="mcp-copy-field-label">
+                    <span>{copy.wizardBridgeStartCommandLabel}</span>
+                    <button
+                      type="button"
+                      className="mcp-inline-copy"
+                      onClick={() => void handleCopy("bridge", bridgeStartCommand)}
+                      aria-label={copy.wizardCopyBridgeStartCommand}
+                    >
+                      <span className="ms-icon ms-icon--18" aria-hidden>
+                        content_copy
+                      </span>
+                      {copied === "bridge" ? copy.copied : copy.copy}
+                    </button>
+                  </div>
+                  <code>{bridgeStartCommand}</code>
+                </div>
+              </>
+            )}
+
+            {currentStepId === "finish" && (
+              <>
+                <h3>{copy.wizardStep4Title}</h3>
+                <p>{copy.wizardStep4Description(formattedSecretAlias)}</p>
+                <p className="muted-text">{copy.wizardStep2StatusHint}</p>
+              </>
+            )}
+          </div>
+
+          <div className="public-access-actions">
+            {currentWizardStep > 1 && (
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => setOnboardingStep((step) => Math.max(1, step - 1))}
+              >
+                {copy.wizardBack}
+              </button>
+            )}
+            {currentWizardStep < wizardSteps.length && (
+              <button
+                type="button"
+                className="primary-button"
+                onClick={() => setOnboardingStep((step) => Math.min(wizardSteps.length, step + 1))}
+              >
+                {copy.wizardNext}
+              </button>
+            )}
+            <button
+              type="button"
+              className={currentWizardStep === wizardSteps.length ? "primary-button" : "secondary-button"}
+              onClick={() => setSecret(null)}
+            >
               {copy.backToAgents}
             </button>
           </div>
