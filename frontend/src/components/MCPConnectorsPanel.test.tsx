@@ -146,13 +146,10 @@ describe("MCPConnectorsPanel Russian localization and setup prompt", () => {
     expect(promptValue).toContain("[mcp_servers.stovo-messenger]");
     expect(promptValue).toContain('url = "https://messenger.example/mcp"');
     expect(promptValue).toContain('Authorization = "Bearer private-token"');
-    expect(promptValue).toContain("MCP URL: https://intel.stovo.cc/mcp/");
-    expect(promptValue).toContain("not through the Messenger Space URL");
+    expect(promptValue).not.toContain("Insight");
     expect(promptValue).toContain("Incoming @researcher messages require the Local Codex Bridge");
-    expect(promptValue).toContain("Do not reuse the Messenger bearer token for Insight");
-    expect(promptValue).toContain("Use the insight MCP server for knowledge base facts");
     expect(promptValue).toContain("call stovo_connection_status exactly once");
-    expect(promptValue).toContain("Do not list chats, read history, send messages");
+    expect(promptValue).toContain("Do not list chats, read history, or send messages");
     expect(promptValue).not.toMatch(/claude mcp add|codex mcp add|stovo_list_chats/i);
 
     expect(container.textContent).toContain("Конфигурация MCP Stovo Messenger");
@@ -166,6 +163,16 @@ describe("MCPConnectorsPanel Russian localization and setup prompt", () => {
     expect(doneButton).toBeTruthy();
   });
 
+  it("sets up the bridge for the requested alias and gives a restart verification prompt", () => {
+    const { prompt } = buildUnifiedSetupPrompt({ alias: "codex", provider: "codex", mcpUrl: "https://example.com/mcp", token: "secret", allowInsightSearch: false });
+    expect(prompt).toContain("trigger to @codex");
+    expect(prompt).toContain("npm start -- ./config.json");
+    expect(prompt).toContain("restart Codex");
+    expect(prompt).toContain("stovo_connection_status");
+    expect(prompt).toContain("validate the complete TOML");
+    expect(prompt).not.toContain("Insight");
+  });
+
   it("builds actionable Codex setup instructions and keeps the Insight command separate", () => {
     const result = buildUnifiedSetupPrompt({
       alias: "support-bot",
@@ -177,10 +184,10 @@ describe("MCPConnectorsPanel Russian localization and setup prompt", () => {
 
     expect(result.messengerMcpCommand).toBe('[mcp_servers.stovo-messenger]\nurl = "https://example.com/s/demo/mcp"\n\n[mcp_servers.stovo-messenger.http_headers]\nAuthorization = "Bearer secret-abc"');
     expect(result.insightCommand).toBe("codex mcp add insight --url https://intel.stovo.cc/mcp/");
-    expect(result.prompt).toContain("not through the Messenger Space URL");
+    expect(result.prompt).not.toContain("Insight");
     expect(result.prompt).toContain("Local Codex Bridge to be configured for Messenger and running");
     expect(result.prompt).toContain("connects directly to Messenger REST and Socket.IO");
-    expect(result.prompt).toContain("It does not use Insight or this MCP bearer token");
+    expect(result.prompt).toContain("do not reuse the MCP bearer token");
     expect(result.prompt).toContain("does not start a background listener");
     expect(result.prompt).toContain("Connect Codex to Stovo Messenger");
     expect(result.prompt).toContain(result.messengerMcpCommand);

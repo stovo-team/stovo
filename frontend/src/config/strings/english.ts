@@ -1421,7 +1421,7 @@ export const strings = {
       connectedSuccessfully: "Connected successfully",
       waitingForAgent: "Waiting for agent to connect…",
       connectedDescription: "Stovo confirmed the active connection session. The agent has connected and is ready to work with allowed chats.",
-      waitingDescription: "Paste the setup prompt into Codex, restart Codex to load the server, then call stovo_connection_status once in a fresh session. This status updates after the first successful connection.",
+      waitingDescription: "Paste the setup prompt into Codex. After setup, restart Codex and in the new session ask: “Call stovo_connection_status and report whether Stovo Messenger is ready.” This status tracks MCP only; the local bridge must also be running to receive chat mentions.",
       setupPrompt: "Setup prompt",
       copySetupPrompt: "Copy setup prompt",
       mcpUrl: "MCP URL",

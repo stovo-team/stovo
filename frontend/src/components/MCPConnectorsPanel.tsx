@@ -152,24 +152,24 @@ export function buildUnifiedSetupPrompt({
   const sections: string[] = client === "codex"
     ? [
         `Connect Codex to Stovo Messenger as ${formattedAlias}. Configure it yourself; do not only tell me what to do.`,
-        `Read the existing Codex user config (use $CODEX_HOME/config.toml when CODEX_HOME is set; otherwise use ~/.codex/config.toml). Preserve all unrelated settings and add or replace only this server entry:\n\n\`\`\`toml\n${codexConfig}\n\`\`\`\n\nThis is a Streamable HTTP server. Do not use a command-line shortcut to add this server because it cannot set a literal Authorization header. Do not add an env field or a local stdio command. Do not print the token separately or include it in logs. If you cannot write the config because of a permission boundary, request the specific approval needed; do not claim the server was configured.`,
+        `Read the existing Codex user config (use $CODEX_HOME/config.toml when CODEX_HOME is set; otherwise use ~/.codex/config.toml). Preserve all unrelated settings and add or replace only this server entry:\n\n\`\`\`toml\n${codexConfig}\n\`\`\`\n\nThis is a Streamable HTTP server. Do not use a command-line shortcut to add this server because it cannot set a literal Authorization header. Do not add an env field or a local stdio command. Do not print the token separately or include it in logs. Replace the entire server table including any old nested http_headers table; validate the complete TOML before saving and confirm the server has its URL and Authorization together. If you cannot write the config because of a permission boundary, request the specific approval needed; do not claim the server was configured.`,
       ]
     : [
         `Connect your coding agent to Stovo Messenger as ${formattedAlias}. Identify the client from this session and configure it yourself; do not only tell me what to do.`,
         `If this is Codex, read the existing user config (use $CODEX_HOME/config.toml when CODEX_HOME is set; otherwise use ~/.codex/config.toml), preserve unrelated settings, and add or replace this entry:\n\n\`\`\`toml\n${codexConfig}\n\`\`\`\n\nDo not use a command-line shortcut because it cannot set a literal Authorization header. Otherwise, configure a Streamable HTTP MCP server named "stovo-messenger" in this client's native MCP settings with URL ${mcpUrl} and Authorization: Bearer ${token} as a literal HTTP header. Do not add an env field or a local stdio command. Do not print the token separately or include it in logs. If config changes are blocked, request the specific approval needed and do not claim success.`,
       ];
 
-  if (allowInsightSearch) {
+  if (allowInsightSearch && client !== "codex") {
     sections.push(`2. Add a separate Streamable HTTP MCP server named "insight" for Stovo Insight search.\nMCP URL: ${insightMcpUrl}\nThis connects directly to Stovo Insight, not through the Messenger Space URL. Complete Insight's OAuth sign-in if prompted. Do not reuse the Messenger bearer token for Insight.`);
   }
 
   if (client === "codex") {
-    sections.push(`Incoming ${formattedAlias} messages require the separate Local Codex Bridge to be configured and running. The Messenger MCP server above only gives an active Codex session tools; it does not listen for new messages or start Codex in the background. The Bridge connects directly to Messenger REST and Socket.IO using a dedicated Messenger account's access and refresh tokens stored in a private local file. It does not use Insight or this MCP bearer token. Keep Insight as its own MCP server only when you want knowledge-base search.`);
+    sections.push(`Incoming ${formattedAlias} messages require the Local Codex Bridge to be configured for Messenger and running; the MCP server alone does not start a background listener. Set it up yourself using the published Messenger-only source: git clone --branch ao/stovo-mcp-setup/messenger-only-bridge --single-branch https://github.com/stovo-team/stovo-connector.git stovo-connector. Inspect its README, config.example.json and source first. The bridge connects directly to Messenger REST and Socket.IO using a dedicated Messenger account; do not reuse the MCP bearer token. Copy config.example.json to a private config, set trigger to ${formattedAlias}, and configure the Messenger URLs, botUserId, allowed chat, workspace, approverIds, tokenFile, stateFile and isolated codexHome. Ask only for values that cannot be established locally. Keep the account access and refresh tokens in a mode 0600 private token file, never in chat or config.json. Check Node.js 22+, Codex app-server and the required managed approval policy; do not bypass that policy. If a prerequisite or credential is missing, state exactly what is missing and how to provide it safely. Start the bridge from its checkout with npm start -- ./config.json, verify it remains running, and report any error. If supported, arrange a user service to restart it on failure and login; otherwise give the exact manual start command. Do not claim the bridge is connected until verified.`);
   }
 
   sections.push(
     (client === "codex"
-      ? `After saving, tell me to restart Codex so the new MCP server loads. Do not claim the connection is ready yet. Once the server's tools are available in a fresh Codex session, call stovo_connection_status exactly once and report whether it is ready. Do not list chats, read history, send messages, or perform any other Stovo verification or action.\n\n`
+      ? `After saving, tell me to restart Codex so the new MCP server loads. Do not claim the connection is ready yet. Once the server's tools are available in a fresh Codex session, call stovo_connection_status exactly once and report whether it is ready. Give me this follow-up prompt: "Call stovo_connection_status and report whether Stovo Messenger is ready." Ask me to send a test message beginning with ${formattedAlias} in the allowed chat, then report whether the bridge received it. Do not list chats, read history, or send messages during MCP verification.\n\n`
       : `After saving, restart or reload the current coding agent if needed. Once the server's tools are available, call stovo_connection_status exactly once and report whether it is ready. Do not list chats, read history, send messages, or perform any other verification or action.\n\n`) +
       `Agent instructions:\n` +
       `- You are connected to Stovo Messenger as ${formattedAlias} only after stovo_connection_status reports ready.\n` +
@@ -177,7 +177,7 @@ export function buildUnifiedSetupPrompt({
       (client === "codex"
         ? `- Incoming ${formattedAlias} messages require the Local Codex Bridge to be configured for Messenger and running; adding this MCP server alone does not start a background listener.\n`
         : "") +
-      (allowInsightSearch
+      (allowInsightSearch && client !== "codex"
         ? `- Use the insight MCP server for knowledge base facts; use stovo-messenger for chat operations. If Insight is unavailable or not authorized, say so instead of inventing knowledge base facts.\n`
         : "") +
       `- Operate strictly within the allowed chats and permissions configured in Stovo Space.\n` +
