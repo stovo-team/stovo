@@ -28,6 +28,7 @@ jobs:
           filters: |
             frontend:
               - 'frontend/**'
+              - 'scripts/run-frontend-test-shard.sh'
               - 'scripts/check-frontend-css-size.cjs'
               - 'scripts/check-frontend-css-size.test.cjs'
               - '.github/workflows/frontend-dependencies.mjs'

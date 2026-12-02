@@ -381,6 +381,11 @@ for workflow in .github/workflows/pipeline.yml "$trusted_pr_workflow"; do
     capture { print }
   ' <<< "$change_contract")
 
+  if ! grep -Fq "scripts/run-frontend-test-shard.sh" <<< "$frontend_filter"; then
+    echo "Changes to the frontend shard runner must schedule frontend CI in $workflow." >&2
+    exit 1
+  fi
+
   for product_filter in "$frontend_filter" "$backend_filter"; do
     if grep -Fq '.github/workflows/pipeline.yml' <<< "$product_filter" ||
        grep -Fq '.github/workflows/trusted-pr-tests.yml' <<< "$product_filter"; then
