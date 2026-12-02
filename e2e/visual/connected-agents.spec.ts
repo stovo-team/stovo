@@ -24,7 +24,7 @@ for (const scenario of shellScenarios) {
         },
         token: "visual-private-token", mcpUrl: "https://messenger.example/api/mcp/visual-connected-agent",
         setupPrompt: "Connect your coding agent to Stovo Messenger as @researcher.\n1. Add a Streamable HTTP MCP server named stovo-messenger.\nMCP URL: https://messenger.example/api/mcp/visual-connected-agent\nAuthorization: Bearer visual-private-token\nDo not add an env field or configure a local stdio command.\n\n2. Add a separate Streamable HTTP MCP server named insight.\nMCP URL: https://messenger.example/api/v2/intelligence/mcp\nComplete Insight's OAuth sign-in if prompted. Do not reuse the Messenger bearer token for Insight.\n\nTo verify the connection, call stovo_connection_status once and report whether it is ready. Do not list chats, read history, send messages, or perform any other verification or action.",
-        cliCommand: "codex mcp add stovo-messenger", claudeCommand: "codex mcp add stovo-messenger",
+        cliCommand: "", claudeCommand: "",
       } });
     });
 

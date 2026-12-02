@@ -144,8 +144,8 @@ func TestMCPConnectorAuthAndPolicy(t *testing.T) {
 		t.Fatalf("create connector status = %d body=%s", createResp.StatusCode, readBody(t, createResp))
 	}
 	created := decodeJSON[mcpConnectorCreateResponse](t, createResp)
-	if created.Token == "" || created.CLICommand == "" || !strings.Contains(created.CLICommand, created.Token) {
-		t.Fatalf("expected one-time token and Codex command, got %+v", created)
+	if created.Token == "" || created.CLICommand != "" || !strings.Contains(created.SetupPrompt, "http_headers") || !strings.Contains(created.SetupPrompt, created.Token) {
+		t.Fatalf("expected one-time token and Codex config prompt without an unsupported CLI command, got %+v", created)
 	}
 	if created.SetupPrompt == "" || !strings.Contains(created.SetupPrompt, created.MCPURL) {
 		t.Fatalf("expected setup prompt with MCP URL, got %+v", created)

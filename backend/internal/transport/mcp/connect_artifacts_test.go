@@ -10,8 +10,8 @@ func TestBuildConnectArtifactsPreservesClientSpecificContracts(t *testing.T) {
 	if artifacts.URL != "https://stovo.test/mcp" {
 		t.Fatalf("URL = %q", artifacts.URL)
 	}
-	if artifacts.CLICommand != `codex mcp add stovo-messenger --url https://stovo.test/mcp --header "Authorization: Bearer token"` {
-		t.Fatalf("unexpected command: %q", artifacts.CLICommand)
+	if artifacts.CLICommand != "" {
+		t.Fatalf("expected no unsupported Codex CLI command, got %q", artifacts.CLICommand)
 	}
 	if artifacts.SetupPrompt == "" {
 		t.Fatal("setup prompt is empty")
@@ -22,7 +22,7 @@ func TestBuildConnectArtifactsPreservesClientSpecificContracts(t *testing.T) {
 	if !strings.Contains(artifacts.SetupPrompt, "This URL is bound to one Stovo Space") || !strings.Contains(artifacts.SetupPrompt, "stovo_connection_status") {
 		t.Fatalf("expected post-connection logic in prompt: %s", artifacts.SetupPrompt)
 	}
-	for _, want := range []string{"named \"stovo-messenger\"", "In your coding agent", "Do not add an env field", "local stdio command", "Use this token only for the Stovo Messenger MCP server", "complete its own OAuth sign-in", "never reuse the Messenger token for Insight", "To verify the connection", "call stovo_connection_status once", "Do not list chats, read history, send messages, or perform any other verification or action."} {
+	for _, want := range []string{"named \"stovo-messenger\"", "Configure it yourself", "$CODEX_HOME/config.toml", "~/.codex/config.toml", "http_headers", "Do not add an env field", "local stdio command", "Use this token only for Stovo Messenger", "complete its own OAuth sign-in", "never reuse the Messenger token for Insight", "restart Codex", "call stovo_connection_status exactly once", "Do not list chats, read history, send messages, or perform any other Stovo verification or action."} {
 		if !strings.Contains(artifacts.SetupPrompt, want) {
 			t.Errorf("expected prompt to contain %q: %s", want, artifacts.SetupPrompt)
 		}
@@ -38,8 +38,17 @@ func TestBuildConnectArtifactsPreservesClientSpecificContracts(t *testing.T) {
 			t.Errorf("expected prompt not to contain %q: %s", unwanted, artifacts.SetupPrompt)
 		}
 	}
-	if strings.Contains(artifacts.SetupPrompt, "@") {
-		t.Fatalf("expected prompt not to mention alias: %s", artifacts.SetupPrompt)
+	if !strings.Contains(artifacts.SetupPrompt, "@codex") {
+		t.Fatalf("expected prompt to include the configured agent alias: %s", artifacts.SetupPrompt)
+	}
+}
+
+func TestBuildConnectArtifactsGenericPromptDetectsCodex(t *testing.T) {
+	artifacts := BuildConnectArtifacts("https://stovo.test/mcp", "claude_code", "api", "codex", "Stovo", "token")
+	for _, want := range []string{"Identify the client from this session", "If this is Codex", "$CODEX_HOME/config.toml", "http_headers", "literal Authorization header", "Do not add an env field", "Do not claim the connection is ready", "call stovo_connection_status exactly once"} {
+		if !strings.Contains(artifacts.SetupPrompt, want) {
+			t.Errorf("expected generic setup prompt to contain %q: %s", want, artifacts.SetupPrompt)
+		}
 	}
 }
 

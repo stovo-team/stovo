@@ -142,20 +142,20 @@ describe("MCPConnectorsPanel Russian localization and setup prompt", () => {
 
     expect(container.querySelectorAll(".mcp-setup-prompt")).toHaveLength(1);
     const promptValue = container.querySelector<HTMLTextAreaElement>(".mcp-setup-prompt")?.value ?? "";
-    expect(promptValue).toContain("Connect your coding agent to Stovo Messenger as @researcher.");
-    expect(promptValue).toContain("Add a Streamable HTTP MCP server named \"stovo-messenger\"");
-    expect(promptValue).toContain("MCP URL: https://messenger.example/mcp");
-    expect(promptValue).toContain('Authorization: Bearer private-token');
+    expect(promptValue).toContain("Connect Codex to Stovo Messenger as @researcher.");
+    expect(promptValue).toContain("[mcp_servers.stovo-messenger]");
+    expect(promptValue).toContain('url = "https://messenger.example/mcp"');
+    expect(promptValue).toContain('Authorization = "Bearer private-token"');
     expect(promptValue).toContain("MCP URL: https://intel.stovo.cc/mcp/");
     expect(promptValue).toContain("not through the Messenger Space URL");
     expect(promptValue).toContain("Incoming @researcher messages require the Local Codex Bridge");
     expect(promptValue).toContain("Do not reuse the Messenger bearer token for Insight");
     expect(promptValue).toContain("Use the insight MCP server for knowledge base facts");
-    expect(promptValue).toContain("call stovo_connection_status once");
+    expect(promptValue).toContain("call stovo_connection_status exactly once");
     expect(promptValue).toContain("Do not list chats, read history, send messages");
     expect(promptValue).not.toMatch(/claude mcp add|codex mcp add|stovo_list_chats/i);
 
-    expect(container.textContent).toContain("Команда MCP Stovo Messenger");
+    expect(container.textContent).toContain("Конфигурация MCP Stovo Messenger");
     expect(container.textContent).toContain("Команда Insight MCP");
 
     expect(container.querySelector("form")).toBeNull();
@@ -166,7 +166,7 @@ describe("MCPConnectorsPanel Russian localization and setup prompt", () => {
     expect(doneButton).toBeTruthy();
   });
 
-  it("builds generic setup instructions and keeps client-native commands separate", () => {
+  it("builds actionable Codex setup instructions and keeps the Insight command separate", () => {
     const result = buildUnifiedSetupPrompt({
       alias: "support-bot",
       provider: "Codex",
@@ -175,15 +175,15 @@ describe("MCPConnectorsPanel Russian localization and setup prompt", () => {
       allowInsightSearch: true,
     });
 
-    expect(result.messengerMcpCommand).toBe('codex mcp add stovo-messenger --url https://example.com/s/demo/mcp --header "Authorization: Bearer secret-abc"');
+    expect(result.messengerMcpCommand).toBe('[mcp_servers.stovo-messenger]\nurl = "https://example.com/s/demo/mcp"\n\n[mcp_servers.stovo-messenger.http_headers]\nAuthorization = "Bearer secret-abc"');
     expect(result.insightCommand).toBe("codex mcp add insight --url https://intel.stovo.cc/mcp/");
     expect(result.prompt).toContain("not through the Messenger Space URL");
     expect(result.prompt).toContain("Local Codex Bridge to be configured for Messenger and running");
     expect(result.prompt).toContain("connects directly to Messenger REST and Socket.IO");
     expect(result.prompt).toContain("It does not use Insight or this MCP bearer token");
     expect(result.prompt).toContain("does not start a background listener");
-    expect(result.prompt).toContain("Connect your coding agent");
-    expect(result.prompt).not.toContain(result.messengerMcpCommand);
+    expect(result.prompt).toContain("Connect Codex to Stovo Messenger");
+    expect(result.prompt).toContain(result.messengerMcpCommand);
     expect(result.prompt).not.toContain(result.insightCommand);
   });
 
@@ -200,6 +200,9 @@ describe("MCPConnectorsPanel Russian localization and setup prompt", () => {
     expect(result.insightCommand).toBe("claude mcp add --transport http --scope user insight https://intel.stovo.cc/mcp/");
     expect(result.prompt).toContain("Connect your coding agent");
     expect(result.prompt).not.toContain("claude mcp add");
+    expect(result.prompt).toContain("If this is Codex");
+    expect(result.prompt).toContain('[mcp_servers.stovo-messenger]');
+    expect(result.prompt).toContain("configure it yourself");
     expect(result.prompt).toContain("Use the insight MCP server for knowledge base facts");
   });
 

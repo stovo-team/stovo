@@ -138,9 +138,9 @@ async function handleMockRequest(url: URL, method: string, input: FetchInput, in
       connector,
       token,
       mcpUrl,
-      claudeCommand: `codex mcp add stovo-messenger --url ${mcpUrl} --header "Authorization: Bearer ${token}"`,
-      setupPrompt: `Connect Stovo Messenger to your agent through the stovo-messenger MCP server.\nMCP URL: ${mcpUrl}\nAuthorization: Bearer ${token}\nIn your coding agent, add a Streamable HTTP MCP server using this URL and set Authorization: Bearer <token> as an HTTP header. Do not add an env field or configure a local stdio command.\n\nUse this token only for Messenger. If Insight search is enabled, configure the separate Insight MCP at ${insightMcpUrl} and complete its OAuth sign-in; never reuse the Messenger token.\n\nTo verify the connection, save/reload the MCP server if requested, then call stovo_connection_status once and report whether it is ready. Do not list chats, read history, send messages, or perform any other verification or action.`,
-      cliCommand: `codex mcp add stovo-messenger --url ${mcpUrl} --header "Authorization: Bearer ${token}"`,
+      claudeCommand: "",
+      setupPrompt: `Connect Codex to Stovo Messenger as @${connector.alias}. Configure it yourself; do not only tell me what to do.\n\nRead ~/.codex/config.toml, preserve unrelated settings, and add or replace this entry:\n\n[mcp_servers.stovo-messenger]\nurl = ${JSON.stringify(mcpUrl)}\n\n[mcp_servers.stovo-messenger.http_headers]\nAuthorization = ${JSON.stringify(`Bearer ${token}`)}\n\nThis is Streamable HTTP. Do not use the Codex MCP add shortcut because it cannot set a literal Authorization header. Do not add env or local stdio. If you cannot write the config, request the needed approval; do not claim success.\n\nAfter saving, tell me to restart Codex. In a fresh session, call stovo_connection_status exactly once and report whether it is ready. Do not list chats, read history, send messages, or perform any other Stovo action.\n\nUse the Messenger MCP only when authorized and within configured Space permissions. If Insight search is enabled, configure its separate MCP at ${insightMcpUrl} and complete OAuth separately; never reuse the Messenger token.`,
+      cliCommand: "",
     });
   }
   const mcpRevokeMatch = path.match(/^\/api\/admin\/mcp-connectors\/([^/]+)\/revoke$/);
