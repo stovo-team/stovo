@@ -281,11 +281,12 @@ jobs:
           FRONTEND_LIGHT_RESULT: ${{ needs.frontend_light_tests.result }}
           FRONTEND_BUILD_RESULT: ${{ needs.frontend_build.result }}
           FRONTEND_SHARD_RESULT: ${{ needs.frontend_test_shards.result }}
-        shell: powershell
+        shell: bash
         run: |
-          if ($env:FRONTEND_CHECKS_RESULT -ne 'success' -or $env:FRONTEND_LIGHT_RESULT -ne 'success' -or $env:FRONTEND_BUILD_RESULT -ne 'success' -or $env:FRONTEND_SHARD_RESULT -ne 'success') {
-            throw "Frontend checks, build, or tests did not succeed: checks=$env:FRONTEND_CHECKS_RESULT, light=$env:FRONTEND_LIGHT_RESULT, build=$env:FRONTEND_BUILD_RESULT, heavy=$env:FRONTEND_SHARD_RESULT"
-          }
+          if [[ "$FRONTEND_CHECKS_RESULT" != success || "$FRONTEND_LIGHT_RESULT" != success || "$FRONTEND_BUILD_RESULT" != success || "$FRONTEND_SHARD_RESULT" != success ]]; then
+            echo "Frontend checks, build, or tests did not succeed: checks=$FRONTEND_CHECKS_RESULT, light=$FRONTEND_LIGHT_RESULT, build=$FRONTEND_BUILD_RESULT, heavy=$FRONTEND_SHARD_RESULT" >&2
+            exit 1
+          fi
       - name: Aggregate successful frontend jobs
         run: echo "Frontend checks, light tests, heavy shards and build passed."
 
@@ -554,12 +555,12 @@ jobs:
         env:
           BACKEND_SHARD_RESULT: ${{ needs.backend_test_shards.result }}
           BACKEND_LINT_RESULT: ${{ needs.backend_lint.result }}
-        shell: powershell
+        shell: bash
         run: |
-          if ($env:BACKEND_SHARD_RESULT -ne 'success' -or $env:BACKEND_LINT_RESULT -ne 'success') {
-            [Console]::Error.WriteLine("Backend test shards or lint did not succeed: $env:BACKEND_SHARD_RESULT / $env:BACKEND_LINT_RESULT")
+          if [[ "$BACKEND_SHARD_RESULT" != success || "$BACKEND_LINT_RESULT" != success ]]; then
+            echo "Backend test shards or lint did not succeed: $BACKEND_SHARD_RESULT / $BACKEND_LINT_RESULT" >&2
             exit 1
-          }
+          fi
       - name: Aggregate successful backend shards
-        shell: powershell
+        shell: bash
         run: echo "All backend test shards and lint passed."

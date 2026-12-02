@@ -485,8 +485,8 @@ if ! grep -Fq '!cancelled()' <<< "$trusted_backend_aggregate"; then
   exit 1
 fi
 trusted_backend_guard=$(sed -n '/^      - name: Require successful backend test shards/,/^      - name: Aggregate successful backend shards/p' <<< "$trusted_backend_aggregate")
-if ! grep -Fq '          }' <<< "$trusted_backend_guard" || grep -Eq '^[[:space:]]+fi[[:space:]]*$' <<< "$trusted_backend_guard"; then
-  echo "Trusted PR Backend CI PowerShell guard must close its block with a brace, not Bash's fi." >&2
+if ! grep -Fq '          fi' <<< "$trusted_backend_guard" || grep -Fq '          }' <<< "$trusted_backend_guard"; then
+  echo "Trusted PR Backend CI guard must use Bash syntax on Ubuntu." >&2
   exit 1
 fi
 
