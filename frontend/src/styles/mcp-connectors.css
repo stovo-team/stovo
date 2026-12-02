@@ -13,6 +13,18 @@
   width: 34px;
 }
 
+.admin-page .mcp-connector-card.is-revoked,
+.mcp-connector-card.is-revoked {
+  background: transparent;
+}
+
+.mcp-connectors-panel button.mcp-revoked-delete-button,
+.mcp-connectors-panel button.mcp-revoked-delete-button:hover {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-primary);
+}
+
 .mcp-connector-form .mcp-history-control {
   display: grid;
   grid-template-columns: minmax(120px, 0.5fr) minmax(72px, 96px);

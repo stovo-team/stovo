@@ -12,11 +12,12 @@ vi.mock("../api/mcpConnectors", async (importOriginal) => {
     ...actual,
     listMCPConnectors: vi.fn().mockResolvedValue([]),
     createMCPConnector: vi.fn(),
+    deleteMCPConnector: vi.fn().mockResolvedValue(undefined),
   };
 });
 
 import MCPConnectorsPanel, { buildUnifiedSetupPrompt } from "./MCPConnectorsPanel";
-import { createMCPConnector, mcpProviderLabel } from "../api/mcpConnectors";
+import { createMCPConnector, deleteMCPConnector, listMCPConnectors, mcpProviderLabel } from "../api/mcpConnectors";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -33,6 +34,22 @@ describe("MCPConnectorsPanel Russian localization and setup prompt", () => {
   afterEach(() => {
     act(() => root.unmount());
     container.remove();
+    vi.restoreAllMocks();
+  });
+
+  it("deletes a revoked connection immediately without confirmation", async () => {
+    vi.mocked(listMCPConnectors).mockResolvedValueOnce([{
+      id: "old-connection", name: "Old agent", actorUserId: "agent-user", enabled: false, revoked: true,
+      createdBy: "owner", createdAt: "2026-11-18T00:00:00Z", lastUsedAt: null, maxHistoryMessages: 50,
+      permissions: { "chats.list": true, "messages.read": true, "messages.search": true, "messages.send": true, "messages.edit": true, "messages.delete": true, "messages.react": true, "messages.forward": true, "messages.pin": true, "messages.unpin": true, "files.list": true, "files.download": true },
+      provider: "codex", alias: "old-agent", authMode: "subscription", allowedChatIds: [],
+    }]);
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    await act(async () => root.render(<MCPConnectorsPanel accessToken="test-token" authRequest={async <T,>() => [] as T} spaceName="Дом" onError={vi.fn()} onNotice={vi.fn()} />));
+    await act(async () => container.querySelector<HTMLButtonElement>(".mcp-revoked-delete-button")!.click());
+    expect(confirm).not.toHaveBeenCalled();
+    expect(deleteMCPConnector).toHaveBeenCalledWith("test-token", "old-connection");
+    expect(container.textContent).not.toContain("Old agent");
   });
 
   it("translates connection setup, scopes, insight search toggle, and empty states", async () => {
