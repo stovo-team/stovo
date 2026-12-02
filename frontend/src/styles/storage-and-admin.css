@@ -159,8 +159,21 @@
   padding: 24px;
 }
 
-.admin-page .popup-dialog.mcp-edit-modal {
+.admin-page .popup-dialog.mcp-edit-modal,
+.admin-page .popup-dialog.mcp-revoke-modal {
   background: var(--surface-card);
+}
+
+.admin-page .popup-dialog.mcp-revoke-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+}
+
+.mcp-revoke-modal h2 {
+  margin: 0;
+  padding-right: 40px;
 }
 
 .mcp-edit-modal .modal-header {

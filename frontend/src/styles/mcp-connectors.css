@@ -375,3 +375,15 @@
 }
 
 
+.mcp-status-followup {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--accent-primary);
+  border-radius: var(--radius-control);
+  background: var(--surface-card);
+}
+
+.mcp-connection-status .mcp-status-followup p {
+  margin-top: 8px;
+}
+

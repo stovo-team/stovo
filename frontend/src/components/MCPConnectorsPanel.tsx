@@ -169,7 +169,7 @@ export function buildUnifiedSetupPrompt({
 
   sections.push(
     (client === "codex"
-      ? `After saving, tell me to restart Codex so the new MCP server loads. Do not claim the connection is ready yet. Once the server's tools are available in a fresh Codex session, call stovo_connection_status exactly once and report whether it is ready. Give me this follow-up prompt: "Call stovo_connection_status and report whether Stovo Messenger is ready." Ask me to send a test message beginning with ${formattedAlias} in the allowed chat, then report whether the bridge received it. Do not list chats, read history, or send messages during MCP verification.\n\n`
+      ? `After saving the config, do not try to reload or check MCP tools in this current session: it cannot load the new server. Finish any bridge setup you can, then tell me to restart Codex and start a new session. Give me this exact follow-up prompt to send in that new session: "Call stovo_connection_status and report whether Stovo Messenger is ready." Do not call stovo_connection_status in this session or claim the connection is ready without a successful status result. In the new session, call stovo_connection_status exactly once and report whether it is ready. Ask me to send a test message beginning with ${formattedAlias} in the allowed chat, then report whether the bridge received it. Do not list chats, read history, or send messages during MCP verification.\n\n`
       : `After saving, restart or reload the current coding agent if needed. Once the server's tools are available, call stovo_connection_status exactly once and report whether it is ready. Do not list chats, read history, send messages, or perform any other verification or action.\n\n`) +
       `Agent instructions:\n` +
       `- You are connected to Stovo Messenger as ${formattedAlias} only after stovo_connection_status reports ready.\n` +
@@ -232,6 +232,8 @@ export default function MCPConnectorsPanel({
   const [allowedChatIds, setAllowedChatIds] = useState<string[]>([]);
   const [allowInsightSearch, setAllowInsightSearch] = useState(true);
   const [editing, setEditing] = useState<MCPConnector | null>(null);
+  const [pendingRevoke, setPendingRevoke] = useState<MCPConnector | null>(null);
+  const [isRevoking, setIsRevoking] = useState(false);
   const [editName, setEditName] = useState("");
   const [editAuthMode, setEditAuthMode] = useState<MCPAuthMode>("subscription");
   const [editHistory, setEditHistory] = useState(50);
@@ -433,15 +435,20 @@ export default function MCPConnectorsPanel({
   }
 
   async function handleRevoke(connector: MCPConnector) {
-    if (!window.confirm(copy.revokeConfirmation(connector.name))) return;
+    if (isRevoking) return;
     onError(null);
+    setIsRevoking(true);
     try {
       const updated = await revokeMCPConnector(accessToken, connector.id);
       setConnectors((current) => current.map((item) => (item.id === updated.id ? updated : item)));
       if (secret?.connectorId === connector.id) setSecret(null);
+      setPendingRevoke(null);
       onNotice(copy.connectionRevoked);
     } catch (err) {
+      setPendingRevoke(null);
       onError(err instanceof ApiError ? String(err.message) : copy.revokeFailed);
+    } finally {
+      setIsRevoking(false);
     }
   }
 
@@ -535,6 +542,10 @@ export default function MCPConnectorsPanel({
             <div>
               <strong>{isSecretConnected ? copy.connectedSuccessfully : copy.waitingForAgent}</strong>
               <p>{isSecretConnected ? copy.connectedDescription : copy.waitingDescription}</p>
+              {!isSecretConnected && <div className="mcp-status-followup">
+                <strong>{copy.waitingStatusPrompt}</strong>
+                <p>{copy.waitingBridgeNote}</p>
+              </div>}
             </div>
           </div>
 
@@ -853,7 +864,7 @@ export default function MCPConnectorsPanel({
                     <button type="button" onClick={() => void handleRegenerate(connector)}>
                       {copy.regenerateToken}
                     </button>
-                    <button type="button" className="danger-button" onClick={() => void handleRevoke(connector)}>
+                    <button type="button" className="danger-button" onClick={() => setPendingRevoke(connector)}>
                       {copy.revoke}
                     </button>
                   </div>
@@ -862,6 +873,16 @@ export default function MCPConnectorsPanel({
             );
           })}
         </div>
+      )}
+
+      {pendingRevoke && (
+        <PopupDialog className="mcp-revoke-modal" dialogRole="alertdialog" ariaLabelledBy="mcp-revoke-title" onClose={isRevoking ? undefined : () => setPendingRevoke(null)} closeOnBackdrop={!isRevoking} closeOnEscape size="sm">
+          <h2 id="mcp-revoke-title">{copy.revokeConfirmation(pendingRevoke.name)}</h2>
+          <div className="public-access-actions">
+            <PopupButton variant="secondary" disabled={isRevoking} onClick={() => setPendingRevoke(null)}>{copy.cancel}</PopupButton>
+            <PopupButton variant="danger" loading={isRevoking} onClick={() => void handleRevoke(pendingRevoke)}>{copy.revoke}</PopupButton>
+          </div>
+        </PopupDialog>
       )}
 
       {editing && (
