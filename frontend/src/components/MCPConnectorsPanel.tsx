@@ -453,7 +453,7 @@ export default function MCPConnectorsPanel({
   }
 
   async function handleDeleteRevoked(connector: MCPConnector) {
-    if (!connector.revoked || !window.confirm(copy.deleteRevokedConfirmation(connector.name))) return;
+    if (!connector.revoked) return;
     onError(null);
     onNotice(null);
     setIsDeletingConnector(true);

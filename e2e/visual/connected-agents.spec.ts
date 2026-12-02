@@ -162,8 +162,7 @@ test("revoked Connected Agents can be permanently removed from history", async (
   await expect(revokedCard).toBeVisible();
   await deleteButton.click();
 
-  await expect.poll(() => confirmations.length).toBe(1);
-  expect(confirmations[0]).toContain("Permanently delete");
   await expect(revokedCard).toHaveCount(0);
+  expect(confirmations).toEqual([]);
 });
 
