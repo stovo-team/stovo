@@ -63,6 +63,14 @@ done
 
 grep -Fq "FRONTEND_DEPENDENCY_CACHE_WRITE: \${{ github.ref == 'refs/heads/master' }}" .github/workflows/pipeline.yml
 grep -Fq "FRONTEND_DEPENDENCY_CACHE_WRITE: 'false'" .github/workflows/trusted-pr-tests.yml
-grep -Fq 'github.event.pull_request.head.repo.full_name == github.repository' .github/workflows/trusted-pr-tests.yml
+grep -Fq '  pull_request:' .github/workflows/trusted-pr-tests.yml
+if grep -Fq '  pull_request_target:' .github/workflows/trusted-pr-tests.yml; then
+  echo "PR dependency restore must stay on unprivileged hosted runners." >&2
+  exit 1
+fi
+for job in frontend_light_tests frontend_test_shards; do
+  contract=$(sed -n "/^  ${job}:/,/^  [[:alnum:]_-][[:alnum:]_-]*:/p" .github/workflows/trusted-pr-tests.yml)
+  grep -Fq 'cache: npm' <<< "$contract"
+done
 
 echo 'Frontend runner-local dependency cache contract passed.'

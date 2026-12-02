@@ -402,12 +402,12 @@ if grep -Fq 'pr-budget.test.mjs' "$trusted_pr_workflow" || [[ -f .github/pr-budg
   echo "PR size budget regressions must be removed." >&2
   exit 1
 fi
-grep -Fq '  pull_request_target:' "$trusted_pr_workflow" || {
-  echo "Trusted PR runner selection must come from the base-branch pull_request_target workflow." >&2
+grep -Fq '  pull_request:' "$trusted_pr_workflow" || {
+  echo "PR validation must use the unprivileged pull_request event." >&2
   exit 1
 }
-if grep -Fq '  pull_request:' "$trusted_pr_workflow"; then
-  echo "Trusted PR runner selection must not use a PR-controlled pull_request workflow." >&2
+if grep -Fq '  pull_request_target:' "$trusted_pr_workflow" || grep -Eq '^    runs-on:.*self-hosted' "$trusted_pr_workflow"; then
+  echo "PR-controlled code must not run in pull_request_target or on persistent self-hosted runners." >&2
   exit 1
 fi
 grep -Fq 'persist-credentials: false' "$trusted_pr_workflow" || {
@@ -428,48 +428,18 @@ trusted_pr_job_runner() {
     }
   ' "$trusted_pr_workflow"
 }
-
-require_trusted_pr_runner() {
-  job="$1"
-  expected_labels="$2"
-  runner=$(trusted_pr_job_runner "$job")
-
-  if [[ "$runner" != *'github.event.pull_request.head.repo.full_name == github.repository'* ||
-        "$runner" != *'ubuntu-24.04'* ||
-        "$runner" == *'author_association'* ]]; then
-    echo "Trusted PR $job must route fork code to GitHub-hosted Ubuntu based on repository identity." >&2
+for job in changes pipeline-contract frontend_checks frontend_light_tests frontend_build frontend_test_shards frontend-ci backend_test_shards backend_lint backend-ci; do
+  if [[ "$(trusted_pr_job_runner "$job")" != 'ubuntu-24.04' ]]; then
+    echo "PR-controlled job $job must run on an ephemeral GitHub-hosted Ubuntu runner." >&2
     exit 1
   fi
-  for label in $expected_labels; do
-    if [[ "$runner" != *"$label"* ]]; then
-      echo "Trusted PR $job must retain the $label self-hosted runner label for same-repository PRs." >&2
-      exit 1
-    fi
-  done
-}
-
-require_trusted_pr_runner changes 'self-hosted Windows tests'
-require_trusted_pr_runner pipeline-contract 'self-hosted Windows tests'
-if [[ "$(trusted_pr_job_runner frontend_checks)" != 'ubuntu-24.04' ]]; then
-  echo "Trusted PR frontend quick checks must use an ephemeral GitHub-hosted runner." >&2
-  exit 1
-fi
-require_trusted_pr_runner frontend_light_tests 'self-hosted e2e'
-require_trusted_pr_runner frontend_test_shards 'self-hosted e2e'
-require_trusted_pr_runner frontend-ci 'self-hosted e2e'
-if [[ "$(trusted_pr_job_runner frontend_build)" != 'ubuntu-24.04' ]]; then
-  echo "Trusted PR frontend build must use an ephemeral GitHub-hosted runner." >&2
-  exit 1
-fi
-require_trusted_pr_runner backend_test_shards 'self-hosted tests Windows'
-require_trusted_pr_runner backend_lint 'self-hosted tests Windows'
-require_trusted_pr_runner backend-ci 'self-hosted tests Windows'
+done
 if grep -Fq 'author_association' "$trusted_pr_workflow"; then
-  echo "Trusted PR runner selection must not trust the author's association; fork code stays on hosted runners." >&2
+  echo "PR runner selection must not rely on author association." >&2
   exit 1
 fi
 trusted_backend_shards_contract=$(sed -n '/^  backend_test_shards:/,/^  [[:alnum:]_-][[:alnum:]_-]*:/p' "$trusted_pr_workflow")
-for required in 'head.repo.full_name == github.repository' 'Start shared test services on Windows runner' 'Start shared test services on hosted Linux runner' 'backend-test-services.ps1 -Action Start' 'Stop shared backend test containers' 'always()'; do
+for required in 'Start shared test services on Windows runner' 'Start shared test services on hosted Linux runner' 'backend-test-services.ps1 -Action Start' 'Stop shared backend test containers' 'always()'; do
   if ! grep -Fq "$required" <<< "$trusted_backend_shards_contract"; then echo "Trusted PR backend shards must start and clean services on the same runner ($required)." >&2; exit 1; fi
 done
 if grep -Fq 'Verify shared backend test service host' <<< "$trusted_backend_shards_contract" || grep -Eq '^    strategy:|matrix\.shard' <<< "$trusted_backend_shards_contract"; then echo "Trusted PR backend services and shards must stay in one non-matrix job." >&2; exit 1; fi
@@ -480,7 +450,7 @@ grep -Fq 'run: bash .github/workflows/pipeline.test.sh' "$trusted_pr_workflow" |
 }
 
 frontend_ci_contract=$(sed -n '/^  frontend_test_shards:/,/^  frontend-ci:/p' "$trusted_pr_workflow")
-for required in "Ensure Git Bash is available on Windows" "if: runner.os == 'Windows'" 'shell: bash' '.github/workflows/frontend-dependencies.mjs restore' "VITEST_MAX_WORKERS: '4'" 'timeout-minutes: 25' 'max-parallel: 4' 'shard: [1, 2, 3, 4]' 'run: bash ../scripts/run-frontend-test-shard.sh ${{ matrix.shard }}'; do
+for required in 'cache: npm' '.github/workflows/frontend-dependencies.mjs restore' "VITEST_MAX_WORKERS: '4'" 'timeout-minutes: 25' 'max-parallel: 4' 'shard: [1, 2, 3, 4]' 'run: bash ../scripts/run-frontend-test-shard.sh ${{ matrix.shard }}'; do
   if ! grep -Fq "$required" <<< "$frontend_ci_contract"; then
     echo "Trusted PR frontend checks must support both hosted Linux and the self-hosted Windows e2e runner ($required)." >&2
     exit 1

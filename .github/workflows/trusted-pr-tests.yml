@@ -1,7 +1,7 @@
 name: CI/CD Pipeline
 
 on:
-  pull_request_target:
+  pull_request:
     branches: [master, 'feature/**', 'hotfix/**']
     types: [opened, synchronize, reopened, ready_for_review, edited]
 
@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   changes:
-    runs-on: ${{ github.event.pull_request.head.repo.full_name == github.repository && fromJSON('["self-hosted","Windows","tests"]') || fromJSON('["ubuntu-24.04"]') }}
+    runs-on: ubuntu-24.04
     outputs:
       frontend: ${{ steps.filter.outputs.frontend }}
       frontend_ui: ${{ steps.filter.outputs.frontend_ui }}
@@ -46,7 +46,7 @@ jobs:
     name: Pipeline Contract
     needs: changes
     if: github.event.pull_request.draft == false
-    runs-on: ${{ github.event.pull_request.head.repo.full_name == github.repository && fromJSON('["self-hosted","Windows","tests"]') || fromJSON('["ubuntu-24.04"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -115,7 +115,7 @@ jobs:
       needs.pipeline-contract.result == 'success' &&
       github.event.pull_request.draft == false &&
       needs.changes.outputs.frontend == 'true'
-    runs-on: ${{ github.event.pull_request.head.repo.full_name == github.repository && fromJSON('["self-hosted","e2e"]') || fromJSON('["ubuntu-24.04"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
       GIT_CONFIG_COUNT: 2
@@ -149,6 +149,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
       - name: Restore frontend dependencies from this runner's local cache
         shell: bash
         run: node .github/workflows/frontend-dependencies.mjs restore
@@ -202,7 +204,7 @@ jobs:
       needs.frontend_build.result == 'success' &&
       github.event.pull_request.draft == false &&
       needs.changes.outputs.frontend == 'true'
-    runs-on: ${{ github.event.pull_request.head.repo.full_name == github.repository && fromJSON('["self-hosted","e2e"]') || fromJSON('["ubuntu-24.04"]') }}
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     strategy:
@@ -246,6 +248,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
       - name: Restore frontend dependencies from the local runner cache
         shell: bash
         run: node .github/workflows/frontend-dependencies.mjs restore
@@ -269,7 +273,7 @@ jobs:
       needs.pipeline-contract.result == 'success' &&
       github.event.pull_request.draft == false &&
       needs.changes.outputs.frontend == 'true'
-    runs-on: ${{ github.event.pull_request.head.repo.full_name == github.repository && fromJSON('["self-hosted","e2e"]') || fromJSON('["ubuntu-24.04"]') }}
+    runs-on: ubuntu-24.04
     steps:
       - name: Require successful frontend test shards
         env:
@@ -294,7 +298,7 @@ jobs:
       needs.backend_lint.result == 'success' &&
       github.event.pull_request.draft == false &&
       needs.changes.outputs.backend == 'true'
-    runs-on: ${{ github.event.pull_request.head.repo.full_name == github.repository && fromJSON('["self-hosted","tests","Windows"]') || fromJSON('["ubuntu-24.04"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     defaults:
       run:
@@ -420,7 +424,7 @@ jobs:
     name: Backend Go lint
     needs: [changes, pipeline-contract]
     if: ${{ !cancelled() && needs.pipeline-contract.result == 'success' && github.event.pull_request.draft == false && needs.changes.outputs.backend == 'true' }}
-    runs-on: ${{ github.event.pull_request.head.repo.full_name == github.repository && fromJSON('["self-hosted","tests","Windows"]') || fromJSON('["ubuntu-24.04"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -544,7 +548,7 @@ jobs:
       !cancelled() &&
       github.event.pull_request.draft == false &&
       needs.changes.outputs.backend == 'true'
-    runs-on: ${{ github.event.pull_request.head.repo.full_name == github.repository && fromJSON('["self-hosted","tests","Windows"]') || fromJSON('["ubuntu-24.04"]') }}
+    runs-on: ubuntu-24.04
     steps:
       - name: Require successful backend test shards
         env:
