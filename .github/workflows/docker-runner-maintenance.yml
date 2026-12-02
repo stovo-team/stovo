@@ -2,7 +2,7 @@ name: Docker runner maintenance
 
 on:
   schedule:
-    - cron: '17 4 * * 0'
+    - cron: '17 4 * * *'
   workflow_dispatch:
 
 permissions:
@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   reclaim:
-    name: Reclaim stale Docker data
+    name: Reclaim stale Docker and Kiri data
     runs-on: [self-hosted, Windows, tests]
     timeout-minutes: 20
     steps:
@@ -30,11 +30,52 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          docker builder prune --all --force --filter "until=168h"
+          docker builder prune --all --force --filter "until=24h"
           if ($LASTEXITCODE -ne 0) { throw 'Docker builder cache cleanup failed.' }
-          docker container prune --force --filter "until=168h"
+          docker container prune --force --filter "until=24h"
           if ($LASTEXITCODE -ne 0) { throw 'Stale container cleanup failed.' }
-          docker image prune --all --force --filter "until=168h"
+          docker image prune --all --force
           if ($LASTEXITCODE -ne 0) { throw 'Stale image cleanup failed.' }
           docker system df
           if ($LASTEXITCODE -ne 0) { throw 'Could not report Docker disk usage after cleanup.' }
+      - name: Reclaim Kiri Forge cache and compact its virtual disk
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $kiri = Get-Command kiri.exe -ErrorAction SilentlyContinue
+          $kfg = Get-Command kfg.exe -ErrorAction SilentlyContinue
+          if (-not $kiri) {
+            Write-Host 'Kiri CLI is not installed on this runner; skipping Kiri maintenance.'
+            exit 0
+          }
+
+          $forge = if ($kfg) { $kfg.Source } else { $kiri.Source }
+          $forgePrefix = if ($kfg) { @('du') } else { @('forge', 'du') }
+          $duOutput = (& $forge @forgePrefix 2>&1 | Out-String)
+          if ($LASTEXITCODE -ne 0) { throw 'Could not inspect Kiri Forge disk usage.' }
+          Write-Host $duOutput
+
+          # Only clear the full cache when Forge reports a parseable cache size over 20 GB.
+          $cacheMatch = [regex]::Match($duOutput, '(?im)^.*cache.*?([0-9]+(?:\.[0-9]+)?)\s*(B|KB|MB|GB|TB|KiB|MiB|GiB|TiB)\b.*$')
+          if (-not $cacheMatch.Success) {
+            Write-Warning 'Kiri Forge cache size could not be parsed; keeping its cache.'
+          } else {
+            $size = [double]::Parse($cacheMatch.Groups[1].Value, [Globalization.CultureInfo]::InvariantCulture)
+            $unit = $cacheMatch.Groups[2].Value.ToUpperInvariant()
+            $bytesPerUnit = @{ B = 1; KB = 1e3; MB = 1e6; GB = 1e9; TB = 1e12; KIB = 1KB; MIB = 1MB; GIB = 1GB; TIB = 1TB }
+            $cacheBytes = $size * $bytesPerUnit[$unit]
+            Write-Host ("Kiri Forge build cache: {0:N2} GB" -f ($cacheBytes / 1e9))
+            if ($cacheBytes -gt 20e9) {
+              Write-Host 'Kiri Forge usage exceeds 20 GB; clearing its full build cache.'
+              if ($kfg) { & $kfg.Source prune -a }
+              else { & $kiri.Source forge prune -a }
+              if ($LASTEXITCODE -ne 0) { throw 'Kiri Forge full cache cleanup failed.' }
+            } else {
+              if ($kfg) { & $kfg.Source prune }
+              else { & $kiri.Source forge prune }
+              if ($LASTEXITCODE -ne 0) { throw 'Kiri Forge unused layer cleanup failed.' }
+            }
+          }
+
+          & $kiri.Source storage reclaim
+          if ($LASTEXITCODE -ne 0) { throw 'Kiri virtual disk reclaim failed.' }
