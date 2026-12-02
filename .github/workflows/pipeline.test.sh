@@ -137,8 +137,8 @@ awk '
     if (job_condition["backend_test_shards"] != "${{ !cancelled() && needs.changes.outputs.backend == '\''true'\'' && !inputs.backend_deploy_only && !inputs.skip_checks }}") {
       fail("Backend test shards must run only when backend paths changed.")
     }
-    if (job_needs["frontend_checks"] != "changes" || job_needs["frontend_light_tests"] != "changes" || job_needs["frontend_build"] != "changes" || job_needs["frontend_test_shards"] != "[changes, frontend_build]" || job_needs["frontend-ci"] != "[changes, frontend_checks, frontend_light_tests, frontend_build, frontend_test_shards]") {
-      fail("Frontend build must precede heavy shards, while quick checks and light tests run independently and Frontend CI aggregates all frontend jobs.")
+    if (job_needs["frontend_checks"] != "changes" || job_needs["frontend_light_tests"] != "[changes, frontend_checks]" || job_needs["frontend_build"] != "[changes, frontend_checks, frontend_light_tests]" || job_needs["frontend_test_shards"] != "[changes, frontend_checks, frontend_light_tests, frontend_build]" || job_needs["frontend-ci"] != "[changes, frontend_checks, frontend_light_tests, frontend_build, frontend_test_shards]") {
+      fail("Frontend jobs must stop after the first failed stage and Frontend CI must aggregate all frontend jobs.")
     }
     if (job_needs["backend_test_shards"] != "changes" || job_needs["backend-ci"] != "[changes, backend_test_shards, backend_lint]") {
       fail("Backend shards must run independently of Frontend CI and Backend CI must aggregate the shards.")
@@ -228,9 +228,9 @@ for workflow in .github/workflows/pipeline.yml .github/workflows/trusted-pr-test
       exit 1
     fi
   done
-  for required in '.github/workflows/frontend-dependencies.mjs restore' "VITEST_MAX_WORKERS: '4'" 'timeout-minutes: 25' 'run: bash ../scripts/run-frontend-test-shard.sh ${{ matrix.shard }}'; do
+  for required in '.github/workflows/frontend-dependencies.mjs restore' "VITEST_MAX_WORKERS: '1'" 'timeout-minutes: 25' 'fail-fast: true' 'max-parallel: 2' 'shard: [1, 2]' 'needs.frontend_light_tests.result == '\''success'\''' 'run: bash ../scripts/run-frontend-test-shard.sh ${{ matrix.shard }}'; do
     if ! grep -Fq -- "$required" <<< "$heavy"; then
-      echo "Frontend heavy shards in $workflow must restore runner-local dependencies, use four workers, and have a hard timeout ($required)." >&2
+      echo "Frontend heavy shards in $workflow must stop on failures, wait for light tests, and use a bounded two-shard worker pool ($required)." >&2
       exit 1
     fi
   done
@@ -240,9 +240,9 @@ for workflow in .github/workflows/pipeline.yml .github/workflows/trusted-pr-test
       exit 1
     fi
   done
-  for required in 'shard="${1:-}"' '^[1-4]$' '"--shard=${shard}/4"'; do
+  for required in 'shard="${1:-}"' '^[12]$' '"--shard=${shard}/2"'; do
     if ! grep -Fq -- "$required" scripts/run-frontend-test-shard.sh; then
-      echo "Frontend heavy-shard runner must support all four independently timed shards ($required)." >&2
+      echo "Frontend heavy-shard runner must support two independently timed shards ($required)." >&2
       exit 1
     fi
   done
@@ -381,6 +381,11 @@ for workflow in .github/workflows/pipeline.yml "$trusted_pr_workflow"; do
     capture { print }
   ' <<< "$change_contract")
 
+  if ! grep -Fq "scripts/run-frontend-test-shard.sh" <<< "$frontend_filter"; then
+    echo "Changes to the frontend shard runner must schedule frontend CI in $workflow." >&2
+    exit 1
+  fi
+
   for product_filter in "$frontend_filter" "$backend_filter"; do
     if grep -Fq '.github/workflows/pipeline.yml' <<< "$product_filter" ||
        grep -Fq '.github/workflows/trusted-pr-tests.yml' <<< "$product_filter"; then
@@ -460,21 +465,21 @@ grep -Fq 'run: bash .github/workflows/pipeline.test.sh' "$trusted_pr_workflow" |
 }
 
 frontend_ci_contract=$(sed -n '/^  frontend_test_shards:/,/^  frontend-ci:/p' "$trusted_pr_workflow")
-for required in 'cache: npm' '.github/workflows/frontend-dependencies.mjs restore' "VITEST_MAX_WORKERS: '4'" 'timeout-minutes: 25' 'max-parallel: 4' 'shard: [1, 2, 3, 4]' 'run: bash ../scripts/run-frontend-test-shard.sh ${{ matrix.shard }}'; do
+for required in 'cache: npm' '.github/workflows/frontend-dependencies.mjs restore' "VITEST_MAX_WORKERS: '1'" 'timeout-minutes: 25' 'fail-fast: true' 'max-parallel: 2' 'shard: [1, 2]' 'needs.frontend_light_tests.result == '\''success'\''' 'needs.frontend_build.result == '\''success'\''' 'run: bash ../scripts/run-frontend-test-shard.sh ${{ matrix.shard }}'; do
   if ! grep -Fq "$required" <<< "$frontend_ci_contract"; then
     echo "Trusted PR frontend checks must support both hosted Linux and the self-hosted Windows e2e runner ($required)." >&2
     exit 1
   fi
 done
 frontend_build_contract=$(sed -n '/^  frontend_build:/,/^  frontend_test_shards:/p' "$trusted_pr_workflow")
-for required in 'needs: [changes, pipeline-contract]' 'cache: npm' 'working-directory: frontend' 'run: npm ci' 'run: npm run build'; do
+for required in 'needs: [changes, pipeline-contract, frontend_checks, frontend_light_tests]' 'cache: npm' 'working-directory: frontend' 'run: npm ci' 'run: npm run build'; do
   if ! grep -Fq "$required" <<< "$frontend_build_contract"; then
     echo "Trusted PR frontend build must complete before the heavy shards ($required)." >&2
     exit 1
   fi
 done
 frontend_light_contract=$(sed -n '/^  frontend_light_tests:/,/^  frontend_test_shards:/p' "$trusted_pr_workflow")
-for required in '.github/workflows/frontend-dependencies.mjs restore' "VITEST_MAX_WORKERS: '4'" 'FRONTEND_DEPENDENCY_CACHE_WRITE: '\''false'\''' 'run: bash ../scripts/run-frontend-light-tests.sh'; do
+for required in 'needs: [changes, pipeline-contract, frontend_checks]' '.github/workflows/frontend-dependencies.mjs restore' "VITEST_MAX_WORKERS: '4'" 'FRONTEND_DEPENDENCY_CACHE_WRITE: '\''false'\''' 'run: bash ../scripts/run-frontend-light-tests.sh'; do
   if ! grep -Fq "$required" <<< "$frontend_light_contract"; then
     echo "Trusted PR light tests must use four workers and a read-only runner-local cache ($required)." >&2
     exit 1
