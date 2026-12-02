@@ -876,7 +876,7 @@ export default function MCPConnectorsPanel({
       )}
 
       {pendingRevoke && (
-        <PopupDialog dialogRole="alertdialog" ariaLabelledBy="mcp-revoke-title" onClose={isRevoking ? undefined : () => setPendingRevoke(null)} closeOnBackdrop={!isRevoking} size="sm">
+        <PopupDialog className="mcp-revoke-modal" dialogRole="alertdialog" ariaLabelledBy="mcp-revoke-title" onClose={isRevoking ? undefined : () => setPendingRevoke(null)} closeOnBackdrop={!isRevoking} closeOnEscape size="sm">
           <h2 id="mcp-revoke-title">{copy.revokeConfirmation(pendingRevoke.name)}</h2>
           <div className="public-access-actions">
             <PopupButton variant="secondary" disabled={isRevoking} onClick={() => setPendingRevoke(null)}>{copy.cancel}</PopupButton>
