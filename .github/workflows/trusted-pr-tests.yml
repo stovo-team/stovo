@@ -165,12 +165,41 @@ jobs:
           path: frontend/frontend-test-timings-light.json
           if-no-files-found: ignore
 
-  frontend_test_shards:
-    name: Frontend heavy test shards
+  frontend_build:
+    name: Frontend production build
     needs: [changes, pipeline-contract]
     if: >-
       !cancelled() &&
       needs.pipeline-contract.result == 'success' &&
+      github.event.pull_request.draft == false &&
+      needs.changes.outputs.frontend == 'true'
+    # Build executes PR-controlled npm scripts, so keep it on an ephemeral runner.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/pull/${{ github.event.pull_request.number }}/merge
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Build production frontend
+        working-directory: frontend
+        run: npm run build
+
+  frontend_test_shards:
+    name: Frontend heavy test shards
+    needs: [changes, pipeline-contract, frontend_build]
+    if: >-
+      !cancelled() &&
+      needs.pipeline-contract.result == 'success' &&
+      needs.frontend_build.result == 'success' &&
       github.event.pull_request.draft == false &&
       needs.changes.outputs.frontend == 'true'
     runs-on: ${{ github.event.pull_request.head.repo.full_name == github.repository && fromJSON('["self-hosted","e2e"]') || fromJSON('["ubuntu-24.04"]') }}
@@ -178,9 +207,9 @@ jobs:
       contents: read
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 4
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3, 4]
     timeout-minutes: 25
     env:
       GIT_CONFIG_COUNT: 2
@@ -232,15 +261,9 @@ jobs:
           name: frontend-test-timings-${{ matrix.shard }}
           path: frontend/frontend-test-timings-${{ matrix.shard }}.json
           if-no-files-found: ignore
-      - name: Build
-        if: matrix.shard == 1
-        shell: bash
-        working-directory: frontend
-        run: npm run build
-
   frontend-ci:
     name: Frontend CI
-    needs: [changes, pipeline-contract, frontend_checks, frontend_light_tests, frontend_test_shards]
+    needs: [changes, pipeline-contract, frontend_checks, frontend_light_tests, frontend_build, frontend_test_shards]
     if: >-
       !cancelled() &&
       needs.pipeline-contract.result == 'success' &&
@@ -252,11 +275,12 @@ jobs:
         env:
           FRONTEND_CHECKS_RESULT: ${{ needs.frontend_checks.result }}
           FRONTEND_LIGHT_RESULT: ${{ needs.frontend_light_tests.result }}
+          FRONTEND_BUILD_RESULT: ${{ needs.frontend_build.result }}
           FRONTEND_SHARD_RESULT: ${{ needs.frontend_test_shards.result }}
         shell: powershell
         run: |
-          if ($env:FRONTEND_CHECKS_RESULT -ne 'success' -or $env:FRONTEND_LIGHT_RESULT -ne 'success' -or $env:FRONTEND_SHARD_RESULT -ne 'success') {
-            throw "Frontend checks or tests did not succeed: checks=$env:FRONTEND_CHECKS_RESULT, light=$env:FRONTEND_LIGHT_RESULT, heavy=$env:FRONTEND_SHARD_RESULT"
+          if ($env:FRONTEND_CHECKS_RESULT -ne 'success' -or $env:FRONTEND_LIGHT_RESULT -ne 'success' -or $env:FRONTEND_BUILD_RESULT -ne 'success' -or $env:FRONTEND_SHARD_RESULT -ne 'success') {
+            throw "Frontend checks, build, or tests did not succeed: checks=$env:FRONTEND_CHECKS_RESULT, light=$env:FRONTEND_LIGHT_RESULT, build=$env:FRONTEND_BUILD_RESULT, heavy=$env:FRONTEND_SHARD_RESULT"
           }
       - name: Aggregate successful frontend jobs
         run: echo "Frontend checks, light tests, heavy shards and build passed."

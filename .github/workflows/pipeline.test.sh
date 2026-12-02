@@ -137,13 +137,13 @@ awk '
     if (job_condition["backend_test_shards"] != "${{ !cancelled() && needs.changes.outputs.backend == '\''true'\'' && !inputs.backend_deploy_only && !inputs.skip_checks }}") {
       fail("Backend test shards must run only when backend paths changed.")
     }
-    if (job_needs["frontend_checks"] != "changes" || job_needs["frontend_light_tests"] != "changes" || job_needs["frontend_test_shards"] != "changes" || job_needs["frontend-ci"] != "[changes, frontend_checks, frontend_light_tests, frontend_test_shards]") {
-      fail("Frontend quick checks, light tests, and heavy shards must run independently and Frontend CI must aggregate all three.")
+    if (job_needs["frontend_checks"] != "changes" || job_needs["frontend_light_tests"] != "changes" || job_needs["frontend_build"] != "changes" || job_needs["frontend_test_shards"] != "[changes, frontend_build]" || job_needs["frontend-ci"] != "[changes, frontend_checks, frontend_light_tests, frontend_build, frontend_test_shards]") {
+      fail("Frontend build must precede heavy shards, while quick checks and light tests run independently and Frontend CI aggregates all frontend jobs.")
     }
     if (job_needs["backend_test_shards"] != "changes" || job_needs["backend-ci"] != "[changes, backend_test_shards, backend_lint]") {
       fail("Backend shards must run independently of Frontend CI and Backend CI must aggregate the shards.")
     }
-    if (job_runner["frontend_checks"] != "[self-hosted, e2e]" || job_runner["frontend_light_tests"] != "[self-hosted, e2e]" || job_runner["frontend_test_shards"] != "[self-hosted, e2e]" || job_runner["frontend-ci"] != "[self-hosted, e2e]") {
+    if (job_runner["frontend_checks"] != "[self-hosted, e2e]" || job_runner["frontend_light_tests"] != "[self-hosted, e2e]" || job_runner["frontend_build"] != "[self-hosted, e2e]" || job_runner["frontend_test_shards"] != "[self-hosted, e2e]" || job_runner["frontend-ci"] != "[self-hosted, e2e]") {
       fail("Frontend jobs must stay on the runner pool labeled e2e.")
     }
     if (job_runner["changes"] != "[self-hosted, Windows, tests]") {
@@ -237,6 +237,18 @@ for workflow in .github/workflows/pipeline.yml .github/workflows/trusted-pr-test
   for required in 'npm test --' '--project frontend-heavy' '--reporter=json' 'frontend-test-timings-${shard}.json'; do
     if ! grep -Fq -- "$required" scripts/run-frontend-test-shard.sh; then
       echo "Frontend heavy-shard runner must delegate to the Vitest heavy project ($required)." >&2
+      exit 1
+    fi
+  done
+  for required in 'shard="${1:-}"' '^[1-4]$' '"--shard=${shard}/4"'; do
+    if ! grep -Fq -- "$required" scripts/run-frontend-test-shard.sh; then
+      echo "Frontend heavy-shard runner must support all four independently timed shards ($required)." >&2
+      exit 1
+    fi
+  done
+  for required in '"styles.*.test.ts"' '"src/pages/AppFrame.responsive-layout.test.ts"' '"src/pages/FilesPage.storage-prod-layout.test.ts"' '"src/components/ui/PopupControls.styles.test.ts"'; do
+    if ! grep -Fq -- "$required" frontend/vite.config.ts; then
+      echo "Frontend Node project must include DOM-free CSS and layout tests ($required)." >&2
       exit 1
     fi
   done
@@ -445,6 +457,10 @@ fi
 require_trusted_pr_runner frontend_light_tests 'self-hosted e2e'
 require_trusted_pr_runner frontend_test_shards 'self-hosted e2e'
 require_trusted_pr_runner frontend-ci 'self-hosted e2e'
+if [[ "$(trusted_pr_job_runner frontend_build)" != 'ubuntu-24.04' ]]; then
+  echo "Trusted PR frontend build must use an ephemeral GitHub-hosted runner." >&2
+  exit 1
+fi
 require_trusted_pr_runner backend_test_shards 'self-hosted tests Windows'
 require_trusted_pr_runner backend_lint 'self-hosted tests Windows'
 require_trusted_pr_runner backend-ci 'self-hosted tests Windows'
@@ -464,9 +480,16 @@ grep -Fq 'run: bash .github/workflows/pipeline.test.sh' "$trusted_pr_workflow" |
 }
 
 frontend_ci_contract=$(sed -n '/^  frontend_test_shards:/,/^  frontend-ci:/p' "$trusted_pr_workflow")
-for required in "Ensure Git Bash is available on Windows" "if: runner.os == 'Windows'" 'shell: bash' '.github/workflows/frontend-dependencies.mjs restore' "VITEST_MAX_WORKERS: '4'" 'timeout-minutes: 25' 'run: bash ../scripts/run-frontend-test-shard.sh ${{ matrix.shard }}' 'run: npm run build'; do
+for required in "Ensure Git Bash is available on Windows" "if: runner.os == 'Windows'" 'shell: bash' '.github/workflows/frontend-dependencies.mjs restore' "VITEST_MAX_WORKERS: '4'" 'timeout-minutes: 25' 'max-parallel: 4' 'shard: [1, 2, 3, 4]' 'run: bash ../scripts/run-frontend-test-shard.sh ${{ matrix.shard }}'; do
   if ! grep -Fq "$required" <<< "$frontend_ci_contract"; then
     echo "Trusted PR frontend checks must support both hosted Linux and the self-hosted Windows e2e runner ($required)." >&2
+    exit 1
+  fi
+done
+frontend_build_contract=$(sed -n '/^  frontend_build:/,/^  frontend_test_shards:/p' "$trusted_pr_workflow")
+for required in 'needs: [changes, pipeline-contract]' 'cache: npm' 'working-directory: frontend' 'run: npm ci' 'run: npm run build'; do
+  if ! grep -Fq "$required" <<< "$frontend_build_contract"; then
+    echo "Trusted PR frontend build must complete before the heavy shards ($required)." >&2
     exit 1
   fi
 done
