@@ -232,6 +232,8 @@ export default function MCPConnectorsPanel({
   const [allowedChatIds, setAllowedChatIds] = useState<string[]>([]);
   const [allowInsightSearch, setAllowInsightSearch] = useState(true);
   const [editing, setEditing] = useState<MCPConnector | null>(null);
+  const [pendingRevoke, setPendingRevoke] = useState<MCPConnector | null>(null);
+  const [isRevoking, setIsRevoking] = useState(false);
   const [editName, setEditName] = useState("");
   const [editAuthMode, setEditAuthMode] = useState<MCPAuthMode>("subscription");
   const [editHistory, setEditHistory] = useState(50);
@@ -433,15 +435,20 @@ export default function MCPConnectorsPanel({
   }
 
   async function handleRevoke(connector: MCPConnector) {
-    if (!window.confirm(copy.revokeConfirmation(connector.name))) return;
+    if (isRevoking) return;
     onError(null);
+    setIsRevoking(true);
     try {
       const updated = await revokeMCPConnector(accessToken, connector.id);
       setConnectors((current) => current.map((item) => (item.id === updated.id ? updated : item)));
       if (secret?.connectorId === connector.id) setSecret(null);
+      setPendingRevoke(null);
       onNotice(copy.connectionRevoked);
     } catch (err) {
+      setPendingRevoke(null);
       onError(err instanceof ApiError ? String(err.message) : copy.revokeFailed);
+    } finally {
+      setIsRevoking(false);
     }
   }
 
@@ -857,7 +864,7 @@ export default function MCPConnectorsPanel({
                     <button type="button" onClick={() => void handleRegenerate(connector)}>
                       {copy.regenerateToken}
                     </button>
-                    <button type="button" className="danger-button" onClick={() => void handleRevoke(connector)}>
+                    <button type="button" className="danger-button" onClick={() => setPendingRevoke(connector)}>
                       {copy.revoke}
                     </button>
                   </div>
@@ -866,6 +873,16 @@ export default function MCPConnectorsPanel({
             );
           })}
         </div>
+      )}
+
+      {pendingRevoke && (
+        <PopupDialog dialogRole="alertdialog" ariaLabelledBy="mcp-revoke-title" onClose={isRevoking ? undefined : () => setPendingRevoke(null)} closeOnBackdrop={!isRevoking} size="sm">
+          <h2 id="mcp-revoke-title">{copy.revokeConfirmation(pendingRevoke.name)}</h2>
+          <div className="public-access-actions">
+            <PopupButton variant="secondary" disabled={isRevoking} onClick={() => setPendingRevoke(null)}>{copy.cancel}</PopupButton>
+            <PopupButton variant="danger" loading={isRevoking} onClick={() => void handleRevoke(pendingRevoke)}>{copy.revoke}</PopupButton>
+          </div>
+        </PopupDialog>
       )}
 
       {editing && (

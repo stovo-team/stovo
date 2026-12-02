@@ -12,11 +12,12 @@ vi.mock("../api/mcpConnectors", async (importOriginal) => {
     ...actual,
     listMCPConnectors: vi.fn().mockResolvedValue([]),
     createMCPConnector: vi.fn(),
+    revokeMCPConnector: vi.fn(),
   };
 });
 
 import MCPConnectorsPanel, { buildUnifiedSetupPrompt } from "./MCPConnectorsPanel";
-import { createMCPConnector, mcpProviderLabel } from "../api/mcpConnectors";
+import { createMCPConnector, listMCPConnectors, mcpProviderLabel, revokeMCPConnector } from "../api/mcpConnectors";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -33,6 +34,32 @@ describe("MCPConnectorsPanel Russian localization and setup prompt", () => {
   afterEach(() => {
     act(() => root.unmount());
     container.remove();
+  });
+
+  it("confirms revocation in the app and allows cancellation", async () => {
+    const connector = {
+      id: "connector-one", name: "Researcher", actorUserId: "agent-user", enabled: true, revoked: false,
+      createdBy: "owner", createdAt: "2026-11-18T00:00:00Z", lastUsedAt: null, maxHistoryMessages: 50,
+      permissions: { "chats.list": true, "messages.read": true, "messages.search": true, "messages.send": true, "messages.edit": true, "messages.delete": true, "messages.react": true, "messages.forward": true, "messages.pin": true, "messages.unpin": true, "files.list": true, "files.download": true },
+      provider: "codex" as const, alias: "researcher", authMode: "subscription" as const, allowedChatIds: [],
+    };
+    vi.mocked(listMCPConnectors).mockResolvedValueOnce([connector]);
+    vi.mocked(revokeMCPConnector).mockResolvedValueOnce({ ...connector, revoked: true });
+    const confirm = vi.spyOn(window, "confirm");
+    await act(async () => root.render(<MCPConnectorsPanel accessToken="test-token" authRequest={async <T,>() => [] as T} spaceName="Дом" onError={vi.fn()} onNotice={vi.fn()} />));
+    const revokeButton = Array.from(container.querySelectorAll<HTMLButtonElement>("button")).find((button) => button.textContent?.trim() === "Отозвать")!;
+    await act(async () => revokeButton.click());
+    let dialog = document.querySelector<HTMLElement>('[role="alertdialog"]')!;
+    expect(dialog.textContent).toContain("Researcher");
+    expect(revokeMCPConnector).not.toHaveBeenCalled();
+    await act(async () => Array.from(dialog.querySelectorAll("button")).find((button) => button.textContent?.trim() === "Отмена")!.click());
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull();
+    await act(async () => revokeButton.click());
+    dialog = document.querySelector<HTMLElement>('[role="alertdialog"]')!;
+    await act(async () => Array.from(dialog.querySelectorAll("button")).find((button) => button.textContent?.trim() === "Отозвать")!.click());
+    expect(revokeMCPConnector).toHaveBeenCalledWith("test-token", "connector-one");
+    expect(confirm).not.toHaveBeenCalled();
+    confirm.mockRestore();
   });
 
   it("translates connection setup, scopes, insight search toggle, and empty states", async () => {
