@@ -442,6 +442,16 @@ trusted_backend_shards_contract=$(sed -n '/^  backend_test_shards:/,/^  [[:alnum
 for required in 'Start shared test services on Windows runner' 'Start shared test services on hosted Linux runner' 'backend-test-services.ps1 -Action Start' 'Stop shared backend test containers' 'always()'; do
   if ! grep -Fq "$required" <<< "$trusted_backend_shards_contract"; then echo "Trusted PR backend shards must start and clean services on the same runner ($required)." >&2; exit 1; fi
 done
+trusted_linux_backend_services=$(sed -n '/^      - name: Start shared test services on hosted Linux runner/,/^      - name:/p' <<< "$trusted_backend_shards_contract")
+if ! grep -Fq 'shell: bash' <<< "$trusted_linux_backend_services" || ! grep -Fq 'docker run --detach --name "$postgres_container"' <<< "$trusted_linux_backend_services"; then
+  echo "Trusted PR Linux backend services must use Bash available on hosted Linux runners." >&2
+  exit 1
+fi
+trusted_linux_backend_cleanup=$(sed -n '/^      - name: Stop shared backend test containers on Linux runner/,/^      - name:/p' <<< "$trusted_backend_shards_contract")
+if ! grep -Fq 'if: always() && runner.os == '\''Linux'\''' <<< "$trusted_linux_backend_cleanup" || ! grep -Fq 'shell: bash' <<< "$trusted_linux_backend_cleanup"; then
+  echo "Trusted PR Linux backend service cleanup must use Bash and run even after failure." >&2
+  exit 1
+fi
 if grep -Fq 'Verify shared backend test service host' <<< "$trusted_backend_shards_contract" || grep -Eq '^    strategy:|matrix\.shard' <<< "$trusted_backend_shards_contract"; then echo "Trusted PR backend services and shards must stay in one non-matrix job." >&2; exit 1; fi
 
 grep -Fq 'run: bash .github/workflows/pipeline.test.sh' "$trusted_pr_workflow" || {
