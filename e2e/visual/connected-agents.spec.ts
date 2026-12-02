@@ -148,6 +148,7 @@ test("revoked Connected Agents can be permanently removed from history", async (
   await expect(revokedCard).toBeVisible();
   await expect(revokedCard.getByRole("button", { name: "Delete from history" })).toHaveCount(0);
   await revokedCard.getByRole("button", { name: "Revoke" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Revoke" }).click();
   await expect(revokedCard.getByText("Revoked", { exact: true })).toBeVisible();
   const deleteButton = revokedCard.getByRole("button", { name: "Delete from history" });
   await expect(deleteButton).toBeVisible();
@@ -161,9 +162,8 @@ test("revoked Connected Agents can be permanently removed from history", async (
   await expect(revokedCard).toBeVisible();
   await deleteButton.click();
 
-  await expect.poll(() => confirmations.length).toBe(2);
-  expect(confirmations[0]).toContain("Revoke");
-  expect(confirmations[1]).toContain("Permanently delete");
+  await expect.poll(() => confirmations.length).toBe(1);
+  expect(confirmations[0]).toContain("Permanently delete");
   await expect(revokedCard).toHaveCount(0);
 });
 
