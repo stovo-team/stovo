@@ -311,9 +311,9 @@ if [ "$(grep -Fc 'bash deploy/scripts/ensure-docker-buildx.sh' .github/workflows
   exit 1
 fi
 maintenance=$(cat .github/workflows/docker-runner-maintenance.yml)
-for required in "cron: '17 4 * * 0'" 'runs-on: [self-hosted, Windows, tests]' 'docker builder prune --all --force --filter "until=168h"' 'docker container prune --force --filter "until=168h"' 'docker image prune --all --force --filter "until=168h"'; do
+for required in "cron: '17 4 * * *'" 'runs-on: [self-hosted, Windows, tests]' 'stovo-team/stovo-toolchain/actions/kiri-maintenance@f6c58547008f3346abce6982a83f5eac4ed99836' "forge-cache-limit-gb: '20'" 'docker-stale-after: 24h'; do
   if ! grep -Fq "$required" <<< "$maintenance"; then
-    echo "Scheduled Docker runner maintenance must reclaim only stale unused resources ($required)." >&2
+    echo "Daily runner maintenance must reclaim Docker and Kiri data as configured ($required)." >&2
     exit 1
   fi
 done
