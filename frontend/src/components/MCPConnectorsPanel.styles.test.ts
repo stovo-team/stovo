@@ -22,14 +22,20 @@ afterEach(() => {
 describe("MCP connector settings button", () => {
   it("gives the connection settings dialog an opaque surface", () => {
     const root = postcss.parse(stylesheet);
-    const declarations: Record<string, string> = {};
-    root.walkRules(".admin-page .popup-dialog.mcp-edit-modal", (rule) => {
-      rule.walkDecls((declaration) => {
-        declarations[declaration.prop] = declaration.value;
+    const declarationsFor = (targetSelector: string) => {
+      const declarations: Record<string, string> = {};
+      root.walkRules((rule) => {
+        if (rule.selectors.includes(targetSelector)) {
+          rule.walkDecls((declaration) => {
+            declarations[declaration.prop] = declaration.value;
+          });
+        }
       });
-    });
+      return declarations;
+    };
 
-    expect(declarations.background).toBe("var(--surface-card)");
+    expect(declarationsFor(".admin-page .popup-dialog.mcp-edit-modal").background).toBe("var(--surface-card)");
+    expect(declarationsFor(".admin-page .popup-dialog.mcp-revoke-modal").background).toBe("var(--surface-card)");
   });
 
   it("stays a square circle inside the admin connector actions", () => {
