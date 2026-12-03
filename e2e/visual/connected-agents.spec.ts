@@ -75,6 +75,8 @@ for (const scenario of shellScenarios) {
     });
     await copyBridgePrompt.click();
     expect(await page.evaluate(() => (window as unknown as { copiedBridgePrompt: string }).copiedBridgePrompt)).toBe(await bridgePrompt.inputValue());
+    await expect(page.locator(".mcp-onboarding-step")).toContainText("git clone --branch ao/stovo-mcp-setup/messenger-only-bridge");
+    await expect(page.getByRole("button", { name: scenario.locale === "ru" ? "Скопировать команду клонирования" : "Copy clone command" })).toBeVisible();
     await expect(page.getByRole("button", { name: scenario.locale === "ru" ? "Готово" : "Done", exact: true })).toBeVisible();
     await screenshot(page, info, { ...scenario, id: `CA-onboarding-${scenario.id}` });
   });

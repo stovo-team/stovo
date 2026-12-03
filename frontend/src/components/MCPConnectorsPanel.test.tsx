@@ -225,6 +225,7 @@ describe("MCPConnectorsPanel Russian localization and setup prompt", () => {
     await act(async () => nextButton()!.click());
     expect(container.textContent).toContain("ШАГ 3 ИЗ 4");
     expect(container.textContent).toContain("npm start -- ./config.json");
+    expect(container.textContent).toContain("git clone --branch ao/stovo-mcp-setup/messenger-only-bridge --single-branch https://github.com/stovo-team/stovo-connector.git stovo-connector");
     expect(container.textContent).toContain("stovo-connector");
 
     await act(async () => nextButton()!.click());

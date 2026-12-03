@@ -246,7 +246,7 @@ export default function MCPConnectorsPanel({
   const [editChatIds, setEditChatIds] = useState<string[]>([]);
   const [secret, setSecret] = useState<SecretReveal | null>(null);
   const [onboardingStep, setOnboardingStep] = useState(1);
-  const [copied, setCopied] = useState<"token" | "prompt" | "url" | "cli" | "messenger" | "insight" | "verify" | "bridge" | "bridgePrompt" | null>(null);
+  const [copied, setCopied] = useState<"token" | "prompt" | "url" | "cli" | "messenger" | "insight" | "verify" | "bridge" | "bridgePrompt" | "bridgeClone" | null>(null);
   const [showCli, setShowCli] = useState(false);
   const onboardingHeadingRef = useRef<HTMLHeadingElement>(null);
 
@@ -410,7 +410,7 @@ export default function MCPConnectorsPanel({
     }
   }
 
-  async function handleCopy(kind: "token" | "prompt" | "url" | "cli" | "messenger" | "insight" | "verify" | "bridge" | "bridgePrompt", value: string) {
+  async function handleCopy(kind: "token" | "prompt" | "url" | "cli" | "messenger" | "insight" | "verify" | "bridge" | "bridgePrompt" | "bridgeClone", value: string) {
     const ok = await copyText(value);
     if (!ok) {
       onError(copy.copyFailed);
@@ -544,6 +544,7 @@ export default function MCPConnectorsPanel({
   const currentWizardStep = Math.min(Math.max(1, onboardingStep), wizardSteps.length);
   const currentStepId = wizardSteps[currentWizardStep - 1]?.id ?? "configureMcp";
   const bridgeStartCommand = "npm start -- ./config.json";
+  const bridgeCloneCommand = "git clone --branch ao/stovo-mcp-setup/messenger-only-bridge --single-branch https://github.com/stovo-team/stovo-connector.git stovo-connector";
 
   return (
     <section className="mcp-connectors-panel">
@@ -768,6 +769,24 @@ export default function MCPConnectorsPanel({
                     <li key={step}>{step}</li>
                   ))}
                 </ol>
+
+                <div className="mcp-copy-field">
+                  <div className="mcp-copy-field-label">
+                    <span>{copy.wizardBridgeCloneCommandLabel}</span>
+                    <button
+                      type="button"
+                      className="mcp-inline-copy"
+                      onClick={() => void handleCopy("bridgeClone", bridgeCloneCommand)}
+                      aria-label={copy.wizardCopyBridgeCloneCommand}
+                    >
+                      <span className="ms-icon ms-icon--18" aria-hidden>
+                        content_copy
+                      </span>
+                      {copied === "bridgeClone" ? copy.copied : copy.copy}
+                    </button>
+                  </div>
+                  <code>{bridgeCloneCommand}</code>
+                </div>
 
                 <div className="mcp-copy-field mcp-primary-prompt">
                   <div className="mcp-copy-field-label">
