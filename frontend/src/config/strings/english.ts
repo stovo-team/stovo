@@ -1537,10 +1537,10 @@ export const strings = {
       directChatFallback: "Direct chat",
       permissionGroups: { chats: "Chats", messages: "Messages", actions: "Message actions", pins: "Pins", files: "Files" },
       setupSteps: {
-        codex: ["In the coding agent's MCP settings, paste the setup prompt into Codex; it will add the server to its user config", "The entry uses Streamable HTTP and sets Authorization as a literal HTTP header", "No env field or local stdio command is used", "Restart Codex to load the server, then call stovo_connection_status once in a fresh session"],
+        codex: ["In the coding agent's MCP settings, paste the setup prompt into Codex; it will add the server to its user config", "The entry uses Streamable HTTP and sets Authorization as a literal HTTP header", "No env field or local stdio command is used", "Follow the setup prompt to configure and start the local bridge for chat mentions; verify it stays running", "Restart Codex, call stovo_connection_status once in a fresh session, and send a test mention to verify the bridge"],
         openclaw: ["Open OpenClaw → Connectors / MCP", "Add a custom HTTP MCP server", "Paste the MCP URL and Authorization Bearer token", "Save and connect to establish the connection session"],
         hermes: ["Open Hermes → Connectors / MCP", "Add a custom HTTP server", "Paste the MCP URL and Authorization Bearer token", "Save and turn it on to establish the connection"],
-        claude: ["Open your coding agent's MCP settings", "Add a Streamable HTTP MCP server", "Enter the MCP URL and set Authorization: Bearer <token> as an HTTP header; do not add env or local stdio", "Save, reload if requested, then use the setup prompt above to verify the connection"],
+        claude: ["Open your coding agent's MCP settings", "Add a Streamable HTTP MCP server", "Enter the MCP URL and set Authorization: Bearer <token> as an HTTP header; do not add env or local stdio", "If using Codex, follow the prompt to configure and start the local bridge for chat mentions; verify it stays running", "Save, reload if requested, then check MCP status and send a test mention to verify the bridge"],
       },
       allowInsightSearch: "Include Stovo Insight in setup",
       allowInsightSearchDesc: "Add the separate Insight MCP server to the setup prompt. The agent signs in to Insight separately, where its access is managed.",
