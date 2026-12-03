@@ -122,7 +122,7 @@ function ChatTypeIcon({ type }: { type: Chat["type"] }) {
 }
 
 export const LOCAL_BRIDGE_SETUP_COMMAND =
-  "git clone --branch ao/stovo-mcp-setup/messenger-only-bridge --single-branch https://github.com/stovo-team/stovo-connector.git stovo-connector && cd stovo-connector && node bin/stovo-connector.mjs setup";
+  "git clone --depth 1 --single-branch https://github.com/stovo-team/stovo-connector.git stovo-connector && cd stovo-connector && node bin/stovo-connector.mjs setup";
 
 export function buildLocalBridgeSetupPrompt(alias: string): string {
   const formattedAlias = formatMCPAlias(alias) || `@${alias}`;

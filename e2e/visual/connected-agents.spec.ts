@@ -65,7 +65,7 @@ for (const scenario of shellScenarios) {
     await page.locator(".mcp-wizard-step-tab").nth(2).click();
     await expect(page.locator(".mcp-onboarding-step")).toContainText("Local Codex Bridge");
     await expect(page.locator(".mcp-onboarding-step")).toContainText("node bin/stovo-connector.mjs setup");
-    await expect(page.locator(".mcp-onboarding-step")).toContainText("git clone --branch ao/stovo-mcp-setup/messenger-only-bridge");
+    await expect(page.locator(".mcp-onboarding-step")).toContainText("git clone --depth 1 --single-branch https://github.com/stovo-team/stovo-connector.git");
     await expect(page.locator(".mcp-onboarding-step textarea")).toHaveCount(0);
     await expect(page.locator(".mcp-onboarding-step")).not.toContainText("config.example.json");
     const copyBridgeSetup = page.getByRole("button", { name: scenario.locale === "ru" ? "Скопировать команду настройки моста" : "Copy bridge setup command" });
