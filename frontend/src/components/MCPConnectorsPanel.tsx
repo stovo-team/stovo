@@ -121,9 +121,12 @@ function ChatTypeIcon({ type }: { type: Chat["type"] }) {
   );
 }
 
+export const LOCAL_BRIDGE_SETUP_COMMAND =
+  "git clone --branch ao/stovo-mcp-setup/messenger-only-bridge --single-branch https://github.com/stovo-team/stovo-connector.git stovo-connector && cd stovo-connector && node bin/stovo-connector.mjs setup";
+
 export function buildLocalBridgeSetupPrompt(alias: string): string {
   const formattedAlias = formatMCPAlias(alias) || `@${alias}`;
-  return `Set up the Local Codex Bridge on this computer for ${formattedAlias}. Do the setup yourself, rather than only explaining commands. Inspect any existing checkout and configuration first, preserve unrelated files, and request specific permission if needed. Ask only for missing information; never ask for account tokens in chat.\n\nIncoming ${formattedAlias} messages require the Local Codex Bridge to be configured for Messenger and running; the MCP server alone does not start a background listener. Set it up yourself using the published Messenger-only source: git clone --branch ao/stovo-mcp-setup/messenger-only-bridge --single-branch https://github.com/stovo-team/stovo-connector.git stovo-connector. Inspect its README, config.example.json and source first. The bridge connects directly to Messenger REST and Socket.IO using a dedicated Messenger account; do not reuse the MCP bearer token. Copy config.example.json to a private config, set trigger to ${formattedAlias}, and configure the Messenger URLs, botUserId, allowed chat, workspace, approverIds, tokenFile, stateFile and isolated codexHome. Ask only for values that cannot be established locally. Keep the account access and refresh tokens in a mode 0600 private token file, never in chat or config.json. Check Node.js 22+, Codex app-server and the required managed approval policy; do not bypass that policy. If a prerequisite or credential is missing, state exactly what is missing and how to provide it safely. Start the bridge from its checkout with npm start -- ./config.json, verify it remains running, and report any error. If supported, arrange a user service to restart it on failure and login; otherwise give the exact manual start command. Do not claim the bridge is connected until verified.`;
+  return `Set up the Local Codex Bridge on this computer for ${formattedAlias}. Do the setup yourself, rather than only explaining commands. Incoming ${formattedAlias} messages require the Local Codex Bridge to be configured for Messenger and running; the MCP server alone does not start a background listener.\n\nRun this once from a terminal: ${LOCAL_BRIDGE_SETUP_COMMAND}\n\nThe setup command reads this MCP connection from the Codex config, works out the agent identity, allowed chats and approver from Stovo, writes the private bridge config, installs the managed approval policy and starts a restart-on-failure user service. It needs no separate account, so never ask for account tokens, IDs, URLs or other values in chat and do not edit any config by hand. It may ask for the user's sudo password once to install /etc/codex/requirements.toml; do not bypass that policy. If you cannot answer a sudo prompt, ask me to run the same command in my own terminal. If Node.js 22+ or Codex is missing, state exactly what is missing. Do not claim the bridge is connected until the command reports success and a test mention is answered.`;
 }
 
 export function buildUnifiedSetupPrompt({
@@ -246,7 +249,7 @@ export default function MCPConnectorsPanel({
   const [editChatIds, setEditChatIds] = useState<string[]>([]);
   const [secret, setSecret] = useState<SecretReveal | null>(null);
   const [onboardingStep, setOnboardingStep] = useState(1);
-  const [copied, setCopied] = useState<"token" | "prompt" | "url" | "cli" | "messenger" | "insight" | "verify" | "bridge" | "bridgePrompt" | "bridgeClone" | null>(null);
+  const [copied, setCopied] = useState<"token" | "prompt" | "url" | "cli" | "messenger" | "insight" | "verify" | "bridgeSetup" | null>(null);
   const [showCli, setShowCli] = useState(false);
   const onboardingHeadingRef = useRef<HTMLHeadingElement>(null);
 
@@ -410,7 +413,7 @@ export default function MCPConnectorsPanel({
     }
   }
 
-  async function handleCopy(kind: "token" | "prompt" | "url" | "cli" | "messenger" | "insight" | "verify" | "bridge" | "bridgePrompt" | "bridgeClone", value: string) {
+  async function handleCopy(kind: "token" | "prompt" | "url" | "cli" | "messenger" | "insight" | "verify" | "bridgeSetup", value: string) {
     const ok = await copyText(value);
     if (!ok) {
       onError(copy.copyFailed);
@@ -543,8 +546,6 @@ export default function MCPConnectorsPanel({
         ];
   const currentWizardStep = Math.min(Math.max(1, onboardingStep), wizardSteps.length);
   const currentStepId = wizardSteps[currentWizardStep - 1]?.id ?? "configureMcp";
-  const bridgeStartCommand = "npm start -- ./config.json";
-  const bridgeCloneCommand = "git clone --branch ao/stovo-mcp-setup/messenger-only-bridge --single-branch https://github.com/stovo-team/stovo-connector.git stovo-connector";
 
   return (
     <section className="mcp-connectors-panel">
@@ -772,49 +773,20 @@ export default function MCPConnectorsPanel({
 
                 <div className="mcp-copy-field">
                   <div className="mcp-copy-field-label">
-                    <span>{copy.wizardBridgeCloneCommandLabel}</span>
+                    <span>{copy.wizardBridgeSetupCommandLabel}</span>
                     <button
                       type="button"
                       className="mcp-inline-copy"
-                      onClick={() => void handleCopy("bridgeClone", bridgeCloneCommand)}
-                      aria-label={copy.wizardCopyBridgeCloneCommand}
+                      onClick={() => void handleCopy("bridgeSetup", LOCAL_BRIDGE_SETUP_COMMAND)}
+                      aria-label={copy.wizardCopyBridgeSetupCommand}
                     >
                       <span className="ms-icon ms-icon--18" aria-hidden>
                         content_copy
                       </span>
-                      {copied === "bridgeClone" ? copy.copied : copy.copy}
+                      {copied === "bridgeSetup" ? copy.copied : copy.copy}
                     </button>
                   </div>
-                  <code>{bridgeCloneCommand}</code>
-                </div>
-
-                <div className="mcp-copy-field mcp-primary-prompt">
-                  <div className="mcp-copy-field-label">
-                    <span>{copy.wizardBridgePromptLabel}</span>
-                    <button type="button" className="mcp-inline-copy" onClick={() => void handleCopy("bridgePrompt", buildLocalBridgeSetupPrompt(secret.alias))} aria-label={copy.wizardCopyBridgePrompt}>
-                      <span className="ms-icon ms-icon--18" aria-hidden>content_copy</span>
-                      {copied === "bridgePrompt" ? copy.copied : copy.copy}
-                    </button>
-                  </div>
-                  <textarea className="mcp-setup-prompt" aria-label={copy.wizardBridgePromptLabel} readOnly rows={6} value={buildLocalBridgeSetupPrompt(secret.alias)} onFocus={(event) => event.currentTarget.select()} />
-                </div>
-
-                <div className="mcp-copy-field">
-                  <div className="mcp-copy-field-label">
-                    <span>{copy.wizardBridgeStartCommandLabel}</span>
-                    <button
-                      type="button"
-                      className="mcp-inline-copy"
-                      onClick={() => void handleCopy("bridge", bridgeStartCommand)}
-                      aria-label={copy.wizardCopyBridgeStartCommand}
-                    >
-                      <span className="ms-icon ms-icon--18" aria-hidden>
-                        content_copy
-                      </span>
-                      {copied === "bridge" ? copy.copied : copy.copy}
-                    </button>
-                  </div>
-                  <code>{bridgeStartCommand}</code>
+                  <code>{LOCAL_BRIDGE_SETUP_COMMAND}</code>
                 </div>
               </>
             )}
