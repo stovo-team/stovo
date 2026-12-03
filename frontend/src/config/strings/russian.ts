@@ -1492,6 +1492,8 @@ export const strings = {
       ],
       wizardBridgePromptLabel: "Запрос для Codex",
       wizardCopyBridgePrompt: "Скопировать запрос настройки моста",
+      wizardBridgeCloneCommandLabel: "Склонируйте исходники моста",
+      wizardCopyBridgeCloneCommand: "Скопировать команду клонирования",
       wizardBridgeStartCommandLabel: "Команда запуска моста",
       wizardCopyBridgeStartCommand: "Скопировать команду запуска моста",
       wizardStep4Title: "Проверка и завершение",

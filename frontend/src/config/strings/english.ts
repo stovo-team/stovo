@@ -1463,6 +1463,8 @@ export const strings = {
       ],
       wizardBridgePromptLabel: "Prompt for Codex",
       wizardCopyBridgePrompt: "Copy bridge setup prompt",
+      wizardBridgeCloneCommandLabel: "Clone the bridge source",
+      wizardCopyBridgeCloneCommand: "Copy clone command",
       wizardBridgeStartCommandLabel: "Bridge start command",
       wizardCopyBridgeStartCommand: "Copy bridge start command",
       wizardStep4Title: "Test and finish",
