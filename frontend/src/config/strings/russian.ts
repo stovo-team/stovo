@@ -1486,10 +1486,12 @@ export const strings = {
       wizardStep3Title: "Запустите локальный мост для @упоминаний (опционально)",
       wizardStep3Description: "MCP даёт Codex доступ к Stovo только во время вашей сессии с Codex. Чтобы агент сам отвечал на @упоминания в чатах Stovo Messenger, на компьютере должен работать отдельный процесс — Local Codex Bridge:",
       wizardBridgeSteps: (alias: string) => [
-        "Если вы вставили полную инструкцию с шага 1 в Codex, он уже получил задачу склонировать https://github.com/stovo-team/stovo-connector.git и подготовить config.json.",
+        "Скопируйте запрос ниже в Codex, чтобы он настроил и запустил мост, или выполните шаги вручную.",
         `Для ручной настройки скопируйте config.example.json в config.json (отдельный аккаунт бота, trigger "${alias}", разрешённый чат, workspace, approverIds, tokenFile) и установите /etc/codex/requirements.toml.`,
         "Запустите мост в терминале командой ниже. Если вам нужны только инструменты Stovo внутри сессии Codex (без автоответов в чатах), этот шаг можно пропустить.",
       ],
+      wizardBridgePromptLabel: "Запрос для Codex",
+      wizardCopyBridgePrompt: "Скопировать запрос настройки моста",
       wizardBridgeStartCommandLabel: "Команда запуска моста",
       wizardCopyBridgeStartCommand: "Скопировать команду запуска моста",
       wizardStep4Title: "Проверка и завершение",
