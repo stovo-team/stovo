@@ -1,3 +1,14 @@
+.mcp-connectors-panel button.mcp-configure-button,
+.mcp-connectors-panel button.mcp-configure-button:hover {
+  background: var(--color-palette-753dc8ad09f2);
+  border-color: var(--color-palette-93908647eee7);
+  color: var(--text-primary);
+}
+
+.admin-page .popup-dialog.mcp-edit-modal {
+  padding: 24px;
+}
+
 .admin-page .public-access-actions > .mcp-icon-button,
 .mcp-connectors-panel button.mcp-icon-button {
   aspect-ratio: 1 / 1;
@@ -387,3 +398,35 @@
   margin-top: 8px;
 }
 
+
+/* Keep setup information legible in both themes and make the prompt the primary action. */
+.mcp-secret-card .mcp-copy-field-label {
+  color: var(--text-primary);
+}
+
+.mcp-secret-card .mcp-inline-copy {
+  color: var(--accent-primary);
+}
+
+.mcp-secret-card .mcp-primary-prompt {
+  padding: 16px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-surface);
+  background: var(--surface-hover, var(--surface-card));
+}
+
+.mcp-secret-card .mcp-primary-prompt .mcp-setup-prompt {
+  box-sizing: border-box;
+  min-height: 160px;
+  padding: 14px 16px;
+  border: 1px solid var(--border-default);
+  background: var(--surface-card);
+  font-family: var(--font-family-ui);
+  line-height: var(--line-height-body);
+}
+
+.mcp-secret-card .mcp-primary-prompt .mcp-inline-copy {
+  padding: 6px 10px;
+  border: 1px solid var(--border-default);
+  background: var(--surface-card);
+}

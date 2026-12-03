@@ -163,14 +163,14 @@ export function buildUnifiedSetupPrompt({
     sections.push(`2. Add a separate Streamable HTTP MCP server named "insight" for Stovo Insight search.\nMCP URL: ${insightMcpUrl}\nThis connects directly to Stovo Insight, not through the Messenger Space URL. Complete Insight's OAuth sign-in if prompted. Do not reuse the Messenger bearer token for Insight.`);
   }
 
-  if (client === "codex") {
-    sections.push(`Incoming ${formattedAlias} messages require the Local Codex Bridge to be configured for Messenger and running; the MCP server alone does not start a background listener. Set it up yourself using the published Messenger-only source: git clone --branch ao/stovo-mcp-setup/messenger-only-bridge --single-branch https://github.com/stovo-team/stovo-connector.git stovo-connector. Inspect its README, config.example.json and source first. The bridge connects directly to Messenger REST and Socket.IO using a dedicated Messenger account; do not reuse the MCP bearer token. Copy config.example.json to a private config, set trigger to ${formattedAlias}, and configure the Messenger URLs, botUserId, allowed chat, workspace, approverIds, tokenFile, stateFile and isolated codexHome. Ask only for values that cannot be established locally. Keep the account access and refresh tokens in a mode 0600 private token file, never in chat or config.json. Check Node.js 22+, Codex app-server and the required managed approval policy; do not bypass that policy. If a prerequisite or credential is missing, state exactly what is missing and how to provide it safely. Start the bridge from its checkout with npm start -- ./config.json, verify it remains running, and report any error. If supported, arrange a user service to restart it on failure and login; otherwise give the exact manual start command. Do not claim the bridge is connected until verified.`);
+  if (client === "codex" || client === "claude_code") {
+    sections.push(`${client === "codex" ? "" : "If this client is Codex, set up the Local Codex Bridge. "}Incoming ${formattedAlias} messages require the Local Codex Bridge to be configured for Messenger and running; the MCP server alone does not start a background listener. Set it up yourself using the published Messenger-only source: git clone --branch ao/stovo-mcp-setup/messenger-only-bridge --single-branch https://github.com/stovo-team/stovo-connector.git stovo-connector. Inspect its README, config.example.json and source first. The bridge connects directly to Messenger REST and Socket.IO using a dedicated Messenger account; do not reuse the MCP bearer token. Copy config.example.json to a private config, set trigger to ${formattedAlias}, and configure the Messenger URLs, botUserId, allowed chat, workspace, approverIds, tokenFile, stateFile and isolated codexHome. Ask only for values that cannot be established locally. Keep the account access and refresh tokens in a mode 0600 private token file, never in chat or config.json. Check Node.js 22+, Codex app-server and the required managed approval policy; do not bypass that policy. If a prerequisite or credential is missing, state exactly what is missing and how to provide it safely. Start the bridge from its checkout with npm start -- ./config.json, verify it remains running, and report any error. If supported, arrange a user service to restart it on failure and login; otherwise give the exact manual start command. Do not claim the bridge is connected until verified.`);
   }
 
   sections.push(
     (client === "codex"
       ? `After saving the config, do not try to reload or check MCP tools in this current session: it cannot load the new server. Finish any bridge setup you can, then tell me to restart Codex and start a new session. Give me this exact follow-up prompt to send in that new session: "Call stovo_connection_status and report whether Stovo Messenger is ready." Do not call stovo_connection_status in this session or claim the connection is ready without a successful status result. In the new session, call stovo_connection_status exactly once and report whether it is ready. Ask me to send a test message beginning with ${formattedAlias} in the allowed chat, then report whether the bridge received it. Do not list chats, read history, or send messages during MCP verification.\n\n`
-      : `After saving, restart or reload the current coding agent if needed. Once the server's tools are available, call stovo_connection_status exactly once and report whether it is ready. Do not list chats, read history, send messages, or perform any other verification or action.\n\n`) +
+      : `After saving, restart or reload the current coding agent if needed. Once the server's tools are available, call stovo_connection_status exactly once and report whether it is ready. If this client is Codex, also ask me to send a test mention beginning with ${formattedAlias} in the allowed chat and report whether the local bridge received it. Do not list chats, read history, or send messages during MCP verification.\n\n`) +
       `Agent instructions:\n` +
       `- You are connected to Stovo Messenger as ${formattedAlias} only after stovo_connection_status reports ready.\n` +
       `- Use the stovo-messenger MCP server for chat operations during an active Codex session.\n` +
@@ -549,7 +549,17 @@ export default function MCPConnectorsPanel({
             </div>
           </div>
 
-          <div className="mcp-copy-field">
+          <div className="mcp-setup-block">
+            <strong>{copy.nativeAgentSetup}</strong>
+            <p className="muted-text">{copy.onboardingAgentDescription}</p>
+            <ol className="mcp-setup-steps">
+              {setupSteps.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+          </div>
+
+          <div className="mcp-copy-field mcp-primary-prompt">
             <div className="mcp-copy-field-label">
               <span>{copy.setupPrompt}</span>
               <button
@@ -564,7 +574,7 @@ export default function MCPConnectorsPanel({
                 {copied === "prompt" ? copy.copied : copy.copy}
               </button>
             </div>
-            <textarea className="mcp-setup-prompt" readOnly rows={6} value={secret.setupPrompt} />
+            <textarea className="mcp-setup-prompt" aria-label={copy.setupPrompt} readOnly rows={6} value={secret.setupPrompt} onFocus={(event) => event.currentTarget.select()} />
           </div>
 
           <div className="mcp-copy-field">
@@ -639,16 +649,6 @@ export default function MCPConnectorsPanel({
               </button>
             </div>
             <code>{secret.token}</code>
-          </div>
-
-          <div className="mcp-setup-block">
-            <strong>{copy.nativeAgentSetup}</strong>
-            <p className="muted-text">{copy.onboardingAgentDescription}</p>
-            <ol className="mcp-setup-steps">
-              {setupSteps.map((step) => (
-                <li key={step}>{step}</li>
-              ))}
-            </ol>
           </div>
 
           {showCli && secret.provider !== "codex" && (
@@ -851,7 +851,7 @@ export default function MCPConnectorsPanel({
                   <div className="public-access-actions">
                     <button
                       type="button"
-                      className="icon-button mcp-icon-button"
+                      className="icon-button mcp-icon-button mcp-configure-button"
                       onClick={() => beginEdit(connector)}
                       title={copy.configure}
                       aria-label={copy.configureConnection}

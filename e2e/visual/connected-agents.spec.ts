@@ -38,6 +38,7 @@ for (const scenario of shellScenarios) {
 
     await expect(page.getByRole("heading", { level: 1, name: pageTitle })).toBeVisible();
     await expect(page.getByLabel(nicknameLabel)).toBeVisible();
+    await expect(page.locator(".mcp-local-codex-admin-section")).toHaveCount(0);
     await expect(page.locator(".mcp-provider-choice")).toHaveCount(0);
     await expect(page.locator(".mcp-provider-tab")).toHaveCount(0);
     await expect(page.getByText(insightLabel)).toBeVisible();
@@ -52,11 +53,12 @@ for (const scenario of shellScenarios) {
     await expect(page.getByText(scenario.locale === "ru" ? "Настройка: Researcher" : "Set up Researcher")).toBeVisible();
     await expect(page.locator(".mcp-secret-card .mcp-setup-prompt")).toHaveCount(1);
     await expect(page.locator(".mcp-secret-card .mcp-setup-prompt")).toHaveValue(/Connect your coding agent/);
-    await expect(page.locator(".mcp-secret-card .mcp-setup-prompt")).toHaveValue(/call stovo_connection_status once/);
+    await expect(page.locator(".mcp-secret-card .mcp-setup-prompt")).toHaveValue(/call stovo_connection_status exactly once/);
     await expect(page.locator(".mcp-secret-card .mcp-setup-prompt")).toHaveValue(/Do not reuse the Messenger bearer token for Insight/);
     await expect(page.locator(".mcp-secret-card .mcp-setup-prompt")).not.toHaveValue(/claude mcp add|codex mcp add|stovo_list_chats/i);
-    await expect(page.locator(".mcp-setup-steps")).toContainText("coding agent's MCP settings");
+    await expect(page.locator(".mcp-setup-steps")).toContainText(scenario.locale === "ru" ? "настройки MCP" : "MCP settings");
     await expect(page.locator(".mcp-setup-steps")).toContainText("Streamable HTTP");
+    await expect(page.locator(".mcp-setup-steps")).toContainText(scenario.locale === "ru" ? "локальный мост" : "local bridge");
     await expect(page.locator(".mcp-setup-steps")).toContainText(scenario.locale === "ru" ? "не добавляйте env" : "do not add env");
     await expect(page.getByText(scenario.locale === "ru" ? "ШАГ 3 ИЗ 3" : "STEP 3 OF 3")).toHaveCount(0);
     await expect(page.getByRole("button", { name: scenario.locale === "ru" ? "Готово" : "Done", exact: true })).toBeVisible();
@@ -95,10 +97,20 @@ test("Connected Agents settings dialog has an opaque surface", async ({ page }, 
   await page.locator(".mcp-tag").filter({ hasText: "Planning Team" }).locator("input").check();
   await page.getByRole("button", { name: "Create connection" }).click();
   await page.getByRole("button", { name: "Done", exact: true }).click();
-  await page.getByRole("button", { name: /Configure connection/i }).click();
+  const settingsButton = page.getByRole("button", { name: /Configure connection/i });
+  const buttonStyle = () => settingsButton.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return [style.backgroundColor, style.borderColor, style.color];
+  });
+  await page.mouse.move(0, 0);
+  const restingStyle = await buttonStyle();
+  await settingsButton.hover();
+  await expect.poll(buttonStyle).toEqual(restingStyle);
+  await settingsButton.click();
 
   const dialog = page.getByRole("dialog", { name: "Configure codex" });
   await expect(dialog).toBeVisible();
+  await expect.poll(() => dialog.evaluate((element) => getComputedStyle(element).padding)).toBe("24px");
   await expect.poll(() => dialog.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(28, 28, 30)");
   await screenshot(page, info, scenario);
 });

@@ -242,6 +242,13 @@ describe("MCPConnectorsPanel Russian localization and setup prompt", () => {
     expect(result.prompt).not.toContain(result.insightCommand);
   });
 
+  it("includes conditional local bridge setup in the generic coding-agent prompt", () => {
+    const { prompt } = buildUnifiedSetupPrompt({ alias: "researcher", provider: "claude_code", mcpUrl: "https://example.com/mcp", token: "secret", allowInsightSearch: false });
+    expect(prompt).toContain("If this client is Codex, set up the Local Codex Bridge");
+    expect(prompt).toContain("trigger to @researcher");
+    expect(prompt).toContain("verify it remains running");
+  });
+
   it("keeps the optional client CLI command separate from the generic prompt", () => {
     const result = buildUnifiedSetupPrompt({
       alias: "codex",
