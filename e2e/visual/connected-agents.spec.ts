@@ -56,11 +56,15 @@ for (const scenario of shellScenarios) {
     await expect(page.locator(".mcp-secret-card .mcp-setup-prompt")).toHaveValue(/call stovo_connection_status exactly once/);
     await expect(page.locator(".mcp-secret-card .mcp-setup-prompt")).toHaveValue(/Do not reuse the Messenger bearer token for Insight/);
     await expect(page.locator(".mcp-secret-card .mcp-setup-prompt")).not.toHaveValue(/claude mcp add|codex mcp add|stovo_list_chats/i);
+    await page.locator(".mcp-wizard-details summary").click();
     await expect(page.locator(".mcp-setup-steps")).toContainText(scenario.locale === "ru" ? "настройки MCP" : "MCP settings");
     await expect(page.locator(".mcp-setup-steps")).toContainText("Streamable HTTP");
     await expect(page.locator(".mcp-setup-steps")).toContainText(scenario.locale === "ru" ? "локальный мост" : "local bridge");
     await expect(page.locator(".mcp-setup-steps")).toContainText(scenario.locale === "ru" ? "не добавляйте env" : "do not add env");
-    await expect(page.getByText(scenario.locale === "ru" ? "ШАГ 3 ИЗ 3" : "STEP 3 OF 3")).toHaveCount(0);
+    await expect(page.locator(".mcp-wizard-step-tab")).toHaveCount(4);
+    await page.locator(".mcp-wizard-step-tab").nth(2).click();
+    await expect(page.locator(".mcp-onboarding-step")).toContainText("Local Codex Bridge");
+    await expect(page.locator(".mcp-onboarding-step")).toContainText("npm start -- ./config.json");
     await expect(page.getByRole("button", { name: scenario.locale === "ru" ? "Готово" : "Done", exact: true })).toBeVisible();
     await screenshot(page, info, { ...scenario, id: `CA-onboarding-${scenario.id}` });
   });
