@@ -1,6 +1,12 @@
 package http
 
-import "testing"
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
 
 func TestSourceV2ConsentAcceptsIndependentCodexAndReplyGrants(t *testing.T) {
 	for grant, enabled := range map[string]bool{"codex": true, "reply": false} {
@@ -38,5 +44,49 @@ func TestSourceV2ConsentScopeRequiresExplicitConfirmationForAllChats(t *testing.
 				t.Fatalf("validSourceV2ConsentScope(%q, %q, %v) = %v, want %v", test.kind, test.chatID, test.confirmed, got, test.want)
 			}
 		})
+	}
+}
+
+func TestSourceV2ConsentClientCanOnlyRevokeWholeConnection(t *testing.T) {
+	var userAuthCalls, clientRevokeCalls int
+	var revokedConnection string
+	handler := NewIntelligenceSourceV2ConsentHandler(IntelligenceSourceV2ConsentHandlerConfig{
+		Authenticate: func(*http.Request) (IntelligenceSourceV2ConsentPrincipal, error) {
+			userAuthCalls++
+			return IntelligenceSourceV2ConsentPrincipal{UserID: "user", FamilyID: "family"}, nil
+		},
+		Operations: IntelligenceSourceV2ConsentOperations{
+			Revoke: func(context.Context, *http.Request, IntelligenceSourceV2ConsentPrincipal, string, string) error {
+				return nil
+			},
+			RevokeClient: func(_ context.Context, _ *http.Request, clientID, clientSecret, connectionID string) error {
+				if clientID != "trusted-client" || clientSecret != "trusted-secret" {
+					t.Fatalf("client credentials = %q / %q", clientID, clientSecret)
+				}
+				clientRevokeCalls++
+				revokedConnection = connectionID
+				return nil
+			},
+		},
+	})
+	request := httptest.NewRequest(http.MethodPost, "/revoke", strings.NewReader(`{"connection_id":"source-1","grant":"connection"}`))
+	request.SetBasicAuth("trusted-client", "trusted-secret")
+	request.Header.Set("Content-Type", "application/json")
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, request)
+	if response.Code != http.StatusOK || response.Body.String() != `{"revoked":true}`+"\n" {
+		t.Fatalf("client revoke response = %d %q", response.Code, response.Body.String())
+	}
+	if clientRevokeCalls != 1 || revokedConnection != "source-1" || userAuthCalls != 0 {
+		t.Fatalf("client revoke calls=%d id=%q user auth calls=%d", clientRevokeCalls, revokedConnection, userAuthCalls)
+	}
+
+	request = httptest.NewRequest(http.MethodPost, "/revoke", strings.NewReader(`{"connection_id":"source-1","grant":"read"}`))
+	request.SetBasicAuth("trusted-client", "trusted-secret")
+	request.Header.Set("Content-Type", "application/json")
+	response = httptest.NewRecorder()
+	handler.ServeHTTP(response, request)
+	if response.Code != http.StatusBadRequest || clientRevokeCalls != 1 {
+		t.Fatalf("client grant revoke response = %d calls=%d", response.Code, clientRevokeCalls)
 	}
 }

@@ -224,7 +224,7 @@ describe("MCPConnectorsPanel Russian localization and setup prompt", () => {
 
     await act(async () => nextButton()!.click());
     expect(container.textContent).toContain("ШАГ 3 ИЗ 4");
-    const setupCommand = "git clone --branch ao/stovo-mcp-setup/messenger-only-bridge --single-branch https://github.com/stovo-team/stovo-connector.git stovo-connector && cd stovo-connector && node bin/stovo-connector.mjs setup";
+    const setupCommand = "git clone --depth 1 --single-branch https://github.com/stovo-team/stovo-connector.git stovo-connector && cd stovo-connector && node bin/stovo-connector.mjs setup";
     expect(container.textContent).toContain(setupCommand);
     expect(container.querySelectorAll(".mcp-onboarding-step .mcp-copy-field")).toHaveLength(1);
     expect(container.querySelector(".mcp-onboarding-step textarea")).toBeNull();

@@ -95,20 +95,37 @@ func (h *IntelligenceSourceV2ConsentHandler) token(w stdhttp.ResponseWriter, r *
 
 func (h *IntelligenceSourceV2ConsentHandler) revoke(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	setSourceV2ConsentNoStore(w)
-	principal, ok := h.authenticate(w, r)
-	if !ok {
-		return
-	}
 	var request struct {
 		ConnectionID string `json:"connection_id"`
 		Grant        string `json:"grant"`
 	}
-	if err := decodeSourceV2ConsentJSON(w, r, &request); err != nil || strings.TrimSpace(request.ConnectionID) == "" || len(request.ConnectionID) > 256 || (request.Grant != "" && request.Grant != "connection" && !validSourceV2ConsentGrant(request.Grant)) || h.config.Operations.Revoke == nil {
+	clientID, clientSecret, hasClientAuth := r.BasicAuth()
+	userRevoke := !hasClientAuth && h.config.Operations.Revoke != nil
+	clientRevoke := hasClientAuth && h.config.Operations.RevokeClient != nil
+	if err := decodeSourceV2ConsentJSON(w, r, &request); err != nil || strings.TrimSpace(request.ConnectionID) == "" || len(request.ConnectionID) > 256 || (request.Grant != "" && request.Grant != "connection" && !validSourceV2ConsentGrant(request.Grant)) || (!userRevoke && !clientRevoke) {
 		writeSourceV2ConsentError(w, stdhttp.StatusBadRequest, "invalid_request")
 		return
 	}
+	// A confidential source client may only revoke an entire connection. Grant
+	// changes remain an explicit user action from the Messenger interface.
 	ctx, cancel := context.WithTimeout(r.Context(), h.config.Timeout)
 	defer cancel()
+	if hasClientAuth {
+		if len(r.Header.Values("Authorization")) != 1 || request.Grant != "connection" {
+			writeSourceV2ConsentError(w, stdhttp.StatusBadRequest, "invalid_request")
+			return
+		}
+		if err := h.config.Operations.RevokeClient(ctx, r, clientID, clientSecret, request.ConnectionID); err != nil {
+			writeSourceV2ConsentOperationError(w, err)
+			return
+		}
+		writeSourceV2ConsentJSON(w, stdhttp.StatusOK, map[string]bool{"revoked": true})
+		return
+	}
+	principal, ok := h.authenticate(w, r)
+	if !ok {
+		return
+	}
 	grant := request.Grant
 	if grant == "connection" {
 		grant = ""

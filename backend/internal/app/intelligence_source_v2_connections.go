@@ -66,6 +66,54 @@ func (s *Server) revokeIntelligenceSourceV2Connection(ctx context.Context, _ *ht
 	}
 	return nil
 }
+
+// revokeIntelligenceSourceV2ConnectionAsClient lets the configured Intelligence
+// service revoke the exact Messenger-issued connection when its user deletes
+// the local link. Client authentication is required and the owner is resolved
+// from the connection record, never supplied by the caller.
+func (s *Server) revokeIntelligenceSourceV2ConnectionAsClient(ctx context.Context, request *http.Request, clientID, clientSecret, connectionID string) error {
+	if err := s.requireIntelligenceSourceV2ConsentEnabled(); err != nil {
+		return err
+	}
+	if err := s.intelligenceSourceV2ConsentRateLimit(ctx, request, "client-revoke", 30); err != nil {
+		return err
+	}
+	if err := s.validateIntelligenceSourceV2ClientAuthentication(clientID, clientSecret); err != nil {
+		return err
+	}
+	if strings.TrimSpace(connectionID) == "" || len(connectionID) > 256 {
+		return httptransport.ErrIntelligenceSourceV2ConsentInvalidRequest
+	}
+	var principal httptransport.IntelligenceSourceV2ConsentPrincipal
+	var revokedAt sql.NullTime
+	err := s.sqlDB.QueryRowContext(ctx, `
+		SELECT c.principal_user_id,i.family_id,c.revoked_at
+		FROM public.intelligence_source_v2_connections c
+		JOIN public.intelligence_installations i ON i.id=c.installation_id AND i.enabled
+		WHERE c.id=$1`, connectionID).Scan(&principal.UserID, &principal.FamilyID, &revokedAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return httptransport.ErrIntelligenceSourceV2ConsentNotFound
+	}
+	if err != nil {
+		return httptransport.ErrIntelligenceSourceV2ConsentUnavailable
+	}
+	if revokedAt.Valid {
+		return nil
+	}
+	persistence := s.intelligenceSourceV2Persistence()
+	if persistence == nil {
+		return httptransport.ErrIntelligenceSourceV2ConsentUnavailable
+	}
+	err = persistence.Revoke(ctx, connectionID, principal.UserID, "", s.intelligenceOIDCNow())
+	if errors.Is(err, adapterintelligencesourcev2.ErrNotFound) {
+		return httptransport.ErrIntelligenceSourceV2ConsentNotFound
+	}
+	if err != nil {
+		return httptransport.ErrIntelligenceSourceV2ConsentUnavailable
+	}
+	return nil
+}
+
 func (s *Server) requireIntelligenceSourceV2ConsentEnabled() error {
 	if s.sqlDB == nil || !s.cfg.IntelligenceSourceEnabled || !s.cfg.IntelligenceOIDCEnabled || s.cfg.IntelligenceOIDCClientID == "" || s.cfg.IntelligenceOIDCClientSecret == "" || len(s.cfg.IntelligenceOIDCRedirectURIs) == 0 {
 		return httptransport.ErrIntelligenceSourceV2ConsentUnavailable

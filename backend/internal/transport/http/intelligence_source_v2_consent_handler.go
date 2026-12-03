@@ -117,6 +117,7 @@ type IntelligenceSourceV2ConsentOperations struct {
 	Exchange             func(context.Context, *stdhttp.Request, string, string, string, string, string) (IntelligenceSourceV2CredentialResponse, error)
 	Rotate               func(context.Context, *stdhttp.Request, string, string, string, string, string) (IntelligenceSourceV2CredentialResponse, error)
 	Revoke               func(context.Context, *stdhttp.Request, IntelligenceSourceV2ConsentPrincipal, string, string) error
+	RevokeClient         func(context.Context, *stdhttp.Request, string, string, string) error
 	ListConnections      func(context.Context, *stdhttp.Request, IntelligenceSourceV2ConsentPrincipal) ([]IntelligenceSourceV2ConnectionSummary, error)
 }
 
