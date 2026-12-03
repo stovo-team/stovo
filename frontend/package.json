@@ -25,7 +25,7 @@
     "@capacitor/core": "^8.4.0",
     "@excalidraw/excalidraw": "^0.18.1",
     "@simplewebauthn/browser": "14.0.0",
-    "@vitejs/plugin-react": "^6.0.5",
+    "@vitejs/plugin-react": "^6.3.0",
     "docx-preview": "^0.4.1",
     "dompurify": "^3.5.0",
     "emoji-picker-react": "^5.1.4",
