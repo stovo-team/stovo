@@ -224,9 +224,12 @@ describe("MCPConnectorsPanel Russian localization and setup prompt", () => {
 
     await act(async () => nextButton()!.click());
     expect(container.textContent).toContain("ШАГ 3 ИЗ 4");
-    expect(container.textContent).toContain("npm start -- ./config.json");
-    expect(container.textContent).toContain("git clone --branch ao/stovo-mcp-setup/messenger-only-bridge --single-branch https://github.com/stovo-team/stovo-connector.git stovo-connector");
-    expect(container.textContent).toContain("stovo-connector");
+    const setupCommand = "git clone --branch ao/stovo-mcp-setup/messenger-only-bridge --single-branch https://github.com/stovo-team/stovo-connector.git stovo-connector && cd stovo-connector && node bin/stovo-connector.mjs setup";
+    expect(container.textContent).toContain(setupCommand);
+    expect(container.querySelectorAll(".mcp-onboarding-step .mcp-copy-field")).toHaveLength(1);
+    expect(container.querySelector(".mcp-onboarding-step textarea")).toBeNull();
+    expect(container.textContent).not.toContain("npm start -- ./config.json");
+    expect(container.textContent).not.toMatch(/config\.example\.json|tokenFile|approverIds/);
 
     await act(async () => nextButton()!.click());
     expect(container.textContent).toContain("ШАГ 4 ИЗ 4");
@@ -239,8 +242,8 @@ describe("MCPConnectorsPanel Russian localization and setup prompt", () => {
 
   it("sets up the bridge for the requested alias and gives a restart verification prompt", () => {
     const { prompt } = buildUnifiedSetupPrompt({ alias: "codex", provider: "codex", mcpUrl: "https://example.com/mcp", token: "secret", allowInsightSearch: false });
-    expect(prompt).toContain("trigger to @codex");
-    expect(prompt).toContain("npm start -- ./config.json");
+    expect(prompt).toContain("node bin/stovo-connector.mjs setup");
+    expect(prompt).not.toMatch(/config\.example\.json|tokenFile|botUserId|npm start/);
     expect(prompt).toContain("restart Codex");
     expect(prompt).toContain("do not try to reload or check MCP tools in this current session");
     expect(prompt).toContain("Do not call stovo_connection_status in this session");
@@ -262,8 +265,8 @@ describe("MCPConnectorsPanel Russian localization and setup prompt", () => {
     expect(result.insightCommand).toBe("codex mcp add insight --url https://intel.stovo.cc/mcp/");
     expect(result.prompt).not.toContain("Insight");
     expect(result.prompt).toContain("Local Codex Bridge to be configured for Messenger and running");
-    expect(result.prompt).toContain("connects directly to Messenger REST and Socket.IO");
-    expect(result.prompt).toContain("do not reuse the MCP bearer token");
+    expect(result.prompt).toContain("reads this MCP connection from the Codex config");
+    expect(result.prompt).toContain("never ask for account tokens");
     expect(result.prompt).toContain("does not start a background listener");
     expect(result.prompt).toContain("Connect Codex to Stovo Messenger");
     expect(result.prompt).toContain(result.messengerMcpCommand);
@@ -273,8 +276,8 @@ describe("MCPConnectorsPanel Russian localization and setup prompt", () => {
   it("includes conditional local bridge setup in the generic coding-agent prompt", () => {
     const { prompt } = buildUnifiedSetupPrompt({ alias: "researcher", provider: "claude_code", mcpUrl: "https://example.com/mcp", token: "secret", allowInsightSearch: false });
     expect(prompt).toContain("If this client is Codex, set up the Local Codex Bridge");
-    expect(prompt).toContain("trigger to @researcher");
-    expect(prompt).toContain("verify it remains running");
+    expect(prompt).toContain("node bin/stovo-connector.mjs setup");
+    expect(prompt).toContain("@researcher");
   });
 
   it("keeps the optional client CLI command separate from the generic prompt", () => {

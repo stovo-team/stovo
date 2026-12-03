@@ -602,6 +602,9 @@ func (s *Server) mcpConnectionStatus(ctx context.Context, _ mcp.CallToolRequest)
 		"connector": map[string]any{
 			"id": connector.ID, "name": connector.Name, "allowedChatCount": len(connector.AllowedChatIDs),
 			"chatListingEnabled": connector.Permissions.Has(mcpPermChatsList),
+			// Identity of the connector's own messages and the person who created it;
+			// the local Codex bridge uses them to ignore its replies and to default the approver.
+			"actorUserId": connector.ActorUserID, "alias": connector.Alias, "createdBy": connector.CreatedBy,
 		},
 		"nextAction": action,
 	})

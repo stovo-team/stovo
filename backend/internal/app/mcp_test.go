@@ -242,6 +242,11 @@ func TestMCPConnectorAuthAndPolicy(t *testing.T) {
 		if !strings.Contains(status, `"state":"ready"`) || !strings.Contains(status, `"allowedChatCount":2`) {
 			t.Fatalf("connection status is not actionable: %s", status)
 		}
+		for _, want := range []string{`"actorUserId":"` + created.Connector.ActorUserID + `"`, `"alias":"` + created.Connector.Alias + `"`, `"createdBy":"` + created.Connector.CreatedBy + `"`} {
+			if !strings.Contains(status, want) {
+				t.Fatalf("connection status missing %s: %s", want, status)
+			}
+		}
 		result := mcpCallTool(t, httpServer.URL, created.Token, "stovo_list_chats", map[string]any{})
 		if !strings.Contains(result, chat.ID) {
 			t.Fatalf("list_chats missing allowed chat: %s", result)

@@ -64,19 +64,17 @@ for (const scenario of shellScenarios) {
     await expect(page.locator(".mcp-wizard-step-tab")).toHaveCount(4);
     await page.locator(".mcp-wizard-step-tab").nth(2).click();
     await expect(page.locator(".mcp-onboarding-step")).toContainText("Local Codex Bridge");
-    await expect(page.locator(".mcp-onboarding-step")).toContainText("npm start -- ./config.json");
-    const bridgePrompt = page.locator(".mcp-onboarding-step textarea");
-    await expect(bridgePrompt).toHaveValue(/@researcher/);
-    await expect(bridgePrompt).toHaveValue(/verify it remains running/);
-    const copyBridgePrompt = page.getByRole("button", { name: scenario.locale === "ru" ? "Скопировать запрос настройки моста" : "Copy bridge setup prompt" });
-    await expect(copyBridgePrompt).toBeVisible();
-    await page.evaluate(() => {
-      Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text: string) => { (window as unknown as { copiedBridgePrompt: string }).copiedBridgePrompt = text; } } });
-    });
-    await copyBridgePrompt.click();
-    expect(await page.evaluate(() => (window as unknown as { copiedBridgePrompt: string }).copiedBridgePrompt)).toBe(await bridgePrompt.inputValue());
+    await expect(page.locator(".mcp-onboarding-step")).toContainText("node bin/stovo-connector.mjs setup");
     await expect(page.locator(".mcp-onboarding-step")).toContainText("git clone --branch ao/stovo-mcp-setup/messenger-only-bridge");
-    await expect(page.getByRole("button", { name: scenario.locale === "ru" ? "Скопировать команду клонирования" : "Copy clone command" })).toBeVisible();
+    await expect(page.locator(".mcp-onboarding-step textarea")).toHaveCount(0);
+    await expect(page.locator(".mcp-onboarding-step")).not.toContainText("config.example.json");
+    const copyBridgeSetup = page.getByRole("button", { name: scenario.locale === "ru" ? "Скопировать команду настройки моста" : "Copy bridge setup command" });
+    await expect(copyBridgeSetup).toBeVisible();
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text: string) => { (window as unknown as { copiedBridgeSetup: string }).copiedBridgeSetup = text; } } });
+    });
+    await copyBridgeSetup.click();
+    expect(await page.evaluate(() => (window as unknown as { copiedBridgeSetup: string }).copiedBridgeSetup)).toMatch(/&& node bin\/stovo-connector\.mjs setup$/);
     await expect(page.getByRole("button", { name: scenario.locale === "ru" ? "Готово" : "Done", exact: true })).toBeVisible();
     await screenshot(page, info, { ...scenario, id: `CA-onboarding-${scenario.id}` });
   });
