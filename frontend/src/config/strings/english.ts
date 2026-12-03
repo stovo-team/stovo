@@ -1457,10 +1457,12 @@ export const strings = {
       wizardStep3Title: "Start the Local Codex Bridge (optional, for @mentions)",
       wizardStep3Description: "MCP only lets Codex access Stovo while you chat with Codex. To make the agent automatically respond to @mentions in Stovo Messenger chats, run the separate Local Codex Bridge on your computer:",
       wizardBridgeSteps: (alias: string) => [
-        "If you pasted the full prompt from Step 1 into Codex, it already received instructions to clone https://github.com/stovo-team/stovo-connector.git and prepare config.json.",
+        "Copy the prompt below into Codex to have it configure and start the bridge, or follow the manual steps below.",
         `For manual setup, copy config.example.json to config.json (dedicated bot account, trigger "${alias}", allowed chat, workspace, approverIds, tokenFile) and install /etc/codex/requirements.toml.`,
         "Start the bridge in your terminal with the command below. If you only need Stovo tools inside Codex sessions, you can skip this step.",
       ],
+      wizardBridgePromptLabel: "Prompt for Codex",
+      wizardCopyBridgePrompt: "Copy bridge setup prompt",
       wizardBridgeStartCommandLabel: "Bridge start command",
       wizardCopyBridgeStartCommand: "Copy bridge start command",
       wizardStep4Title: "Test and finish",

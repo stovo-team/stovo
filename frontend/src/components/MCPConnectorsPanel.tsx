@@ -121,6 +121,11 @@ function ChatTypeIcon({ type }: { type: Chat["type"] }) {
   );
 }
 
+export function buildLocalBridgeSetupPrompt(alias: string): string {
+  const formattedAlias = formatMCPAlias(alias) || `@${alias}`;
+  return `Set up the Local Codex Bridge on this computer for ${formattedAlias}. Do the setup yourself, rather than only explaining commands. Inspect any existing checkout and configuration first, preserve unrelated files, and request specific permission if needed. Ask only for missing information; never ask for account tokens in chat.\n\nIncoming ${formattedAlias} messages require the Local Codex Bridge to be configured for Messenger and running; the MCP server alone does not start a background listener. Set it up yourself using the published Messenger-only source: git clone --branch ao/stovo-mcp-setup/messenger-only-bridge --single-branch https://github.com/stovo-team/stovo-connector.git stovo-connector. Inspect its README, config.example.json and source first. The bridge connects directly to Messenger REST and Socket.IO using a dedicated Messenger account; do not reuse the MCP bearer token. Copy config.example.json to a private config, set trigger to ${formattedAlias}, and configure the Messenger URLs, botUserId, allowed chat, workspace, approverIds, tokenFile, stateFile and isolated codexHome. Ask only for values that cannot be established locally. Keep the account access and refresh tokens in a mode 0600 private token file, never in chat or config.json. Check Node.js 22+, Codex app-server and the required managed approval policy; do not bypass that policy. If a prerequisite or credential is missing, state exactly what is missing and how to provide it safely. Start the bridge from its checkout with npm start -- ./config.json, verify it remains running, and report any error. If supported, arrange a user service to restart it on failure and login; otherwise give the exact manual start command. Do not claim the bridge is connected until verified.`;
+}
+
 export function buildUnifiedSetupPrompt({
   alias,
   provider,
@@ -164,7 +169,7 @@ export function buildUnifiedSetupPrompt({
   }
 
   if (client === "codex" || client === "claude_code") {
-    sections.push(`${client === "codex" ? "" : "If this client is Codex, set up the Local Codex Bridge. "}Incoming ${formattedAlias} messages require the Local Codex Bridge to be configured for Messenger and running; the MCP server alone does not start a background listener. Set it up yourself using the published Messenger-only source: git clone --branch ao/stovo-mcp-setup/messenger-only-bridge --single-branch https://github.com/stovo-team/stovo-connector.git stovo-connector. Inspect its README, config.example.json and source first. The bridge connects directly to Messenger REST and Socket.IO using a dedicated Messenger account; do not reuse the MCP bearer token. Copy config.example.json to a private config, set trigger to ${formattedAlias}, and configure the Messenger URLs, botUserId, allowed chat, workspace, approverIds, tokenFile, stateFile and isolated codexHome. Ask only for values that cannot be established locally. Keep the account access and refresh tokens in a mode 0600 private token file, never in chat or config.json. Check Node.js 22+, Codex app-server and the required managed approval policy; do not bypass that policy. If a prerequisite or credential is missing, state exactly what is missing and how to provide it safely. Start the bridge from its checkout with npm start -- ./config.json, verify it remains running, and report any error. If supported, arrange a user service to restart it on failure and login; otherwise give the exact manual start command. Do not claim the bridge is connected until verified.`);
+    sections.push(`${client === "codex" ? "" : "If this client is Codex, set up the Local Codex Bridge. "}${buildLocalBridgeSetupPrompt(alias)}`);
   }
 
   sections.push(
@@ -241,7 +246,7 @@ export default function MCPConnectorsPanel({
   const [editChatIds, setEditChatIds] = useState<string[]>([]);
   const [secret, setSecret] = useState<SecretReveal | null>(null);
   const [onboardingStep, setOnboardingStep] = useState(1);
-  const [copied, setCopied] = useState<"token" | "prompt" | "url" | "cli" | "messenger" | "insight" | "verify" | "bridge" | null>(null);
+  const [copied, setCopied] = useState<"token" | "prompt" | "url" | "cli" | "messenger" | "insight" | "verify" | "bridge" | "bridgePrompt" | null>(null);
   const [showCli, setShowCli] = useState(false);
   const onboardingHeadingRef = useRef<HTMLHeadingElement>(null);
 
@@ -405,7 +410,7 @@ export default function MCPConnectorsPanel({
     }
   }
 
-  async function handleCopy(kind: "token" | "prompt" | "url" | "cli" | "messenger" | "insight" | "verify" | "bridge", value: string) {
+  async function handleCopy(kind: "token" | "prompt" | "url" | "cli" | "messenger" | "insight" | "verify" | "bridge" | "bridgePrompt", value: string) {
     const ok = await copyText(value);
     if (!ok) {
       onError(copy.copyFailed);
@@ -763,6 +768,17 @@ export default function MCPConnectorsPanel({
                     <li key={step}>{step}</li>
                   ))}
                 </ol>
+
+                <div className="mcp-copy-field mcp-primary-prompt">
+                  <div className="mcp-copy-field-label">
+                    <span>{copy.wizardBridgePromptLabel}</span>
+                    <button type="button" className="mcp-inline-copy" onClick={() => void handleCopy("bridgePrompt", buildLocalBridgeSetupPrompt(secret.alias))} aria-label={copy.wizardCopyBridgePrompt}>
+                      <span className="ms-icon ms-icon--18" aria-hidden>content_copy</span>
+                      {copied === "bridgePrompt" ? copy.copied : copy.copy}
+                    </button>
+                  </div>
+                  <textarea className="mcp-setup-prompt" aria-label={copy.wizardBridgePromptLabel} readOnly rows={6} value={buildLocalBridgeSetupPrompt(secret.alias)} onFocus={(event) => event.currentTarget.select()} />
+                </div>
 
                 <div className="mcp-copy-field">
                   <div className="mcp-copy-field-label">
