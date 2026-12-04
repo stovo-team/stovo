@@ -64,7 +64,7 @@ describe("messageState", () => {
     const merged = mergeIncomingMessage([pending], incoming);
     expect(merged).toHaveLength(1);
     expect(merged[0].id).toBe("server-1");
-    expect(merged[0].clientMessageId).toBeUndefined();
+    expect(merged[0].clientMessageId).toBe("client-1");
   });
 
   it("keeps one call history event when multiple server events share a room", () => {
@@ -120,7 +120,7 @@ describe("messageState", () => {
       attachments: [{ id: "file-1" } as Message["attachments"][number]]
     }));
     expect(attached[0].deliveryState).toBeUndefined();
-    expect(attached[0].clientMessageId).toBeUndefined();
+    expect(attached[0].clientMessageId).toBe("client-attachment");
   });
 
   it("merges message lists by id and sorts by createdAt", () => {
@@ -129,7 +129,7 @@ describe("messageState", () => {
     expect(mergeMessageLists([b], [a]).map((m) => m.id)).toEqual(["a", "b"]);
   });
 
-  it("clears the optimistic sending state when replica sync confirms the message", () => {
+  it("clears the optimistic sending state while preserving the mounted message key", () => {
     const pending = baseMessage({
       id: "pending:client-1",
       clientMessageId: "client-1",
@@ -146,7 +146,7 @@ describe("messageState", () => {
     expect(merged).toHaveLength(1);
     expect(merged[0]).toMatchObject({ id: "server-1", content: "confirmed on server" });
     expect(merged[0].deliveryState).toBeUndefined();
-    expect(merged[0].clientMessageId).toBeUndefined();
+    expect(merged[0].clientMessageId).toBe("client-1");
   });
 
   it("replaces and fails pending messages", () => {

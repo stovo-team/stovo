@@ -74,7 +74,10 @@ export function mergeIncomingMessage(current: Message[], incoming: Message) {
         message.type === "mixed" &&
         message.attachments.length === 0
           ? { ...message, clientMessageId, deliveryState: "sending" as const }
-          : message;
+          // Keep the optimistic key after the server confirms the message so
+          // React updates its metadata in place instead of remounting the
+          // entire bubble and replaying its entrance animation.
+          : { ...message, clientMessageId };
       const replaced = current.map((existing, index) => (index === pendingIndex ? replacement : existing));
       const deduped = new Map<string, Message>();
       for (const item of replaced) {
