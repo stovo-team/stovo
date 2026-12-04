@@ -26,7 +26,9 @@ export function IntelligenceConnectionsSettings({ strings, authRequest }: Intell
     setError(null);
     try {
       const result = await loadIntelligenceConnections(authRequest);
-      setConnections(result.connections);
+      // Revoked rows remain in Messenger for its audit history, but a
+      // disconnected integration should disappear from the user's active list.
+      setConnections(result.connections.filter((connection) => connection.revoked_at === null));
     } catch {
       setError(strings.intelligence.connectionsUnavailable);
     } finally {

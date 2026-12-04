@@ -53,6 +53,7 @@ func (s *Server) intelligenceSourceV2ConsentHandler() http.Handler {
 			Exchange:             s.exchangeIntelligenceSourceV2Consent,
 			Rotate:               s.rotateIntelligenceSourceV2Credential,
 			Revoke:               s.revokeIntelligenceSourceV2Connection,
+			RevokeClient:         s.revokeIntelligenceSourceV2ConnectionAsClient,
 			ListConnections:      s.listIntelligenceSourceV2Connections,
 		},
 	})

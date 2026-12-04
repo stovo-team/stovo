@@ -55,4 +55,24 @@ describe("IntelligenceConnectionsSettings", () => {
     await act(async () => container.querySelector<HTMLButtonElement>('button[data-revoke-grant="connection"]')!.click());
     expect(authRequest).toHaveBeenCalledWith("/api/v2/intelligence/revoke", expect.objectContaining({ body: { connection_id: "connection-1", grant: "connection" } }));
   });
+
+  it("removes a revoked connection from the active settings list", async () => {
+    let revoked = false;
+    const authRequest = vi.fn(async (endpoint: string) => {
+      if (endpoint === "/api/v2/intelligence/connections") {
+        return { connections: [{ ...connection, revoked_at: revoked ? "2026-10-11T10:00:00Z" : null }] };
+      }
+      revoked = true;
+      return { revoked: true };
+    });
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    mountedRoots.push(root);
+    await act(async () => root.render(<IntelligenceConnectionsSettings strings={englishStrings} authRequest={authRequest} />));
+    expect(container.textContent).toContain("Project Alpha");
+    await act(async () => container.querySelector<HTMLButtonElement>('button[data-revoke-grant="connection"]')!.click());
+    expect(container.textContent).not.toContain("Project Alpha");
+    expect(container.textContent).toContain(englishStrings.intelligence.noConnections);
+  });
 });
