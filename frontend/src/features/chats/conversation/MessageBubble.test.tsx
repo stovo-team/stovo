@@ -265,14 +265,14 @@ describe("MessageBubble receipt status", () => {
     expect(container.querySelector(".guest-meeting-invitation-plan")?.textContent?.trim()).toBe("In Plans");
   });
 
-  it("renders a clock icon when message is in sending state", () => {
+  it("keeps a sent checkmark visible while the message is sending", () => {
     const message = createMockMessage({ deliveryState: "sending" });
     const container = renderBubble(message);
 
     const clock = container.querySelector(".message-receipt--sending");
-    expect(clock).not.toBeNull();
+    expect(clock).toBeNull();
     const sentCheckmark = container.querySelector("svg.message-receipt--sent");
-    expect(sentCheckmark).toBeNull();
+    expect(sentCheckmark).not.toBeNull();
   });
 
   it("renders a single checkmark when message is delivered to server (sent) in saved messages", () => {

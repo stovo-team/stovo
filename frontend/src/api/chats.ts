@@ -132,6 +132,8 @@ export interface Message {
   reactions: MessageReaction[];
   attachments: FamilyFile[];
   clientMessageId?: string;
+  /** Stable UI identity retained after the server confirms an optimistic message. */
+  renderKey?: string;
   call?: CallHistory | null;
   poll?: Poll | null;
   collection?: MessageCollectionCard | null;

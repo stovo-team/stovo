@@ -64,6 +64,7 @@ export function mergeIncomingMessage(current: Message[], incoming: Message) {
     );
     if (pendingIndex !== -1) {
       const pending = current[pendingIndex];
+      const renderKey = pending.renderKey || pending.clientMessageId || pending.id;
       // `attachmentsPending` messages are broadcast once when their server row
       // is created and again after files are attached. Keep the client id and
       // sending state across the empty intermediate broadcast so the upload can
@@ -73,8 +74,8 @@ export function mergeIncomingMessage(current: Message[], incoming: Message) {
         pending.type === "mixed" &&
         message.type === "mixed" &&
         message.attachments.length === 0
-          ? { ...message, clientMessageId, deliveryState: "sending" as const }
-          : message;
+          ? { ...message, clientMessageId, renderKey, deliveryState: "sending" as const }
+          : { ...message, renderKey };
       const replaced = current.map((existing, index) => (index === pendingIndex ? replacement : existing));
       const deduped = new Map<string, Message>();
       for (const item of replaced) {
@@ -84,7 +85,9 @@ export function mergeIncomingMessage(current: Message[], incoming: Message) {
     }
   }
   if (current.some((existing) => existing.id === message.id)) {
-    return current.map((existing) => (existing.id === message.id ? message : existing));
+    return current.map((existing) =>
+      existing.id === message.id ? { ...message, renderKey: existing.renderKey } : existing
+    );
   }
   return [...current, message];
 }

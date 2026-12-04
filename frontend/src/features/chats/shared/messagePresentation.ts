@@ -320,7 +320,7 @@ export function messageReceiptState(
   message: Pick<Message, "statuses" | "deliveryState">,
   mine: boolean
 ): "sent" | "delivered" | "read" | null {
-  if (!mine || message.deliveryState === "failed" || message.deliveryState === "sending" || message.deliveryState === "scheduled") {
+  if (!mine || message.deliveryState === "failed" || message.deliveryState === "scheduled") {
     return null;
   }
   if (message.statuses.some((status) => status.status === "read")) {

@@ -292,10 +292,10 @@ export function MessageBubble({
   const messageMeta = (
     <span className="message-meta">
       {messageDeliveryLabel(message, mine)}
-      {mine && message.deliveryState === "sending" ? (
+      {mine && message.deliveryState === "failed" ? (
         <Clock3
           aria-label={copy.queuedMessage}
-          className="message-receipt message-receipt--sending"
+          className="message-receipt message-receipt--failed"
           role="img"
           size={14}
         />
