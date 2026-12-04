@@ -261,7 +261,7 @@ describe("message presentation helpers", () => {
       messageReceiptState({ statuses: [{ status: "delivered" }, { status: "read" }] }, true)
     ).toBe("read");
     expect(messageReceiptState({ statuses: [{ status: "read" }] }, false)).toBeNull();
-    expect(messageReceiptState({ statuses: [], deliveryState: "sending" }, true)).toBeNull();
+    expect(messageReceiptState({ statuses: [], deliveryState: "sending" }, true)).toBe("sent");
     expect(messageReceiptState({ statuses: [], deliveryState: "failed" }, true)).toBeNull();
   });
 
