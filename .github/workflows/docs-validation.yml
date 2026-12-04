@@ -144,7 +144,7 @@ jobs:
       - name: Validate docs, Compose, and Helm chart
         run: node --test .github/docs-validation.test.mjs
       - name: Validate OKF repository knowledge
-        uses: left-try/okf-agent@5e13dc594b68e09593959b4d4b12c91b0349504d # v0.4.0
+        uses: left-try/okf-agent@9fced6c4b29ae81620f9980e9f80d77e18063025 # v0.5.0
         with:
           command: validate
           args: .
