@@ -114,7 +114,7 @@ export function MessageList({
 
   const renderMessage = (message: Message, previousMessage: Message | undefined) => (
     <MessageBubble
-      key={message.clientMessageId || message.id}
+      key={message.renderKey || message.clientMessageId || message.id}
       message={message}
       previousMessage={previousMessage}
       currentUserId={currentUser?.id}
@@ -159,7 +159,7 @@ export function MessageList({
       const previousMessage = messageIndex > 0 ? messagesToRender[messageIndex - 1] : messageBeforeList;
 
       return (
-        <Fragment key={message.clientMessageId || message.id}>
+        <Fragment key={message.renderKey || message.clientMessageId || message.id}>
           {shouldShowDateSeparator(message.createdAt, previousMessage?.createdAt) && (
             <div className="date-separator">{formatDateSeparator(message.createdAt)}</div>
           )}
