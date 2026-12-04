@@ -317,7 +317,7 @@
   flex-wrap: wrap;
 }
 
-.insight-status-heading h3 {
+.insight-status-heading h2 {
   margin: 4px 0 2px;
   color: var(--text-primary);
   font-size: var(--font-size-title);
@@ -376,6 +376,183 @@
 
 .insight-actions-row {
   margin-top: 8px;
+}
+
+/* Stovo Insight: give connection state, scope and maintenance actions a clear order. */
+.admin-page .stovo-insight-panel {
+  width: min(100%, 920px);
+  padding: clamp(20px, 3vw, 32px);
+  border-color: color-mix(in srgb, var(--color-accent) 22%, var(--color-border));
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--color-accent) 8%, transparent), transparent 48%),
+    var(--color-surface);
+}
+
+.admin-page .insight-status-card {
+  gap: 24px;
+}
+
+.admin-page .insight-status-header {
+  align-items: center;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.admin-page .insight-status-heading {
+  min-width: 0;
+}
+
+.admin-page .insight-status-heading .mcp-mode-kicker {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 24%, var(--color-border));
+  border-radius: var(--radius-pill);
+  color: var(--color-accent);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+}
+
+.admin-page .insight-status-heading h2 {
+  margin: 12px 0 4px;
+  font-size: var(--font-size-heading);
+  line-height: var(--line-height-tight);
+}
+
+.admin-page .insight-status-heading small {
+  display: block;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-body);
+}
+
+.admin-page .insight-status-header .mcp-status-pill {
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 7px 12px;
+  font-size: var(--font-size-small);
+}
+
+.admin-page .insight-status-body > .muted-text {
+  max-width: 68ch;
+  margin: 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-relaxed);
+}
+
+.admin-page .insight-connection-meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--color-background-panel) 72%, transparent);
+  border-color: var(--color-border);
+  border-radius: var(--radius-surface);
+}
+
+.admin-page .insight-meta-row {
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 16px;
+  line-height: var(--line-height-body);
+}
+
+.admin-page .insight-meta-row + .insight-meta-row {
+  border-left: 1px solid var(--color-border);
+}
+
+.admin-page .insight-meta-row strong,
+.admin-page .insight-meta-row > span:last-child {
+  overflow-wrap: break-word;
+}
+
+.admin-page .insight-meta-label {
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-medium);
+}
+
+.admin-page .insight-sync-status-row {
+  min-height: 76px;
+  border-radius: var(--radius-surface);
+}
+
+.admin-page .insight-sync-label-group > .ms-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  place-items: center;
+  border-radius: var(--radius-control);
+  color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+}
+
+.admin-page .insight-sync-label-group p {
+  margin: 3px 0 0;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-body);
+}
+
+.admin-page .insight-actions-row {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-border);
+}
+
+.admin-page .insight-actions-row > .primary-button,
+.admin-page .insight-actions-row > .danger-button {
+  min-height: 44px;
+  padding-inline: 20px;
+  border-radius: var(--radius-control);
+  font-size: var(--font-size-button);
+  font-weight: var(--font-weight-semibold);
+}
+
+@media (max-width: 680px) {
+  .admin-page .stovo-insight-panel {
+    padding: 18px;
+  }
+
+  .admin-page .insight-status-card {
+    gap: 18px;
+  }
+
+  .admin-page .insight-status-header {
+    align-items: flex-start;
+    gap: 14px;
+    padding-bottom: 16px;
+  }
+
+  .admin-page .insight-status-heading h2 {
+    font-size: var(--font-size-heading-small);
+  }
+
+  .admin-page .insight-connection-meta {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-page .insight-meta-row {
+    padding: 12px 14px;
+  }
+
+  .admin-page .insight-meta-row + .insight-meta-row {
+    border-top: 1px solid var(--color-border);
+    border-left: 0;
+  }
+
+  .admin-page .insight-sync-status-row {
+    padding: 12px;
+  }
+
+  .admin-page .insight-actions-row > .primary-button,
+  .admin-page .insight-actions-row > .danger-button {
+    width: 100%;
+  }
 }
 
 .insight-connect-button {

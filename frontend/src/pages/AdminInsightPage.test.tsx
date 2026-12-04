@@ -72,8 +72,10 @@ describe("AdminInsightPage", () => {
 
     expect(container?.textContent).toContain("Stovo Insight");
     expect(container?.textContent).toContain("Подключение базы знаний");
+    expect(container?.querySelector("h2#insight-knowledge-base-title")?.textContent).toBe("Подключение базы знаний");
     expect(container?.textContent).toContain("Согласие Source v2");
     expect(container?.textContent).toContain("Не подключено");
+    expect(container?.querySelector(".mcp-status-pill")?.getAttribute("role")).toBe("status");
     expect(container?.textContent).toContain("Синхронизация сообщений");
     expect(container?.textContent).toContain("Отключена");
     expect(container?.querySelector(".insight-connect-button")?.textContent).toBe("Подключить Space");

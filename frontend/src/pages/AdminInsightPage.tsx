@@ -96,15 +96,15 @@ export default function AdminInsightPage() {
         {error && <p className="error-text" role="alert">{error}</p>}
 
         {canViewAdmin && accessToken && (
-          <section className="admin-panel mcp-section-box stovo-insight-panel">
+          <section className="admin-panel mcp-section-box stovo-insight-panel" aria-labelledby="insight-knowledge-base-title">
             <div className="insight-status-card">
               <div className="insight-status-header">
                 <div className="insight-status-heading">
                   <span className="mcp-mode-kicker">{family?.name ?? copy.thisSpace}</span>
-                  <h3>{copy.knowledgeBaseStatus}</h3>
+                  <h2 id="insight-knowledge-base-title">{copy.knowledgeBaseStatus}</h2>
                   <small className="muted-text">{copy.sourceV2Consent}</small>
                 </div>
-                <span className={`mcp-status-pill ${isConnected ? "is-connected" : "is-disabled"}`}>
+                <span className={`mcp-status-pill ${isConnected ? "is-connected" : "is-disabled"}`} role="status">
                   {isConnected ? copy.connected : copy.notConnected}
                 </span>
               </div>
