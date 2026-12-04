@@ -24,7 +24,7 @@ services:
 
   apprise:
     image: caronc/apprise-api:latest
-    container_name: doco-apprise-messenger
+    container_name: doco-apprise-stovo
     restart: unless-stopped
     environment:
       APPRISE_WORKER_COUNT: "2"
