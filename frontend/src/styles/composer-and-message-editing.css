@@ -1231,9 +1231,9 @@
 }
 
 .message-inline-code {
-  background: color-mix(in oklab, var(--color-palette-0ab18cbd50f0) 92%, transparent);
+  background: color-mix(in oklab, var(--color-palette-0ab18cbd50f0) 40%, var(--color-palette-f2074b6cef37));
   border-radius: var(--radius-control);
-  color: var(--color-palette-f2074b6cef37);
+  color: var(--color-palette-b3fd66482950);
   font-family: var(--font-family-mono);
   font-size: var(--font-size-body);
   padding: 0.1em 0.35em;
