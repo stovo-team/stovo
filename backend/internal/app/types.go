@@ -55,6 +55,7 @@ type familyPublic struct {
 	DefaultLastSeenVisibility        string        `json:"defaultLastSeenVisibility"`
 	DefaultReadReceiptsEnabled       bool          `json:"defaultReadReceiptsEnabled"`
 	DefaultNotificationSettings      string        `json:"defaultNotificationSettings"`
+	DefaultComposerToolbarEnabled    bool          `json:"defaultComposerToolbarEnabled"`
 	TranslationEnabled               bool          `json:"translationEnabled"`
 	CallRecordingEnabled             bool          `json:"callRecordingEnabled"`
 	AINotesEnabled                   bool          `json:"aiNotesEnabled"`

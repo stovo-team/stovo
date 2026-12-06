@@ -1194,7 +1194,14 @@
   white-space: normal;
 }
 
+.message-body .message-list .message-list {
+  margin: 0.15em 0;
+  padding-left: 1.25em;
+}
+
 .message-list-unordered { list-style: disc; }
+.message-list-unordered .message-list-unordered { list-style: circle; }
+.message-list-unordered .message-list-unordered .message-list-unordered { list-style: square; }
 .message-list-ordered { list-style: decimal; }
 
 .message-list-item {
@@ -1231,12 +1238,34 @@
 }
 
 .message-inline-code {
-  background: color-mix(in oklab, var(--color-palette-0ab18cbd50f0) 40%, var(--color-palette-f2074b6cef37));
+  background: var(--color-palette-0ab18cbd50f0);
   border-radius: var(--radius-control);
-  color: var(--color-palette-b3fd66482950);
+  color: var(--color-palette-f2074b6cef37);
   font-family: var(--font-family-mono);
   font-size: var(--font-size-body);
   padding: 0.1em 0.35em;
+}
+
+.message-code-block {
+  background: var(--color-palette-0ab18cbd50f0);
+  border-radius: var(--radius-control);
+  color: var(--color-palette-f2074b6cef37);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-small);
+  line-height: 1.45;
+  margin: 0.35em 0;
+  overflow-x: auto;
+  padding: 0.55em 0.75em;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.message-code-block code {
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  padding: 0;
 }
 
 .message-quote {

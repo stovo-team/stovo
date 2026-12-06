@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Bell, BellOff, CheckCheck, Clock3, Eye, Music, Phone, UserRound, Volume2 } from "lucide-react";
+import { Bell, BellOff, CheckCheck, Clock3, Eye, Music, Phone, Type, UserRound, Volume2 } from "lucide-react";
 
 import { ApiError, getClusterPrefix } from "../api/client";
 import type { Family } from "../api/family";
@@ -89,6 +89,11 @@ export default function AdminDefaultsPage() {
             <span className="settings-row-icon"><CheckCheck size={18} aria-hidden="true" /></span>
             <span><strong>{strings.privacy.readReceipts}</strong></span>
             <input type="checkbox" checked={family?.defaultReadReceiptsEnabled ?? true} disabled={!family || isSaving} onChange={(event) => void save({ defaultReadReceiptsEnabled: event.target.checked })} />
+          </label>
+          <label className="appearance-setting-row">
+            <span className="settings-row-icon"><Type size={18} aria-hidden="true" /></span>
+            <span><strong>{strings.appearance.composerFormattingToolbar}</strong></span>
+            <input type="checkbox" checked={family?.defaultComposerToolbarEnabled ?? false} disabled={!family || isSaving} onChange={(event) => void save({ defaultComposerToolbarEnabled: event.target.checked })} />
           </label>
         </section>
         <section className="admin-defaults-notification-settings"><h2>{strings.admin.defaults.notifications}</h2>

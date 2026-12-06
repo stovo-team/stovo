@@ -5,6 +5,7 @@
 @import "./styles/shared-interactions.css";
 @import "./styles/conversation.css";
 @import "./styles/composer-and-message-editing.css";
+@import "./styles/composer-rich-markdown.css";
 @import "./styles/message-rendering.css";
 @import "./styles/media-attachments.css";
 @import "./styles/image-editors.css";

@@ -671,6 +671,8 @@ export const strings = {
     autoDownloadLimitHelp: "Файлы больше лимита отображаются как метаданные, пока вы не откроете или не сохраните их",
     renderMarkdown: "Рендеринг markdown",
     renderMarkdownHelp: "Жирный, курсив, ссылки, код и многое другое",
+    composerFormattingToolbar: "Панель форматирования",
+    composerFormattingToolbarHelp: "Показывать кнопки форматирования Markdown над полем ввода",
     enterToSend: "Отправка по Enter",
     enterToSendHelp:
       "Вкл: Enter — отправка, Shift+Enter — новая строка. Выкл: Enter — новая строка, Ctrl/Cmd+Enter — отправка",
@@ -1197,8 +1199,8 @@ export const strings = {
       revealSpoiler: "Показать скрытый текст",
       expanded: {
         composeMessage: "Написать сообщение", formattingControls: "Форматирование текста", bold: "Жирный (**текст**)", italic: "Курсив (*текст*)", underline: "Подчёркнутый (<u>текст</u>)",
-        strikethrough: "Зачёркнутый (~~текст~~)", code: "Код (`код`)", spoiler: "Скрытый текст (||текст||)", quote: "Цитата (> текст)", lists: "Списки (маркированный, нумерованный, задачи)",
-        bulletList: "Маркированный список (- пункт)", numberedList: "Нумерованный список (1. пункт)", checklist: "Список задач (- [ ] задача)", headings: "Заголовки (H1–H6)", heading: (level: number, hashes: string) => `Заголовок ${level} (${hashes} текст)`,
+        strikethrough: "Зачёркнутый (~~текст~~)", code: "Код (`код`)", codeBlock: "Блок кода (```код```)", spoiler: "Скрытый текст (||текст||)", quote: "Цитата (> текст)", lists: "Списки (маркированный, нумерованный, задачи)",
+        bulletList: "Маркированный список (- пункт)", numberedList: "Нумерованный список (1. пункт)", checklist: "Список задач (- [ ] задача)", indent: "Увеличить отступ (Tab)", outdent: "Уменьшить отступ (Shift+Tab)", headings: "Заголовки (H1–H6)", heading: (level: number, hashes: string) => `Заголовок ${level} (${hashes} текст)`,
         insertLink: "Вставить ссылку ([текст](адрес))", messagePreview: "Предпросмотр сообщения", shrinkAria: "Свернуть редактор до обычного вида", shrinkTitle: "Свернуть редактор",
         attachedDocuments: (count: number) => `Прикреплённые документы и файлы (${count}):`, removeMedia: (name: string) => `Удалить ${name || "изображение"}`, inlineMedia: "Предпросмотр встроенного медиа",
         placeholder: "Введите сообщение…", attachInline: "Прикрепить изображение, видео или документ в текст", filePicker: "Выбор файла", addEmoji: "Добавить эмодзи", clearText: "Очистить текст",

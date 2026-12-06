@@ -51,6 +51,9 @@ export type ConversationPanelProps = {
   resolvedThemeMode: "light" | "dark";
   videoAutoplay: boolean;
   renderMarkdown: boolean;
+  sendOnEnter?: boolean;
+  showFormattingBar?: boolean;
+  onToggleFormattingBar?: () => void;
   isDockedEmojiPicker: boolean;
   showDockedEmojiPicker: boolean;
   callSession?: CallSessionApi;
@@ -116,6 +119,9 @@ export function ConversationPanel({
   resolvedThemeMode,
   videoAutoplay,
   renderMarkdown,
+  sendOnEnter = true,
+  showFormattingBar = false,
+  onToggleFormattingBar,
   isDockedEmojiPicker,
   showDockedEmojiPicker,
   onOpenChat,
@@ -655,6 +661,10 @@ export function ConversationPanel({
               formattingToolbarAnchor={formattingToolbarAnchor}
               composerIsMultiline={composerIsMultiline}
               composerLineCount={composer.composerLineCount}
+              renderMarkdown={renderMarkdown}
+              sendOnEnter={sendOnEnter}
+              showFormattingBar={showFormattingBar}
+              onToggleFormattingBar={onToggleFormattingBar}
               onEnlargeComposer={() => setComposerEnlargeOpen(true)}
               pendingAttachments={pendingAttachments}
               onRemovePendingAttachment={removePendingAttachment}

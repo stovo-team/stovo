@@ -6,7 +6,7 @@ import { DESIGN_COLOR_VALUES } from "../../design-system/palette";
 import {
   AppearanceSettings, BUBBLE_SHAPE_OPTIONS, BubbleShapeChoice,
   MESSAGE_FONT_OPTIONS, MessageFontChoice, messageFontFamily, PRESET_ACCENT_OPTIONS,
-  THEME_MODE_OPTIONS, WallpaperChoice
+  THEME_MODE_OPTIONS, useAppearance, WallpaperChoice
 } from "../../appearance/AppearanceContext";
 import type { AppStrings } from "../../config/strings";
 
@@ -103,11 +103,13 @@ export function AppearanceThemeControls({ appearance, strings, updateAppearance,
 }
 
 export function GeneralChatControls({ appearance, strings, updateAppearance }: Props) {
+  const { effectiveComposerFormattingToolbar } = useAppearance();
   return <>
     <label className="appearance-toggle-row"><span><strong>{strings.appearance.autoDownloadMedia}</strong><span className="appearance-toggle-help">{strings.appearance.autoDownloadMediaHelp}</span></span><input type="checkbox" checked={appearance.autoDownloadMedia} onChange={(event) => updateAppearance({ autoDownloadMedia: event.target.checked })} /></label>
     <label className="appearance-toggle-row"><span><strong>{strings.appearance.autoDownloadWiFiOnly}</strong><span className="appearance-toggle-help">{strings.appearance.autoDownloadWiFiOnlyHelp}</span></span><input type="checkbox" disabled={!appearance.autoDownloadMedia} checked={appearance.autoDownloadWiFiOnly} onChange={(event) => updateAppearance({ autoDownloadWiFiOnly: event.target.checked })} /></label>
     <label className="appearance-toggle-row media-download-limit"><span><strong>{strings.appearance.autoDownloadLimit}</strong><span className="appearance-toggle-help">{strings.appearance.autoDownloadLimitHelp}</span></span><select value={appearance.autoDownloadLimitMB} disabled={!appearance.autoDownloadMedia} aria-label={strings.appearance.autoDownloadLimit} onChange={(event) => updateAppearance({ autoDownloadLimitMB: Number(event.target.value) })}>{[1, 5, 10, 25, 50].map((value) => <option key={value} value={value}>{value} MB</option>)}</select></label>
     {["videoAutoplay", "renderMarkdown", "enterToSend"].map((key) => <label key={key} className="appearance-toggle-row"><span><strong>{strings.appearance[key as keyof typeof strings.appearance] as string}</strong><span className="appearance-toggle-help">{strings.appearance[`${key}Help` as keyof typeof strings.appearance] as string}</span></span><input type="checkbox" checked={appearance[key as keyof AppearanceSettings] as boolean} aria-label={strings.appearance[key as keyof typeof strings.appearance] as string} onChange={(event) => updateAppearance({ [key]: event.target.checked })} /></label>)}
+    <label className="appearance-toggle-row"><span><strong>{strings.appearance.composerFormattingToolbar}</strong><span className="appearance-toggle-help">{strings.appearance.composerFormattingToolbarHelp}</span></span><input type="checkbox" checked={effectiveComposerFormattingToolbar} aria-label={strings.appearance.composerFormattingToolbar} onChange={(event) => updateAppearance({ composerFormattingToolbar: event.target.checked })} /></label>
   </>;
 }
 

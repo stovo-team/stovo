@@ -43,6 +43,8 @@ export interface AppearanceSettings {
   autoDownloadWiFiOnly: boolean;
   /** Render message markdown instead of plain text. */
   renderMarkdown: boolean;
+  /** Show extended markdown formatting toolbar above the message composer (undefined = follow server default). */
+  composerFormattingToolbar?: boolean;
   /** When true, Enter sends; when false, Enter inserts a newline (Ctrl/Cmd+Enter sends). */
   sendOnEnter: boolean;
 }
@@ -50,11 +52,15 @@ export interface AppearanceSettings {
 interface AppearanceContextValue {
   appearance: AppearanceSettings;
   resolvedThemeMode: ResolvedThemeMode;
+  serverDefaultComposerToolbar: boolean;
+  effectiveComposerFormattingToolbar: boolean;
+  setServerDefaultComposerToolbar: (enabled: boolean) => void;
   setAppearance: Dispatch<SetStateAction<AppearanceSettings>>;
   updateAppearance: (patch: Partial<AppearanceSettings>) => void;
 }
 
 export const APPEARANCE_STORAGE_KEY = "familyMessenger.appearance";
+const SERVER_COMPOSER_TOOLBAR_DEFAULT_KEY = "familyMessenger.serverDefaultComposerToolbar";
 /** One-time migration: legacy default was Enter=newline; web default is now Enter=send. */
 const SEND_ON_ENTER_DEFAULT_V2_KEY = "familyMessenger.appearance.sendOnEnterDefaultV2";
 /** One-time migration: legacy defaults were blue/rose; brand default is now amber (orange). */
@@ -277,6 +283,9 @@ export function readAppearanceSettings(): AppearanceSettings {
         typeof parsed.renderMarkdown === "boolean"
           ? parsed.renderMarkdown
           : DEFAULT_APPEARANCE.renderMarkdown,
+      ...(typeof parsed.composerFormattingToolbar === "boolean"
+        ? { composerFormattingToolbar: parsed.composerFormattingToolbar }
+        : {}),
       sendOnEnter
     };
   } catch {
@@ -305,6 +314,10 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
   const [appearance, setAppearance] = useState<AppearanceSettings>(() =>
     readAppearanceSettings()
   );
+  const [serverDefaultComposerToolbar, setServerDefaultComposerToolbarState] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    return window.localStorage.getItem(SERVER_COMPOSER_TOOLBAR_DEFAULT_KEY) === "true";
+  });
   const [prefersDark, setPrefersDark] = useState(() => getSystemDarkPreference());
 
   const resolvedThemeMode = useMemo(
@@ -359,10 +372,27 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     );
   }, [appearance, resolvedThemeMode]);
 
+  const setServerDefaultComposerToolbar = (enabled: boolean) => {
+    setServerDefaultComposerToolbarState(enabled);
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem(SERVER_COMPOSER_TOOLBAR_DEFAULT_KEY, enabled ? "true" : "false");
+      } catch {
+        // ignore storage errors
+      }
+    }
+  };
+
+  const effectiveComposerFormattingToolbar =
+    appearance.composerFormattingToolbar ?? serverDefaultComposerToolbar;
+
   const value = useMemo<AppearanceContextValue>(
     () => ({
       appearance,
       resolvedThemeMode,
+      serverDefaultComposerToolbar,
+      effectiveComposerFormattingToolbar,
+      setServerDefaultComposerToolbar,
       setAppearance,
       updateAppearance(patch) {
         setAppearance((current) => {
@@ -377,7 +407,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
         });
       }
     }),
-    [appearance, resolvedThemeMode]
+    [appearance, resolvedThemeMode, serverDefaultComposerToolbar, effectiveComposerFormattingToolbar]
   );
 
   return (

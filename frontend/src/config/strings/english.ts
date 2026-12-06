@@ -655,6 +655,8 @@ export const strings = {
     autoDownloadLimitHelp: "Files above this size are shown as metadata until you open or save them",
     renderMarkdown: "Render markdown",
     renderMarkdownHelp: "Bold, italic, links, code, and more",
+    composerFormattingToolbar: "Formatting toolbar",
+    composerFormattingToolbarHelp: "Show markdown formatting buttons above the message composer",
     enterToSend: "Enter to send",
     enterToSendHelp:
       "On: Enter sends, Shift+Enter adds a new line. Off: Enter adds a new line, Ctrl/Cmd+Enter sends",
@@ -1174,8 +1176,8 @@ export const strings = {
       revealSpoiler: "Reveal spoiler",
       expanded: {
         composeMessage: "Compose Message", formattingControls: "Formatting controls", bold: "Bold (**text**)", italic: "Italic (*text*)", underline: "Underline (<u>text</u>)",
-        strikethrough: "Strikethrough (~~text~~)", code: "Code (`code`)", spoiler: "Spoiler (||text||)", quote: "Quote (> text)", lists: "Lists (Bullet, Numbered, Checklist)",
-        bulletList: "Bullet List (- item)", numberedList: "Numbered List (1. item)", checklist: "Task Checklist (- [ ] item)", headings: "Headings (H1 - H6)", heading: (level: number, hashes: string) => `Heading ${level} (${hashes} title)`,
+        strikethrough: "Strikethrough (~~text~~)", code: "Code (`code`)", codeBlock: "Code block (```code```)", spoiler: "Spoiler (||text||)", quote: "Quote (> text)", lists: "Lists (Bullet, Numbered, Checklist)",
+        bulletList: "Bullet List (- item)", numberedList: "Numbered List (1. item)", checklist: "Task Checklist (- [ ] item)", indent: "Indent (Tab)", outdent: "Outdent (Shift+Tab)", headings: "Headings (H1 - H6)", heading: (level: number, hashes: string) => `Heading ${level} (${hashes} title)`,
         insertLink: "Insert Link ([text](url))", messagePreview: "Message Preview", shrinkAria: "Shrink composer to standard view", shrinkTitle: "Shrink composer",
         attachedDocuments: (count: number) => `Attached Documents & Files (${count}):`, removeMedia: (name: string) => `Remove ${name || "inline media"}`, inlineMedia: "Prerendered inline media",
         placeholder: "Type your message here…", attachInline: "Attach image, video or document (inline)", filePicker: "File picker", addEmoji: "Add Emoji", clearText: "Clear text",

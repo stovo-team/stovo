@@ -27,6 +27,7 @@ export interface Family {
   defaultLastSeenVisibility: "everyone" | "nobody";
   defaultReadReceiptsEnabled: boolean;
   defaultNotificationSettings: string;
+  defaultComposerToolbarEnabled?: boolean;
   translationEnabled?: boolean;
   callRecordingEnabled?: boolean;
   aiNotesEnabled?: boolean;
@@ -115,7 +116,7 @@ export function getFamily(accessToken: string) {
   return apiRequest<Family>("/api/family", { accessToken });
 }
 
-export function updateFamily(accessToken: string, payload: { name?: string; storageLimitMb?: number; minimizedChatLayout?: boolean; defaultProfileVisibility?: "everyone" | "nobody"; defaultLastSeenVisibility?: "everyone" | "nobody"; defaultReadReceiptsEnabled?: boolean; defaultNotificationSettings?: string; screenShareBitrateKbps?: number; cameraBitrateKbps?: number; groupCallScreenShareBitrateKbps?: number; groupCallCameraBitrateKbps?: number; dmCallScreenShareBitrateKbps?: number; dmCallCameraBitrateKbps?: number }) {
+export function updateFamily(accessToken: string, payload: { name?: string; storageLimitMb?: number; minimizedChatLayout?: boolean; defaultProfileVisibility?: "everyone" | "nobody"; defaultLastSeenVisibility?: "everyone" | "nobody"; defaultReadReceiptsEnabled?: boolean; defaultNotificationSettings?: string; defaultComposerToolbarEnabled?: boolean; screenShareBitrateKbps?: number; cameraBitrateKbps?: number; groupCallScreenShareBitrateKbps?: number; groupCallCameraBitrateKbps?: number; dmCallScreenShareBitrateKbps?: number; dmCallCameraBitrateKbps?: number }) {
   return apiRequest<Family>("/api/family", {
     method: "PATCH",
     accessToken,

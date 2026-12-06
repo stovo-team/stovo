@@ -337,6 +337,7 @@ func (s *Server) familyRoutes() httptransport.FamilyRoutes {
 				DefaultMessageEncryptionProtocol: family.DefaultMessageEncryptionProtocol,
 				DefaultProfileVisibility:         defaults.ProfileVisibility, DefaultLastSeenVisibility: defaults.LastSeenVisibility,
 				DefaultReadReceiptsEnabled: defaults.ReadReceiptsEnabled, DefaultNotificationSettings: defaults.NotificationSettings,
+				DefaultComposerToolbarEnabled: defaults.ComposerToolbarEnabled,
 				TranslationEnabled: aiFeatures.Translation, CallRecordingEnabled: aiFeatures.CallRecording,
 				AINotesEnabled: aiFeatures.AINotes, VoiceTranscriptionEnabled: aiFeatures.VoiceTranscription,
 				ScreenShareBitrateKbps:          quality.ScreenShareBitrateKbps,
@@ -364,8 +365,8 @@ func (s *Server) familyRoutes() httptransport.FamilyRoutes {
 			if err := s.familyProfile.Update(ctx, familyID, featurefamily.ProfilePatch{Name: payload.Name, StorageLimitMB: payload.StorageLimitMB, MinimizedChatLayout: payload.MinimizedChatLayout, UpdatedAt: nowString()}); err != nil {
 				return nil, err
 			}
-			if payload.DefaultProfileVisibility != nil || payload.DefaultLastSeenVisibility != nil || payload.DefaultReadReceiptsEnabled != nil || payload.DefaultNotificationSettings != nil {
-				if _, err := s.familyDefaults.Update(ctx, familyID, featurefamily.MemberDefaultsPatch{ProfileVisibility: payload.DefaultProfileVisibility, LastSeenVisibility: payload.DefaultLastSeenVisibility, ReadReceiptsEnabled: payload.DefaultReadReceiptsEnabled, NotificationSettings: payload.DefaultNotificationSettings}); err != nil {
+			if payload.DefaultProfileVisibility != nil || payload.DefaultLastSeenVisibility != nil || payload.DefaultReadReceiptsEnabled != nil || payload.DefaultNotificationSettings != nil || payload.DefaultComposerToolbarEnabled != nil {
+				if _, err := s.familyDefaults.Update(ctx, familyID, featurefamily.MemberDefaultsPatch{ProfileVisibility: payload.DefaultProfileVisibility, LastSeenVisibility: payload.DefaultLastSeenVisibility, ReadReceiptsEnabled: payload.DefaultReadReceiptsEnabled, NotificationSettings: payload.DefaultNotificationSettings, ComposerToolbarEnabled: payload.DefaultComposerToolbarEnabled}); err != nil {
 					return nil, err
 				}
 			}

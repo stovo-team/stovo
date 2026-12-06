@@ -17,6 +17,7 @@ type FamilyUpdateRequest struct {
 	DefaultLastSeenVisibility       *string `json:"defaultLastSeenVisibility"`
 	DefaultReadReceiptsEnabled      *bool   `json:"defaultReadReceiptsEnabled"`
 	DefaultNotificationSettings     *string `json:"defaultNotificationSettings"`
+	DefaultComposerToolbarEnabled   *bool   `json:"defaultComposerToolbarEnabled"`
 	TranslationEnabled              *bool   `json:"translationEnabled"`
 	CallRecordingEnabled            *bool   `json:"callRecordingEnabled"`
 	AINotesEnabled                  *bool   `json:"aiNotesEnabled"`
@@ -86,7 +87,7 @@ func (h FamilyUpdateHandler) Update(w stdhttp.ResponseWriter, r *stdhttp.Request
 			return
 		}
 	}
-	hasDefaults := payload.DefaultProfileVisibility != nil || payload.DefaultLastSeenVisibility != nil || payload.DefaultReadReceiptsEnabled != nil || payload.DefaultNotificationSettings != nil
+	hasDefaults := payload.DefaultProfileVisibility != nil || payload.DefaultLastSeenVisibility != nil || payload.DefaultReadReceiptsEnabled != nil || payload.DefaultNotificationSettings != nil || payload.DefaultComposerToolbarEnabled != nil
 	hasCallQuality := payload.ScreenShareBitrateKbps != nil || payload.CameraBitrateKbps != nil || payload.GroupCallScreenShareBitrateKbps != nil || payload.GroupCallCameraBitrateKbps != nil || payload.DMCallScreenShareBitrateKbps != nil || payload.DMCallCameraBitrateKbps != nil
 	if (hasDefaults || hasCallQuality) && (h.operations.IsOwner == nil || !h.operations.IsOwner(actor)) {
 		writeFamilyReadJSON(w, stdhttp.StatusForbidden, map[string]string{"detail": "Only the server owner can update member defaults"})
