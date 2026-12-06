@@ -3,6 +3,7 @@ import {
   useImperativeHandle,
   useLayoutEffect,
   useRef,
+  type ClipboardEvent as ReactClipboardEvent,
   type FormEvent,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent
@@ -137,6 +138,28 @@ export const ComposerRichInput = forwardRef<HTMLTextAreaElement | null, Composer
 
     useImperativeHandle(ref, () => editorRef.current as unknown as HTMLTextAreaElement, []);
 
+    const ensureCurrentLineBlock = (editor: HTMLDivElement): HTMLElement | null => {
+      const existing = currentComposerBlock(editor);
+      if (existing) return existing;
+      const selection = window.getSelection();
+      const anchorNode = selection?.anchorNode;
+      if (!anchorNode || anchorNode.nodeType !== Node.TEXT_NODE || anchorNode.parentElement !== editor) {
+        return null;
+      }
+      const offset = selection?.anchorOffset ?? 0;
+      const p = document.createElement("p");
+      editor.insertBefore(p, anchorNode);
+      p.append(anchorNode);
+      if (selection) {
+        const range = document.createRange();
+        range.setStart(anchorNode, Math.min(offset, anchorNode.textContent?.length ?? 0));
+        range.collapse(true);
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+      return p;
+    };
+
     const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
       const editor = event.currentTarget;
       const syntheticEvent = event as unknown as ReactKeyboardEvent<HTMLTextAreaElement>;
@@ -161,7 +184,7 @@ export const ComposerRichInput = forwardRef<HTMLTextAreaElement | null, Composer
       }
 
       if (event.key === " " && !event.nativeEvent.isComposing) {
-        const block = currentComposerBlock(editor);
+        const block = ensureCurrentLineBlock(editor);
         if (block && ["P", "DIV"].includes(block.tagName)) {
           const textBeforeSpace = (block.textContent ?? "").replace(/\u200b/g, "");
           const heading = /^(#{1,6})$/u.exec(textBeforeSpace);
@@ -235,7 +258,7 @@ export const ComposerRichInput = forwardRef<HTMLTextAreaElement | null, Composer
           : event.ctrlKey || event.metaKey;
         if (isSendTrigger) return;
 
-        const block = currentComposerBlock(editor);
+        const block = ensureCurrentLineBlock(editor);
         if (block && ["P", "DIV"].includes(block.tagName)) {
           const fenceMatch = /^```([a-zA-Z0-9_+-]*)$/u.exec((block.textContent ?? "").replace(/\u200b/g, "").trim());
           if (fenceMatch) {
@@ -297,7 +320,7 @@ export const ComposerRichInput = forwardRef<HTMLTextAreaElement | null, Composer
     const handleInput = (event: FormEvent<HTMLDivElement>) => {
       const editor = event.currentTarget;
       applyInlineMarkdownShortcutAtCaret(editor);
-      const block = currentComposerBlock(editor);
+      const block = ensureCurrentLineBlock(editor);
       if (block && ["P", "DIV"].includes(block.tagName)) {
         const heading = /^(#{1,6})\s+(.+)$/u.exec((block.textContent ?? "").replace(/\u200b/g, ""));
         if (heading) {
@@ -309,6 +332,22 @@ export const ComposerRichInput = forwardRef<HTMLTextAreaElement | null, Composer
         }
       }
       emitFromDom(editor);
+      onSelectionUpdate?.();
+    };
+
+    const handlePaste = (event: ReactClipboardEvent<HTMLDivElement>) => {
+      const text = event.clipboardData?.getData("text/plain");
+      if (!text) return;
+      event.preventDefault();
+      const editor = event.currentTarget;
+      const start = getComposerSelectionOffsets(editor)?.start ?? valueRef.current.length;
+      const end = getComposerSelectionOffsets(editor)?.end ?? valueRef.current.length;
+      const current = valueRef.current;
+      const next = (current.slice(0, start) + text.replace(/\r\n/g, "\n") + current.slice(end)).slice(0, maxLengthRef.current);
+      lastEmittedRef.current = next;
+      editor.innerHTML = markdownToComposerHtml(next);
+      moveCaretToEnd(editor);
+      onChangeRef.current(next);
       onSelectionUpdate?.();
     };
 
@@ -325,6 +364,7 @@ export const ComposerRichInput = forwardRef<HTMLTextAreaElement | null, Composer
         onFocus={onFocus}
         onKeyDown={handleKeyDown}
         onInput={handleInput}
+        onPaste={handlePaste}
         onKeyUp={() => onSelectionUpdate?.()}
         onPointerUp={() => onSelectionUpdate?.()}
         onSelect={() => onSelectionUpdate?.()}
