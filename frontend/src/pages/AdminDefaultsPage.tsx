@@ -92,7 +92,7 @@ export default function AdminDefaultsPage() {
           </label>
           <label className="appearance-setting-row">
             <span className="settings-row-icon"><Type size={18} aria-hidden="true" /></span>
-            <span><strong>{strings.appearance.composerFormattingToolbar}</strong></span>
+            <span><strong>{strings.appearance?.composerFormattingToolbar ?? "Formatting toolbar"}</strong></span>
             <input type="checkbox" checked={family?.defaultComposerToolbarEnabled ?? false} disabled={!family || isSaving} onChange={(event) => void save({ defaultComposerToolbarEnabled: event.target.checked })} />
           </label>
         </section>
