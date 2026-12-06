@@ -21,10 +21,12 @@ func (s *PostgresStore) MemberDefaults(ctx context.Context, familyID string) (fe
 	var defaults featurefamily.MemberDefaults
 	err := s.db.QueryRowContext(ctx, `
 		SELECT default_profile_visibility, default_last_seen_visibility,
-		       default_read_receipts_enabled, default_notification_settings
+		       default_read_receipts_enabled, default_notification_settings,
+		       default_composer_toolbar_enabled
 		FROM families WHERE id = $1`, familyID).Scan(
 		&defaults.ProfileVisibility, &defaults.LastSeenVisibility,
-		&defaults.ReadReceiptsEnabled, &defaults.NotificationSettings)
+		&defaults.ReadReceiptsEnabled, &defaults.NotificationSettings,
+		&defaults.ComposerToolbarEnabled)
 	if err != nil {
 		return featurefamily.MemberDefaults{
 			ProfileVisibility:    "everyone",
@@ -41,8 +43,9 @@ func (s *PostgresStore) SaveMemberDefaults(ctx context.Context, familyID string,
 		UPDATE families
 		SET default_profile_visibility = $1, default_last_seen_visibility = $2,
 		    default_read_receipts_enabled = $3, default_notification_settings = $4,
+		    default_composer_toolbar_enabled = $5,
 		    updated_at = now()
-		WHERE id = $5`, defaults.ProfileVisibility, defaults.LastSeenVisibility,
-		defaults.ReadReceiptsEnabled, defaults.NotificationSettings, familyID)
+		WHERE id = $6`, defaults.ProfileVisibility, defaults.LastSeenVisibility,
+		defaults.ReadReceiptsEnabled, defaults.NotificationSettings, defaults.ComposerToolbarEnabled, familyID)
 	return nil
 }

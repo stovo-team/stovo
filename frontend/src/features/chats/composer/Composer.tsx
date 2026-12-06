@@ -10,7 +10,7 @@ import {
   useState
 } from "react";
 import { type EmojiClickData } from "emoji-picker-react";
-import { BarChart2, CalendarClock, CheckSquare, HelpCircle, Paperclip, Pencil, StickyNote } from "lucide-react";
+import { BarChart2, CalendarClock, CheckSquare, HelpCircle, Paperclip, Pencil, StickyNote, Type } from "lucide-react";
 
 import type { Chat } from "../../../api/chats";
 import type { CreatePollPayload } from "../../../api/polls";
@@ -20,7 +20,16 @@ import { FormattingToolbar } from "../../../components/FormattingToolbar";
 import { ImageEditorModal } from "../../../components/ImageEditorModal";
 import { MessageEnlargeButton } from "../../../components/MessageEnlargeModal";
 import { VoiceRecordButton } from "../../../components/VoiceRecordButton";
-import type { FormattingKind, TextSelection, ToolbarAnchor } from "../../../composerFormatting";
+import {
+  formatComposerSelection,
+  indentComposerLines,
+  toggleComposerLinePrefix,
+  type FormattingKind,
+  type TextSelection,
+  type ToolbarAnchor
+} from "../../../composerFormatting";
+import { ComposerFormattingBar } from "./ComposerFormattingBar";
+import { ComposerRichInput } from "./ComposerRichInput";
 import { isVoiceRecordingSupported } from "../../../voiceRecording";
 import type { Message, PendingLocalAttachment } from "../shared/types";
 import { createClientMessageId } from "../shared/messageState";
@@ -70,6 +79,10 @@ export function Composer({
   formattingToolbarAnchor,
   composerIsMultiline,
   composerLineCount,
+  renderMarkdown = false,
+  sendOnEnter = true,
+  showFormattingBar = false,
+  onToggleFormattingBar,
   onEnlargeComposer,
   pendingAttachments,
   onRemovePendingAttachment,
@@ -138,6 +151,10 @@ export function Composer({
   formattingToolbarAnchor: ToolbarAnchor | null;
   composerIsMultiline: boolean;
   composerLineCount?: number;
+  renderMarkdown?: boolean;
+  sendOnEnter?: boolean;
+  showFormattingBar?: boolean;
+  onToggleFormattingBar?: () => void;
   onEnlargeComposer: () => void;
   pendingAttachments: PendingLocalAttachment[];
   onRemovePendingAttachment: (localId: string) => void;
@@ -598,7 +615,85 @@ export function Composer({
       }
     }
 
+    if (!renderMarkdown && event.key === "Tab" && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      const start = composerInputRef.current?.selectionStart ?? composer.length;
+      const end = composerInputRef.current?.selectionEnd ?? composer.length;
+      const lineStart = composer.lastIndexOf("\n", Math.max(0, start - 1)) + 1;
+      const currentLine = composer.slice(lineStart, composer.indexOf("\n", start) === -1 ? composer.length : composer.indexOf("\n", start));
+      if (/^[ \t]*(?:[-*+]|\d+[.)])\s*/.test(currentLine) || composer.slice(start, end).includes("\n")) {
+        event.preventDefault();
+        const edit = indentComposerLines(composer, { start, end }, event.shiftKey);
+        if (edit.changed) {
+          onComposerChange(edit.value);
+          requestAnimationFrame(() => {
+            composerInputRef.current?.focus();
+            composerInputRef.current?.setSelectionRange(edit.selectionStart, edit.selectionEnd);
+          });
+        }
+        return;
+      }
+    }
+
     onComposerKeyDown(event);
+  }
+
+  function applyComposerEdit(edit: { value: string; selectionStart: number; selectionEnd: number; changed: boolean }) {
+    if (!edit.changed || edit.value.length > 4000) return;
+    onComposerChange(edit.value);
+    requestAnimationFrame(() => {
+      const input = composerInputRef.current;
+      if (!input) return;
+      input.focus();
+      input.setSelectionRange(edit.selectionStart, edit.selectionEnd);
+    });
+  }
+
+  function handleToolbarFormat(kind: FormattingKind) {
+    const input = composerInputRef.current;
+    const start = input?.selectionStart ?? composer.length;
+    const end = input?.selectionEnd ?? composer.length;
+    if (start === end) {
+      if (kind === "quote") {
+        applyComposerEdit(toggleComposerLinePrefix(composer, { start, end }, "> "));
+        return;
+      }
+      if (kind === "codeBlock") {
+        const prefix = composer && !composer.endsWith("\n") && start === composer.length ? "\n" : "";
+        const inserted = `${prefix}\`\`\`\n\n\`\`\``;
+        const next = (composer.slice(0, start) + inserted + composer.slice(end)).slice(0, 4000);
+        const caret = start + prefix.length + 4;
+        onComposerChange(next);
+        requestAnimationFrame(() => {
+          composerInputRef.current?.focus();
+          composerInputRef.current?.setSelectionRange(caret, caret);
+        });
+        return;
+      }
+      const delimiter = kind === "bold" ? "**" : kind === "italic" ? "_" : kind === "underline" ? "__" : kind === "strikethrough" ? "~~" : kind === "spoiler" ? "||" : "`";
+      const next = (composer.slice(0, start) + delimiter + delimiter + composer.slice(end)).slice(0, 4000);
+      const caret = start + delimiter.length;
+      onComposerChange(next);
+      requestAnimationFrame(() => {
+        composerInputRef.current?.focus();
+        composerInputRef.current?.setSelectionRange(caret, caret);
+      });
+      return;
+    }
+    applyComposerEdit(formatComposerSelection(composer, { start, end }, kind));
+  }
+
+  function handleToolbarTogglePrefix(prefix: string) {
+    const input = composerInputRef.current;
+    const start = input?.selectionStart ?? composer.length;
+    const end = input?.selectionEnd ?? composer.length;
+    applyComposerEdit(toggleComposerLinePrefix(composer, { start, end }, prefix));
+  }
+
+  function handleToolbarIndent(outdent: boolean) {
+    const input = composerInputRef.current;
+    const start = input?.selectionStart ?? composer.length;
+    const end = input?.selectionEnd ?? composer.length;
+    applyComposerEdit(indentComposerLines(composer, { start, end }, outdent));
   }
 
   function handleFormSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -660,6 +755,14 @@ export function Composer({
         <p className="muted-copy">{strings.comments.disabledInChannel}</p>
       )}
       {replyTarget && !isInThreadMode && <ComposerReplyBar accessToken={accessToken} replyTarget={replyTarget} onCancel={onCancelReply} />}
+      {showFormattingBar && (
+        <ComposerFormattingBar
+          onFormat={handleToolbarFormat}
+          onTogglePrefix={handleToolbarTogglePrefix}
+          onIndent={handleToolbarIndent}
+          onClose={onToggleFormattingBar}
+        />
+      )}
       <div className={`message-composer-row${composerIsMultiline ? " message-composer-row--multiline" : ""}`}>
         <ComposerAttachmentProvider value={{
           disabled: isUploading || channelCommentsDisabledForViewer || missingCommentThread,
@@ -718,57 +821,89 @@ export function Composer({
         />
         <div className="message-composer-shell">
           <div className="message-composer-input-wrap">
-            <textarea
-              ref={composerInputRef}
-              rows={1}
-              maxLength={4000}
-              placeholder={
-                isInThreadMode
-                  ? strings.comments.write
-                  : selectedChat?.type === "channel"
-                    ? channelCommentsDisabledForViewer
-                      ? strings.comments.disabled
-                      : missingCommentThread
-                        ? strings.comments.chooseThread
-                        : canPostInSelectedChannel
-                          ? strings.chats.composer.postUpdatePlaceholder
-                          : strings.chats.composer.messagePlaceholder
-                    : strings.chats.composer.messagePlaceholder
+            {(() => {
+              const composerPlaceholder = isInThreadMode
+                ? strings.comments.write
+                : selectedChat?.type === "channel"
+                  ? channelCommentsDisabledForViewer
+                    ? strings.comments.disabled
+                    : missingCommentThread
+                      ? strings.comments.chooseThread
+                      : canPostInSelectedChannel
+                        ? strings.chats.composer.postUpdatePlaceholder
+                        : strings.chats.composer.messagePlaceholder
+                  : strings.chats.composer.messagePlaceholder;
+              const isDisabled = channelCommentsDisabledForViewer || missingCommentThread;
+              if (renderMarkdown) {
+                return (
+                  <ComposerRichInput
+                    ref={composerInputRef}
+                    value={composer}
+                    placeholder={composerPlaceholder}
+                    disabled={isDisabled}
+                    sendOnEnter={sendOnEnter}
+                    onChange={(nextValue) => {
+                      updateCursorPos();
+                      onComposerSelectionUpdate();
+                      onComposerChange(nextValue);
+                    }}
+                    onFocus={() => {
+                      updateCursorPos();
+                      onComposerFocus?.();
+                    }}
+                    onKeyDown={handleKeyDown}
+                    onSelectionUpdate={() => {
+                      updateCursorPos();
+                      onComposerSelectionUpdate();
+                    }}
+                    onContextMenu={() => {
+                      updateCursorPos();
+                    }}
+                  />
+                );
               }
-              value={composer}
-              disabled={channelCommentsDisabledForViewer || missingCommentThread}
-              onChange={(event) => {
-                updateCursorPos();
-                onComposerSelectionUpdate();
-                onComposerChange(event.target.value);
-              }}
-              onFocus={() => {
-                updateCursorPos();
-                onComposerFocus?.();
-              }}
-              onKeyDown={handleKeyDown}
-              onKeyUp={(event) => {
-                updateCursorPos();
-                onComposerSelectionUpdate();
-              }}
-              onPointerUp={(event) => {
-                updateCursorPos();
-                onComposerSelectionUpdate();
-              }}
-              onScroll={onComposerSelectionUpdate}
-              onSelect={(event) => {
-                updateCursorPos();
-                onComposerSelectionUpdate();
-              }}
-              onContextMenu={(event) => {
-                const textarea = event.currentTarget;
-                if (textarea.selectionStart !== textarea.selectionEnd) {
-                  event.preventDefault();
-                  onComposerSelectionUpdate();
-                }
-                updateCursorPos();
-              }}
-            />
+              return (
+                <textarea
+                  ref={composerInputRef}
+                  rows={1}
+                  maxLength={4000}
+                  placeholder={composerPlaceholder}
+                  value={composer}
+                  disabled={isDisabled}
+                  onChange={(event) => {
+                    updateCursorPos();
+                    onComposerSelectionUpdate();
+                    onComposerChange(event.target.value);
+                  }}
+                  onFocus={() => {
+                    updateCursorPos();
+                    onComposerFocus?.();
+                  }}
+                  onKeyDown={handleKeyDown}
+                  onKeyUp={() => {
+                    updateCursorPos();
+                    onComposerSelectionUpdate();
+                  }}
+                  onPointerUp={() => {
+                    updateCursorPos();
+                    onComposerSelectionUpdate();
+                  }}
+                  onScroll={onComposerSelectionUpdate}
+                  onSelect={() => {
+                    updateCursorPos();
+                    onComposerSelectionUpdate();
+                  }}
+                  onContextMenu={(event) => {
+                    const textarea = event.currentTarget;
+                    if (textarea.selectionStart !== textarea.selectionEnd) {
+                      event.preventDefault();
+                      onComposerSelectionUpdate();
+                    }
+                    updateCursorPos();
+                  }}
+                />
+              );
+            })()}
             {mentionCandidates.length > 0 && (
               <div className="composer-mention-menu" role="listbox" aria-label={composerCopy.mentionMember}>
                 {mentionCandidates.map((member, index) => {
@@ -861,6 +996,19 @@ export function Composer({
           onPaste={() => onComposerPaste()}
         />
         <div className="message-composer-actions">
+          {onToggleFormattingBar && (
+            <button
+              type="button"
+              className={`composer-formatting-toggle-btn${showFormattingBar ? " is-active" : ""}`}
+              title={strings.appearance.composerFormattingToolbar}
+              aria-label={strings.appearance.composerFormattingToolbar}
+              aria-pressed={showFormattingBar}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={onToggleFormattingBar}
+            >
+              <Type size={16} />
+            </button>
+          )}
           {((composerLineCount ?? composer.split("\n").length) >= 3) && (
             <MessageEnlargeButton onClick={onEnlargeComposer} />
           )}

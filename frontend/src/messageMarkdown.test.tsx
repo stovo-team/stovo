@@ -11,6 +11,7 @@ import {
   MessageMarkdown,
   parseStovoMarkdown,
   renderStovoMarkdownNodes,
+  stripStovoMarkdown,
   type StovoMarkdownNode
 } from "./messageMarkdown";
 
@@ -706,5 +707,33 @@ describe("MessageMarkdown", () => {
       spoiler?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
     expect(container.querySelector("span.message-spoiler.is-revealed a")?.getAttribute("href")).toBe("https://stovo.ru");
+  });
+
+  it("renders multi-line and single-line fenced code blocks as <pre><code>", () => {
+    const multi = renderMessage("```\nlol\nconst x = 1;\n```");
+    const pre = multi.querySelector("pre.message-code-block");
+    expect(pre).not.toBeNull();
+    expect(pre?.querySelector("code")?.textContent).toBe("lol\nconst x = 1;");
+
+    const single = renderMessage("``` lol ```");
+    const singlePre = single.querySelector("pre.message-code-block");
+    expect(singlePre).not.toBeNull();
+    expect(singlePre?.querySelector("code")?.textContent).toBe("lol");
+  });
+
+  it("renders nested lists indented with tabs or spaces", () => {
+    const container = renderMessage("- parent\n\t- child\n\t\t- grandchild\n- sibling");
+    const outerList = container.querySelector("ul.message-list-unordered");
+    expect(outerList).not.toBeNull();
+    const nestedList = outerList?.querySelector(":scope > li > ul.message-list-unordered");
+    expect(nestedList).not.toBeNull();
+    expect(nestedList?.querySelector(":scope > li > ul.message-list-unordered > li")?.textContent).toBe("grandchild");
+  });
+
+  it("strips markdown delimiters for chat previews without removing mentions", () => {
+    expect(stripStovoMarkdown("``` lol ```")).toBe("lol");
+    expect(stripStovoMarkdown("**bold** *italic* _under_ ~~strike~~ `code`")).toBe("bold italic under strike code");
+    expect(stripStovoMarkdown("# Header\n> Quote\n- Item 1\n\t- Subitem")).toBe("Header Quote Item 1 Subitem");
+    expect(stripStovoMarkdown("Hello @alice_smith")).toBe("Hello @alice_smith");
   });
 });

@@ -89,6 +89,7 @@ describe("formatComposerSelection boundary behavior", () => {
       strikethrough: "~~",
       spoiler: "||",
       code: "`",
+      codeBlock: "```",
       quote: "> "
     });
   });

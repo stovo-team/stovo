@@ -9,17 +9,19 @@ const defaultNotificationSettingsJSON = `{"messageNotifications":true,"messagePr
 // MemberDefaults are applied when a person accepts an invite to a family.
 // They remain persistence-neutral so consumers do not need Ent models.
 type MemberDefaults struct {
-	ProfileVisibility    string
-	LastSeenVisibility   string
-	ReadReceiptsEnabled  bool
-	NotificationSettings string
+	ProfileVisibility      string
+	LastSeenVisibility     string
+	ReadReceiptsEnabled    bool
+	NotificationSettings   string
+	ComposerToolbarEnabled bool
 }
 
 type MemberDefaultsPatch struct {
-	ProfileVisibility    *string
-	LastSeenVisibility   *string
-	ReadReceiptsEnabled  *bool
-	NotificationSettings *string
+	ProfileVisibility      *string
+	LastSeenVisibility     *string
+	ReadReceiptsEnabled    *bool
+	NotificationSettings   *string
+	ComposerToolbarEnabled *bool
 }
 
 type MemberDefaultsStore interface {
@@ -75,6 +77,9 @@ func (s *DefaultsService) Update(ctx context.Context, familyID string, patch Mem
 	}
 	if patch.NotificationSettings != nil {
 		defaults.NotificationSettings = *patch.NotificationSettings
+	}
+	if patch.ComposerToolbarEnabled != nil {
+		defaults.ComposerToolbarEnabled = *patch.ComposerToolbarEnabled
 	}
 	if err := s.store.SaveMemberDefaults(ctx, familyID, defaults); err != nil {
 		return MemberDefaults{}, err

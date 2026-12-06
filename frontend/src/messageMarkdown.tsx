@@ -12,6 +12,7 @@ export type StovoMarkdownNode =
         | "strikethrough"
         | "spoiler"
         | "code"
+        | "codeBlock"
         | "quote"
         | "heading"
         | "list"
@@ -21,6 +22,7 @@ export type StovoMarkdownNode =
       level?: number;
       ordered?: boolean;
       checked?: boolean;
+      language?: string;
     }
   | { type: "link"; href: string; children: StovoMarkdownNode[] }
   | { type: "mention"; username: string; children: StovoMarkdownNode[] };
@@ -28,6 +30,7 @@ export type StovoMarkdownNode =
 const maxNestingDepth = 32;
 
 const formattingDelimiters = [
+  { delimiter: "```", type: "code" },
   { delimiter: "**", type: "bold" },
   { delimiter: "__", type: "underline" },
   { delimiter: "~~", type: "strikethrough" },
@@ -382,11 +385,26 @@ function parseInline(source: string, depth: number): StovoMarkdownNode[] {
 type BlockLine =
   | { kind: "heading"; level: number; text: string }
   | { kind: "quote"; text: string }
-  | { kind: "ul"; text: string }
-  | { kind: "task"; checked: boolean; text: string }
-  | { kind: "ol"; text: string }
+  | { kind: "ul"; indent: number; text: string }
+  | { kind: "task"; indent: number; checked: boolean; text: string }
+  | { kind: "ol"; indent: number; text: string }
   | { kind: "empty" }
   | { kind: "paragraph"; text: string };
+
+function countIndentLevel(line: string): number {
+  let tabs = 0;
+  let spaces = 0;
+  for (let i = 0; i < line.length; i += 1) {
+    if (line[i] === "\t") {
+      tabs += 1;
+    } else if (line[i] === " ") {
+      spaces += 1;
+    } else {
+      break;
+    }
+  }
+  return tabs + Math.floor(spaces / 2);
+}
 
 function classifyLine(line: string): BlockLine {
   const heading = /^(#{1,6})\s+(.+)$/.exec(line);
@@ -399,23 +417,72 @@ function classifyLine(line: string): BlockLine {
   if (line === ">") {
     return { kind: "quote", text: "" };
   }
-  const unordered = /^[-*+]\s+(.*)$/.exec(line);
+  const indent = countIndentLevel(line);
+  const trimmedStart = line.replace(/^[ \t]+/, "");
+  const unordered = /^[-*+]\s+(.*)$/.exec(trimmedStart);
   if (unordered) {
     const text = unordered[1];
     const taskMatch = /^\[([ xX])\]\s*(.*)$/.exec(text);
     if (taskMatch) {
-      return { kind: "task", checked: taskMatch[1].toLowerCase() === "x", text: taskMatch[2] };
+      return { kind: "task", indent, checked: taskMatch[1].toLowerCase() === "x", text: taskMatch[2] };
     }
-    return { kind: "ul", text };
+    return { kind: "ul", indent, text };
   }
-  const ordered = /^\d+[.)]\s+(.+)$/.exec(line);
+  const ordered = /^\d+[.)]\s+(.+)$/.exec(trimmedStart);
   if (ordered) {
-    return { kind: "ol", text: ordered[1] };
+    return { kind: "ol", indent, text: ordered[1] };
   }
   if (line.trim() === "") {
     return { kind: "empty" };
   }
   return { kind: "paragraph", text: line };
+}
+
+type ListItemBuffer = {
+  text: string;
+  checked?: boolean;
+  sublists: ListBuffer[];
+};
+
+type ListBuffer = {
+  indent: number;
+  ordered: boolean;
+  items: ListItemBuffer[];
+};
+
+function buildListNode(buffer: ListBuffer): StovoMarkdownNode {
+  return {
+    type: "list",
+    ordered: buffer.ordered,
+    children: buffer.items.map((item) => ({
+      type: "listItem" as const,
+      checked: item.checked,
+      children: [
+        ...parseInline(item.text, 0),
+        ...item.sublists.map(buildListNode)
+      ]
+    }))
+  };
+}
+
+function matchSingleLineFence(line: string): { language?: string; code: string } | null {
+  const trimmed = line.trim();
+  if (!trimmed.startsWith("```") || !trimmed.endsWith("```") || trimmed.length < 6) {
+    return null;
+  }
+  const inner = trimmed.slice(3, -3);
+  if (inner.includes("```")) return null;
+  return { code: inner.trim() };
+}
+
+function matchFenceOpen(line: string): { language?: string } | null {
+  const match = /^```([a-zA-Z0-9_+-]*)\s*$/.exec(line.trim());
+  if (!match) return null;
+  return { language: match[1] || undefined };
+}
+
+function isFenceClose(line: string): boolean {
+  return /^```\s*$/.test(line.trim());
 }
 
 export function parseStovoMarkdown(
@@ -434,7 +501,12 @@ export function parseStovoMarkdown(
   }
 
   const lines = source.split("\n");
-  const hasBlockMarkup = lines.some((line) => {
+  const hasFence = lines.some((line, idx) => {
+    if (matchSingleLineFence(line)) return true;
+    if (!matchFenceOpen(line)) return false;
+    return lines.slice(idx + 1).some((later) => isFenceClose(later));
+  });
+  const hasBlockMarkup = hasFence || lines.some((line) => {
     const kind = classifyLine(line).kind;
     return kind === "heading" || kind === "ul" || kind === "task" || kind === "ol" || kind === "quote";
   });
@@ -446,7 +518,7 @@ export function parseStovoMarkdown(
 
   const nodes: StovoMarkdownNode[] = [];
   let quoteBuffer: string[] = [];
-  let listBuffer: { ordered: boolean; items: { text: string; checked?: boolean }[] } | null = null;
+  let listStack: ListBuffer[] = [];
   let paragraphBuffer: string[] = [];
 
   const flushQuote = () => {
@@ -459,20 +531,12 @@ export function parseStovoMarkdown(
   };
 
   const flushList = () => {
-    if (!listBuffer || listBuffer.items.length === 0) {
-      listBuffer = null;
-      return;
+    if (listStack.length === 0) return;
+    const rootList = listStack[0];
+    if (rootList && rootList.items.length > 0) {
+      nodes.push(buildListNode(rootList));
     }
-    nodes.push({
-      type: "list",
-      ordered: listBuffer.ordered,
-      children: listBuffer.items.map((item) => ({
-        type: "listItem" as const,
-        checked: item.checked,
-        children: parseInline(item.text, 0)
-      }))
-    });
-    listBuffer = null;
+    listStack = [];
   };
 
   const flushParagraph = () => {
@@ -491,7 +555,36 @@ export function parseStovoMarkdown(
     flushParagraph();
   };
 
-  for (const line of lines) {
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+
+    const singleFence = matchSingleLineFence(line);
+    if (singleFence) {
+      flushBlocks();
+      nodes.push({
+        type: "codeBlock",
+        language: singleFence.language,
+        children: [{ type: "text", value: singleFence.code }]
+      });
+      continue;
+    }
+
+    const fenceOpen = matchFenceOpen(line);
+    if (fenceOpen) {
+      const closeIndex = lines.findIndex((later, idx) => idx > i && isFenceClose(later));
+      if (closeIndex !== -1) {
+        flushBlocks();
+        const codeLines = lines.slice(i + 1, closeIndex);
+        nodes.push({
+          type: "codeBlock",
+          language: fenceOpen.language,
+          children: [{ type: "text", value: codeLines.join("\n") }]
+        });
+        i = closeIndex;
+        continue;
+      }
+    }
+
     const classified = classifyLine(line);
 
     if (classified.kind === "quote") {
@@ -505,13 +598,48 @@ export function parseStovoMarkdown(
       flushQuote();
       flushParagraph();
       const ordered = classified.kind === "ol";
-      if (!listBuffer || listBuffer.ordered !== ordered) {
-        flushList();
-        listBuffer = { ordered, items: [] };
+      const indent = classified.indent;
+
+      while (listStack.length > 1 && listStack[listStack.length - 1].indent > indent) {
+        listStack.pop();
       }
-      listBuffer.items.push({
+
+      const current = listStack[listStack.length - 1];
+      if (!current) {
+        listStack.push({ indent, ordered, items: [] });
+      } else if (indent > current.indent) {
+        const parentItem = current.items[current.items.length - 1];
+        const nested: ListBuffer = { indent, ordered, items: [] };
+        if (parentItem) {
+          parentItem.sublists.push(nested);
+          listStack.push(nested);
+        } else {
+          current.items.push({ text: "", sublists: [nested] });
+          listStack.push(nested);
+        }
+      } else if (current.ordered !== ordered) {
+        if (listStack.length === 1) {
+          flushList();
+          listStack.push({ indent, ordered, items: [] });
+        } else {
+          listStack.pop();
+          const parent = listStack[listStack.length - 1];
+          const parentItem = parent?.items[parent.items.length - 1];
+          const sibling: ListBuffer = { indent, ordered, items: [] };
+          if (parentItem) {
+            parentItem.sublists.push(sibling);
+            listStack.push(sibling);
+          } else {
+            flushList();
+            listStack.push({ indent, ordered, items: [] });
+          }
+        }
+      }
+
+      listStack[listStack.length - 1].items.push({
         text: classified.text,
-        checked: classified.kind === "task" ? classified.checked : undefined
+        checked: classified.kind === "task" ? classified.checked : undefined,
+        sublists: []
       });
       continue;
     }
@@ -653,6 +781,12 @@ function renderNodes(
         return <s key={key}>{children}</s>;
       case "code":
         return <code key={key} className="message-inline-code">{children}</code>;
+      case "codeBlock":
+        return (
+          <pre key={key} className="message-code-block" data-language={node.language || undefined}>
+            <code>{children}</code>
+          </pre>
+        );
       case "quote":
         return <blockquote key={key} className="message-quote">{children}</blockquote>;
       case "heading": {
@@ -723,4 +857,35 @@ export function renderStovoMarkdownNodes(
   nodes: StovoMarkdownNode[]
 ): React.ReactNode {
   return renderNodes(nodes, "message", { suppressInteractions: false });
+}
+
+function collectPlainText(nodes: StovoMarkdownNode[], parts: string[]): void {
+  for (const node of nodes) {
+    if (node.type === "text") {
+      parts.push(node.value);
+      continue;
+    }
+    if (node.type === "list") {
+      parts.push(" ");
+    }
+    const isBlock =
+      node.type === "paragraph" ||
+      node.type === "heading" ||
+      node.type === "quote" ||
+      node.type === "codeBlock" ||
+      node.type === "listItem";
+    collectPlainText(node.children, parts);
+    if (isBlock) {
+      parts.push(" ");
+    }
+  }
+}
+
+export function stripStovoMarkdown(source: string | null | undefined): string {
+  if (!source) return "";
+  const nodes = parseStovoMarkdown(source);
+  const parts: string[] = [];
+  collectPlainText(nodes, parts);
+  const collapsed = parts.join("").replace(/\s+/g, " ").trim();
+  return collapsed || source.replace(/```+/g, "").replace(/\s+/g, " ").trim();
 }

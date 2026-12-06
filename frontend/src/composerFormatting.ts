@@ -5,6 +5,7 @@ export type FormattingKind =
   | "strikethrough"
   | "spoiler"
   | "code"
+  | "codeBlock"
   | "quote";
 
 export type TextSelection = {
@@ -34,6 +35,7 @@ export const formattingDelimiters: Record<FormattingKind, string> = {
   strikethrough: "~~",
   spoiler: "||",
   code: "`",
+  codeBlock: "```",
   quote: "> "
 };
 
@@ -94,6 +96,30 @@ export function formatComposerSelection(
 
   const delimiter = formattingDelimiters[kind];
   const selected = value.slice(normalized.start, normalized.end);
+
+  if (kind === "codeBlock") {
+    const fencedMatch = /^```\n?([\s\S]*?)\n?```$/.exec(selected);
+    if (fencedMatch) {
+      const inner = fencedMatch[1];
+      return changedEdit(
+        value,
+        normalized.start,
+        normalized.end,
+        inner,
+        normalized.start,
+        normalized.start + inner.length
+      );
+    }
+    const replacement = `\`\`\`\n${selected}\n\`\`\``;
+    return changedEdit(
+      value,
+      normalized.start,
+      normalized.end,
+      replacement,
+      normalized.start + 4,
+      normalized.start + 4 + selected.length
+    );
+  }
 
   if (kind === "quote") {
     const quoted = selected
@@ -186,6 +212,82 @@ export function applyFormattingToTextarea(
   return { ...edit, value: textarea.value };
 }
 
+export function indentComposerLines(
+  source: string | null | undefined,
+  selection: TextSelection | null,
+  outdent: boolean
+): FormattingEdit {
+  const value = source ?? "";
+  const normalized = normalizeSelection(value, selection);
+  const blockStart = value.lastIndexOf("\n", Math.max(0, normalized.start - 1)) + 1;
+  const nextNewline = value.indexOf("\n", normalized.end);
+  const blockEnd = nextNewline === -1 ? value.length : nextNewline;
+  const slice = value.slice(blockStart, blockEnd);
+  const lines = slice.split("\n");
+
+  let firstLineDelta = 0;
+  let totalDelta = 0;
+  const updatedLines = lines.map((line, index) => {
+    if (!outdent) {
+      if (index === 0) firstLineDelta = 1;
+      totalDelta += 1;
+      return `\t${line}`;
+    }
+    if (line.startsWith("\t")) {
+      if (index === 0) firstLineDelta = -1;
+      totalDelta -= 1;
+      return line.slice(1);
+    }
+    const spaceMatch = /^( {1,2})/.exec(line);
+    if (spaceMatch) {
+      const removed = spaceMatch[1].length;
+      if (index === 0) firstLineDelta = -removed;
+      totalDelta -= removed;
+      return line.slice(removed);
+    }
+    return line;
+  });
+
+  if (totalDelta === 0) return unchangedEdit(value, normalized);
+  const replacement = updatedLines.join("\n");
+  const nextStart = Math.max(blockStart, normalized.start + firstLineDelta);
+  const nextEnd = Math.max(nextStart, normalized.end + totalDelta);
+  return changedEdit(value, blockStart, blockEnd, replacement, nextStart, nextEnd);
+}
+
+export function toggleComposerLinePrefix(
+  source: string | null | undefined,
+  selection: TextSelection | null,
+  prefix: string
+): FormattingEdit {
+  const value = source ?? "";
+  const normalized = normalizeSelection(value, selection);
+  const blockStart = value.lastIndexOf("\n", Math.max(0, normalized.start - 1)) + 1;
+  const nextNewline = value.indexOf("\n", normalized.end);
+  const blockEnd = nextNewline === -1 ? value.length : nextNewline;
+  const slice = value.slice(blockStart, blockEnd);
+  const lines = slice.split("\n");
+  const allPrefixed = lines.every((line) => line.startsWith(prefix));
+
+  let firstDelta = 0;
+  let totalDelta = 0;
+  const updated = lines.map((line, index) => {
+    if (allPrefixed) {
+      if (index === 0) firstDelta = -prefix.length;
+      totalDelta -= prefix.length;
+      return line.slice(prefix.length);
+    }
+    if (index === 0) firstDelta = prefix.length;
+    totalDelta += prefix.length;
+    return `${prefix}${line}`;
+  });
+
+  const replacement = updated.join("\n");
+  const nextStart = Math.max(blockStart, normalized.start + firstDelta);
+  const nextEnd = Math.max(nextStart, normalized.end + totalDelta);
+  return changedEdit(value, blockStart, blockEnd, replacement, nextStart, nextEnd);
+}
+
 const mirrorStyleProperties = [
   "box-sizing",
   "width",
@@ -228,7 +330,24 @@ export function measureTextareaSelectionAnchor(
   textarea: HTMLTextAreaElement | null,
   selection: TextSelection | null
 ): ToolbarAnchor | null {
-  if (textarea === null || textarea.value.length === 0 || textarea.value.length > defaultComposerMaxLength) {
+  if (textarea === null) return null;
+
+  if (textarea.tagName !== "TEXTAREA") {
+    const domSelection = window.getSelection();
+    if (!domSelection || domSelection.rangeCount === 0 || domSelection.isCollapsed) {
+      return null;
+    }
+    const rect = domSelection.getRangeAt(0).getBoundingClientRect();
+    if (!rect || (rect.width === 0 && rect.height === 0)) return null;
+    const viewportWidth = window.innerWidth || document.documentElement.clientWidth;
+    const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
+    return {
+      left: clampViewportCoordinate(rect.left + rect.width / 2, viewportWidth),
+      top: clampViewportCoordinate(rect.top - 8, viewportHeight)
+    };
+  }
+
+  if (textarea.value.length === 0 || textarea.value.length > defaultComposerMaxLength) {
     return null;
   }
 

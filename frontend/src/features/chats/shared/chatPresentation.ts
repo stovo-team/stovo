@@ -5,6 +5,7 @@ import type { User } from "../../../api/auth";
 import type { Chat, Message, PinnedMessage } from "../../../api/chats";
 import type { FamilyFile } from "../../../api/files";
 import { avatarInitials } from "../../../utils/avatarInitials";
+import { stripStovoMarkdown } from "../../../messageMarkdown";
 
 import type {
   ChatAvatarFallbackKind,
@@ -155,7 +156,7 @@ export function formatPreviewContent(rawContent: string, messageType?: string | 
     }
     return trimmed;
   }
-  return rawContent;
+  return stripStovoMarkdown(rawContent);
 }
 
 export function chatPreview(chat: Chat, strings?: AppStrings) {

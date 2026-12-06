@@ -43,7 +43,13 @@ export default function ChatsPage({ routeChatId }: { routeChatId?: string } = {}
   const navigate = useNavigate();
   const prefersReducedMotion = useReducedMotion();
   const { accessToken, currentUser, authRequest, updateCurrentUser } = useAuth();
-  const { appearance, resolvedThemeMode } = useAppearance();
+  const {
+    appearance,
+    resolvedThemeMode,
+    effectiveComposerFormattingToolbar,
+    setServerDefaultComposerToolbar,
+    updateAppearance
+  } = useAppearance();
 
   const ctrl = useChatsPageController({
     chatId, location, navigate, prefersReducedMotion, accessToken, currentUser, authRequest, updateCurrentUser, appearance
@@ -68,6 +74,12 @@ export default function ChatsPage({ routeChatId }: { routeChatId?: string } = {}
     openChat, focusComposer, focusMessageInPanel, typingNames, openFullViewImage,
     finishCloseFullViewImage, handleGoToFullViewImageMessage, endChatExitSwipe, beginChatExitSwipe, moveChatExitSwipe
   } = ctrl;
+
+  useEffect(() => {
+    if (family) {
+      setServerDefaultComposerToolbar(Boolean(family.defaultComposerToolbarEnabled));
+    }
+  }, [family, setServerDefaultComposerToolbar]);
   const {
     callPhase, activeCallChatId, isCallMinimized, remoteAudioRef, startDirectCall
   } = callSession;
@@ -311,6 +323,9 @@ export default function ChatsPage({ routeChatId }: { routeChatId?: string } = {}
               resolvedThemeMode={resolvedThemeMode === "light" ? "light" : "dark"}
               videoAutoplay={appearance.videoAutoplay}
               renderMarkdown={appearance.renderMarkdown}
+              sendOnEnter={appearance.sendOnEnter}
+              showFormattingBar={effectiveComposerFormattingToolbar}
+              onToggleFormattingBar={() => updateAppearance({ composerFormattingToolbar: !effectiveComposerFormattingToolbar })}
               isDockedEmojiPicker={isDockedEmojiPicker}
               showDockedEmojiPicker={showDockedEmojiPicker}
               callSession={callSession}
