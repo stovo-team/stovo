@@ -7,8 +7,6 @@ These instructions apply to every task. Follow [CONTRIBUTING.md](CONTRIBUTING.md
 - Before creating a task worktree, pull `master` from `origin` with `git pull --ff-only origin master`; create the worktree from the updated base. Work on a dedicated task branch and worktree, keep the primary checkout clean, and preserve unrelated changes. See [task isolation and delivery](docs/agent-workflows/isolation-and-delivery.md).
 - Every bug or defect issue fix must reproduce the reported problem before changing code. For frontend and UI issues, start the local mock server (`npm --prefix frontend run dev:mock`, listening at `http://127.0.0.1:5174`) and actively reproduce the reported defect on the mock server before editing. Add and run a regression test confirming failure for the reported reason; do not mark the issue complete without it. Follow [bug-fix workflow](docs/agent-workflows/bug-fixes.md).
 - Every frontend fix must include real visual screenshot evidence showing both the reproduced defect (before) and the fixed behavior (after) under identical conditions (viewport, theme, locale, interaction). Capture the before screenshot on the running mock server while reproducing the defect. In the pull request description, embed real screenshots using Markdown images (`![alt](url)`) or direct viewable image links to committed assets; NEVER use plain-text file paths in code backticks (such as `path.png`) or fake placeholders like `(prior)`. Follow [headless frontend evidence](docs/agent-workflows/frontend-evidence.md).
-
-- If an agent discovers a defect in `okf-agent` itself while using or evaluating it, report it in the [`left-try/okf-agent`](https://github.com/left-try/okf-agent) repository using `gh` outside the sandbox. Follow the reporting steps in the [bug-fix workflow](docs/agent-workflows/bug-fixes.md); do not file `okf-agent` defects in this repository.
 - Never weaken or delete a test to make a change pass.
 - Keep changes focused and preserve unrelated work.
 - Keep pull requests focused. When changes span multiple architectural layers, create a logical stack of pull requests (PR stack) following [task isolation and delivery](docs/agent-workflows/isolation-and-delivery.md). Use GitHub's native PR stacking feature ("Create stack") and include stack links in PR descriptions.
@@ -27,7 +25,7 @@ Adapted from [Ponytail](https://github.com/DietrichGebert/ponytail):
 - Choose the smallest complete solution. Reuse established code and installed dependencies; add abstractions, options, or dependencies only when the task requires them. Include every affected caller, test, fixture, configuration, and document. When the solution spans multiple layers, plan and deliver it as a logical stack of PRs.
 - Keep validation, error handling, security, accessibility, and data-loss protections intact. Follow the repository's stricter bug-fix, testing, and verification workflows above.
 
-Use one applicable Stovo workflow as the task entry point. Project skill wrappers route to these canonical pages; applicable human and higher-priority host instructions take precedence. Generic installed skills remain available for their specific work.
+Use the universal `.agents/skills/stovo-develop/SKILL.md` skill together with the applicable Stovo workflow guide below; applicable human and higher-priority host instructions take precedence.
 
 ## Workflows
 
@@ -57,18 +55,6 @@ Run the focused checks required by the applicable workflow and relevant commands
 - Use the shared typography, weight, line-height, radius, and CSS color tokens in `frontend/src/design-system/tokens.css`. For static colors that must be passed as data to canvas, QR, or persisted color controls, reuse `frontend/src/design-system/palette.ts`; its values must have matching palette entries in `tokens.css`. Theme presets stay in `frontend/src/config/colors/`, and plugin-owned themes stay with the plugin. Do not add raw color literals or one-off font sizes, weights, or radii to production UI styles.
 - Run `npm run check:i18n` and `npm test -- --run src/design-system/tokens.test.ts` from `frontend` after UI copy or shared style changes. See [Frontend UI conventions](docs/engineering/frontend-ui-conventions.md) for token names and examples.
 
-## Optional documentation search
-
-The canonical human-readable documentation lives in `docs/`. When a question spans several documentation areas and `okf-agent` is installed, use its standalone bundle profile to search the existing pages:
-
-```sh
-okf-agent bundle index --root docs --index-root .okf-index/docs
-okf-agent bundle search "backup restore" --root docs --index-root .okf-index/docs
-okf-agent bundle backlinks architecture/subsystems.md --root docs --index-root .okf-index/docs
-```
-
-Quote hyphenated phrases in search queries, for example `"self-host"`. Rebuild the local index after documentation changes. It is disposable and ignored by Git; edit the Markdown source pages instead.
-
 ## Active pull requests
 
 - Android release notes no longer require jq: https://github.com/stovo-team/stovo/pull/317
@@ -86,6 +72,6 @@ Quote hyphenated phrases in search queries, for example `"self-host"`. Rebuild t
 - Thin shared scrollbars: https://github.com/stovo-team/stovo/pull/307
 - Windows agent evidence path cleanup: https://github.com/stovo-team/stovo/pull/315
 
-## OKF Repository Protocol
+## repo-brief Protocol
 
-Before planning or editing, run `okf-agent index .` when the index is absent, then retrieve repository context. After source changes, run `okf-agent update . --changed-files <changed paths>`. Before completion, run `okf-agent validate .` and `okf-agent gate .`. Preserve curated content outside OKF-generated blocks.
+Before planning or editing, run `repo-brief index .` when the index is absent, then read `.brief-map/lobby.md` if present (Decisions / Recent failures). Use live search (grep/glob) for exact symbols. Read curated `.brief-map/decisions/` and boundaries before repeating known mistakes. Failed `validate`/`gate` may auto-write `.brief-map/decisions/auto-*.md` (opt out with `REPO_BRIEF_DISABLE_AUTO_LESSONS`). Git hooks are opt-in via `repo-brief init --with-hooks` or `REPO_BRIEF_INSTALL_HOOKS=1`. If `.brief-map-index/run-context.md` exists, read it as the context prepared by `repo-brief run`, and refresh it when stale. After you change curated brief-map content or boundaries, run `repo-brief update . --changed-files <paths>`. Before completion, run `repo-brief validate .` when `.brief-map/` was modified. Preserve curated content outside generated blocks.

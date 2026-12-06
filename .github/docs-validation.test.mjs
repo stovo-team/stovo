@@ -277,9 +277,11 @@ test('documented Compose filenames and backticked config names match repository 
   }
   for (const [, name] of allMarkdown.matchAll(/`([A-Z][A-Z0-9_]{2,})`/g)) {
     if (/^(?:HTTP|HTTPS|API|URL|JWT|S3|AWS|GCP|CPU|RAM|TLS|UDP|TCP|DNS|CI|CD|JSON|YAML|SQL|SPA|CSS|MCP|RBAC)$/.test(name)) continue;
-    // This secret is provisioned by the external Intelligence deployment and
-    // deliberately does not live in this repository's Compose or env files.
-    const externallyProvisioned = name === 'INTELLIGENCE_SOURCE_SECRET_ENCRYPTION_KEYS';
+    // These variables belong to external deployments or CLI tools (Intelligence
+    // deployment and repo-brief local orientation) and deliberately do not live
+    // in this repository's Compose or env files.
+    const externallyProvisioned = name === 'INTELLIGENCE_SOURCE_SECRET_ENCRYPTION_KEYS'
+      || name === 'REPO_BRIEF_DISABLE_AUTO_LESSONS';
     const known = externallyProvisioned
       || composeFiles.some((file) => readFileSync(file, 'utf8').includes(name))
       || readFileSync(path.join(root, '.env.example'), 'utf8').includes(name)
@@ -446,6 +448,7 @@ test('Windows docs validation runs kubeconform natively without a Docker engine'
   assert.match(workflow, /\| \"\$validator\" -strict -summary -kubernetes-version 1\.30\.0 -/);
   assert.doesNotMatch(workflow, /docker run --rm -i ghcr\.io\/yannh\/kubeconform/);
   assert.doesNotMatch(workflow, /Start Docker Desktop for docs validation/);
+  assert.doesNotMatch(workflow, /okf-agent|\.okf\//);
 });
 
 test('Design issue form requires a description, screenshot, and suggested fix', () => {

@@ -74,7 +74,7 @@ test('delivery path discovery retains deleted side of source renames',()=>rename
 }));
 
 test('backend and delivery tooling avoid unrelated visual capture while shared capture helpers retain it',()=>{
- for(const file of ['scripts/agent-workflows/capture-backend.mjs','scripts/agent-workflows/validate-delivery.mjs','scripts/agent-workflows/watch-pr.mjs','scripts/agent-workflows/okf-knowledge.mjs'])assert.equal(visualApplicable([file]),false,file);
+ for(const file of ['scripts/agent-workflows/capture-backend.mjs','scripts/agent-workflows/validate-delivery.mjs','scripts/agent-workflows/watch-pr.mjs','scripts/agent-workflows/install-skills.mjs'])assert.equal(visualApplicable([file]),false,file);
  for(const file of ['scripts/agent-workflows/common.mjs','scripts/agent-workflows/source.mjs','frontend/src/View.tsx','e2e/tools/capture-evidence.mjs'])assert.equal(visualApplicable([file]),true,file);
 });
 

@@ -36,22 +36,6 @@ Planning started from locally available `origin/master` at commit `26e3aebe72c44
 | Playwright locked at 1.62.1 in `e2e/package-lock.json` | Screenshots on successful visual checks, before/after comparison, and evidence manifests |
 | PR guidance and screenshot evidence requirements | A delivery packet, reproducible validation, and an independent QA role |
 | Existing GitHub issue forms and CI | Optional authorized Project/milestone management and enforceable review gates |
-| OKF bundle search over 51 existing documents | Linked program artifacts and a baseline-aware documentation cleanup |
-
-## Documentation organization with okf-agent
-
-Canonical content stays in Markdown. Each new document has YAML `title` and `type`; ordinary relative Markdown links provide relationships. The disposable `.okf-index/docs` directory remains ignored by Git. Search and backlinks locate existing material before another policy page is added.
-
-From the repository root:
-
-```sh
-okf-agent bundle index --root docs --index-root .okf-index/docs
-okf-agent bundle search '"agent workflow"' --root docs --index-root .okf-index/docs --limit 10
-okf-agent bundle backlinks engineering/agent-workflow-program.md --root docs --index-root .okf-index/docs
-okf-agent bundle validate --root docs --index-root .okf-index/docs
-```
-
-The initial full-corpus validation reports 10 existing missing-frontmatter errors and 7 diagnostics for intentional links outside the `docs/` bundle. The implementation plan includes the metadata repair. Planning acceptance requires no new diagnostics and valid new pages; it does not relabel the existing full-corpus failure as a pass. Repository-wide link checks continue to validate the destinations of links that leave the bundle.
 
 ## Delivery boundary
 
@@ -59,7 +43,7 @@ This program is one coordinated scope delivered through several coherent PRs. Lo
 
 ## Planning verification
 
-On 2026-10-19, the existing Markdown-link and documented-configuration tests passed (2 tests, 0 failures). OKF indexing found 55 documents after the four program pages were added; search returned all four pages and backlinks linked them with this entry and the documentation index. Comparing validation to the pre-change baseline showed no new diagnostics: the same 10 missing-frontmatter errors and 7 bundle-escape diagnostics remain. `git diff --check` is part of final local verification. Application tests, chargeable model evals, live GitHub changes, and visual execution are implementation tasks, not results asserted by this planning package.
+On 2026-10-19, the existing Markdown-link and documented-configuration tests passed (2 tests, 0 failures). `git diff --check` is part of final local verification. Application tests, chargeable model evals, live GitHub changes, and visual execution are implementation tasks, not results asserted by this planning package.
 
 ## Upstream references
 
