@@ -77,75 +77,65 @@ export const ComposerRichInput = forwardRef<HTMLTextAreaElement | null, Composer
       }
     }, [value]);
 
-    useImperativeHandle(ref, () => {
-      const getEditor = () => editorRef.current;
-      const shim = {
-        get tagName() {
-          return "DIV";
-        },
-        get value() {
-          return valueRef.current;
-        },
-        set value(next: string) {
-          lastEmittedRef.current = next;
-          const editor = getEditor();
-          if (editor) editor.innerHTML = markdownToComposerHtml(next);
-        },
-        get selectionStart() {
-          const editor = getEditor();
-          return editor ? (getComposerSelectionOffsets(editor)?.start ?? valueRef.current.length) : 0;
-        },
-        get selectionEnd() {
-          const editor = getEditor();
-          return editor ? (getComposerSelectionOffsets(editor)?.end ?? valueRef.current.length) : 0;
-        },
-        get scrollHeight() {
-          return getEditor()?.scrollHeight ?? 22;
-        },
-        get scrollLeft() {
-          return getEditor()?.scrollLeft ?? 0;
-        },
-        get scrollTop() {
-          return getEditor()?.scrollTop ?? 0;
-        },
-        get style() {
-          return getEditor()?.style ?? ({} as CSSStyleDeclaration);
-        },
-        get form() {
-          return getEditor()?.closest("form") ?? null;
-        },
-        focus(options?: FocusOptions) {
-          getEditor()?.focus(options);
-        },
-        blur() {
-          getEditor()?.blur();
-        },
-        closest(selector: string) {
-          return getEditor()?.closest(selector) ?? null;
-        },
-        getBoundingClientRect() {
-          return getEditor()?.getBoundingClientRect() ?? new DOMRect();
-        },
-        setSelectionRange() {
-          const editor = getEditor();
-          if (editor && document.activeElement === editor) {
-            moveCaretToEnd(editor);
+    const maxLengthRef = useRef(maxLength);
+    maxLengthRef.current = maxLength;
+    const onChangeRef = useRef(onChange);
+    onChangeRef.current = onChange;
+
+    useLayoutEffect(() => {
+      const editor = editorRef.current;
+      if (!editor) return;
+      if (!("setRangeText" in editor)) {
+        Object.defineProperties(editor, {
+          value: {
+            configurable: true,
+            get: () => valueRef.current,
+            set: (next: string) => {
+              lastEmittedRef.current = next;
+              editor.innerHTML = markdownToComposerHtml(next);
+            }
+          },
+          selectionStart: {
+            configurable: true,
+            get: () => getComposerSelectionOffsets(editor)?.start ?? valueRef.current.length
+          },
+          selectionEnd: {
+            configurable: true,
+            get: () => getComposerSelectionOffsets(editor)?.end ?? valueRef.current.length
+          },
+          form: {
+            configurable: true,
+            get: () => editor.closest("form")
+          },
+          setSelectionRange: {
+            configurable: true,
+            value: () => {
+              if (document.activeElement === editor) {
+                moveCaretToEnd(editor);
+              }
+            }
+          },
+          setRangeText: {
+            configurable: true,
+            value: (replacement: string, start: number, end: number) => {
+              const current = valueRef.current;
+              const next = (current.slice(0, start) + replacement + current.slice(end)).slice(0, maxLengthRef.current);
+              lastEmittedRef.current = next;
+              editor.innerHTML = markdownToComposerHtml(next);
+              moveCaretToEnd(editor);
+              onChangeRef.current(next);
+            }
           }
-        },
-        setRangeText(replacement: string, start: number, end: number) {
-          const current = valueRef.current;
-          const next = (current.slice(0, start) + replacement + current.slice(end)).slice(0, maxLength);
-          lastEmittedRef.current = next;
-          const editor = getEditor();
-          if (editor) {
-            editor.innerHTML = markdownToComposerHtml(next);
-            moveCaretToEnd(editor);
-          }
-          onChange(next);
-        }
-      };
-      return shim as unknown as HTMLTextAreaElement;
-    }, [maxLength, onChange]);
+        });
+      }
+      if (typeof ref === "function") {
+        ref(editor as unknown as HTMLTextAreaElement);
+      } else if (ref) {
+        ref.current = editor as unknown as HTMLTextAreaElement;
+      }
+    }, [ref]);
+
+    useImperativeHandle(ref, () => editorRef.current as unknown as HTMLTextAreaElement, []);
 
     const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
       const editor = event.currentTarget;
