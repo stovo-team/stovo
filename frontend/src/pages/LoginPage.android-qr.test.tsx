@@ -57,13 +57,36 @@ describe("Android QR login", () => {
         expect(getApiUrl()).toBe(selected);
         expectPassword();
     });
-    it("uses short action labels on Android", async () => {
+    it("uses short action labels on Android and keeps QR guide out of the login screen", async () => {
         Object.defineProperty(navigator, "language", { configurable: true, value: "en-US" });
         await render();
         expect(container.querySelector('[data-auth-method="passkey"]')?.textContent?.trim()).toBe("Passkey");
         expect(container.querySelector('[data-auth-method="scan-qr"]')?.textContent?.trim()).toBe("Scan QR");
-        expect(container.textContent).toContain("On your computer, open Stovo → Settings → Profile");
-        expect(container.textContent).toContain("Create Android sign-in QR");
+        expect(container.textContent).not.toContain("On your computer, open Stovo → Settings → Profile");
+        expect(container.querySelector("#android-qr-find-guide")).toBeNull();
+    });
+    it("shows QR find guide inside the camera overlay while scanning and cancels cleanly", async () => {
+        Object.defineProperty(navigator, "language", { configurable: true, value: "en-US" });
+        mocks.scan.mockImplementationOnce((options?: { signal?: AbortSignal; onScannerVisibilityChange?: (visible: boolean) => void }) => {
+            options?.onScannerVisibilityChange?.(true);
+            return new Promise<null>((resolve) => {
+                options?.signal?.addEventListener("abort", () => {
+                    options?.onScannerVisibilityChange?.(false);
+                    resolve(null);
+                }, { once: true });
+            });
+        });
+        await render();
+        await scan();
+        const dialog = container.querySelector('[role="dialog"]');
+        expect(dialog).not.toBeNull();
+        expect(dialog?.textContent).toContain("On your computer, open Stovo → Settings → Profile");
+        expect(dialog?.textContent).toContain("Create Android sign-in QR");
+        const cancelButton = dialog?.querySelector<HTMLButtonElement>('[data-testid="android-qr-scanner-cancel"]');
+        expect(cancelButton).not.toBeNull();
+        await act(async () => cancelButton!.click());
+        expect(container.querySelector('[role="dialog"]')).toBeNull();
+        expectPassword();
     });
     it("adopts only after redemption and before accepting auth", async () => {
         await render();
