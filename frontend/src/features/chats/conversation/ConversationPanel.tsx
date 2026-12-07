@@ -53,7 +53,6 @@ export type ConversationPanelProps = {
   renderMarkdown: boolean;
   sendOnEnter?: boolean;
   showFormattingBar?: boolean;
-  onToggleFormattingBar?: () => void;
   isDockedEmojiPicker: boolean;
   showDockedEmojiPicker: boolean;
   callSession?: CallSessionApi;
@@ -121,7 +120,6 @@ export function ConversationPanel({
   renderMarkdown,
   sendOnEnter = true,
   showFormattingBar = false,
-  onToggleFormattingBar,
   isDockedEmojiPicker,
   showDockedEmojiPicker,
   onOpenChat,
@@ -664,7 +662,6 @@ export function ConversationPanel({
               renderMarkdown={renderMarkdown}
               sendOnEnter={sendOnEnter}
               showFormattingBar={showFormattingBar}
-              onToggleFormattingBar={onToggleFormattingBar}
               onEnlargeComposer={() => setComposerEnlargeOpen(true)}
               pendingAttachments={pendingAttachments}
               onRemovePendingAttachment={removePendingAttachment}

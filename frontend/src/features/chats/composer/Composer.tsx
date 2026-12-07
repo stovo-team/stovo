@@ -10,7 +10,7 @@ import {
   useState
 } from "react";
 import { type EmojiClickData } from "emoji-picker-react";
-import { BarChart2, CalendarClock, CheckSquare, HelpCircle, Paperclip, Pencil, StickyNote, Type } from "lucide-react";
+import { BarChart2, CalendarClock, CheckSquare, HelpCircle, Paperclip, Pencil, StickyNote } from "lucide-react";
 
 import type { Chat } from "../../../api/chats";
 import type { CreatePollPayload } from "../../../api/polls";
@@ -29,7 +29,7 @@ import {
   type ToolbarAnchor
 } from "../../../composerFormatting";
 import { ComposerFormattingBar } from "./ComposerFormattingBar";
-import { ComposerRichInput } from "./ComposerRichInput";
+import { ComposerRichInput, type ComposerRichActions } from "./ComposerRichInput";
 import { isVoiceRecordingSupported } from "../../../voiceRecording";
 import type { Message, PendingLocalAttachment } from "../shared/types";
 import { createClientMessageId } from "../shared/messageState";
@@ -82,7 +82,6 @@ export function Composer({
   renderMarkdown = false,
   sendOnEnter = true,
   showFormattingBar = false,
-  onToggleFormattingBar,
   onEnlargeComposer,
   pendingAttachments,
   onRemovePendingAttachment,
@@ -154,7 +153,6 @@ export function Composer({
   renderMarkdown?: boolean;
   sendOnEnter?: boolean;
   showFormattingBar?: boolean;
-  onToggleFormattingBar?: () => void;
   onEnlargeComposer: () => void;
   pendingAttachments: PendingLocalAttachment[];
   onRemovePendingAttachment: (localId: string) => void;
@@ -212,6 +210,7 @@ export function Composer({
   const sendPressTimerRef = useRef<number | null>(null);
   const sendPressStartPosRef = useRef<{ x: number; y: number } | null>(null);
   const longPressTriggeredRef = useRef(false);
+  const richActionsRef = useRef<ComposerRichActions | null>(null);
 
   const messageDelayLabel = formatMessageDelay(messageDelayRemaining);
 
@@ -649,6 +648,10 @@ export function Composer({
   }
 
   function handleToolbarFormat(kind: FormattingKind) {
+    if (renderMarkdown && richActionsRef.current) {
+      richActionsRef.current.applyFormat(kind);
+      return;
+    }
     const input = composerInputRef.current;
     const start = input?.selectionStart ?? composer.length;
     const end = input?.selectionEnd ?? composer.length;
@@ -683,6 +686,10 @@ export function Composer({
   }
 
   function handleToolbarTogglePrefix(prefix: string) {
+    if (renderMarkdown && richActionsRef.current) {
+      richActionsRef.current.togglePrefix(prefix);
+      return;
+    }
     const input = composerInputRef.current;
     const start = input?.selectionStart ?? composer.length;
     const end = input?.selectionEnd ?? composer.length;
@@ -690,6 +697,10 @@ export function Composer({
   }
 
   function handleToolbarIndent(outdent: boolean) {
+    if (renderMarkdown && richActionsRef.current) {
+      richActionsRef.current.indent(outdent);
+      return;
+    }
     const input = composerInputRef.current;
     const start = input?.selectionStart ?? composer.length;
     const end = input?.selectionEnd ?? composer.length;
@@ -760,7 +771,6 @@ export function Composer({
           onFormat={handleToolbarFormat}
           onTogglePrefix={handleToolbarTogglePrefix}
           onIndent={handleToolbarIndent}
-          onClose={onToggleFormattingBar}
         />
       )}
       <div className={`message-composer-row${composerIsMultiline ? " message-composer-row--multiline" : ""}`}>
@@ -842,6 +852,7 @@ export function Composer({
                     placeholder={composerPlaceholder}
                     disabled={isDisabled}
                     sendOnEnter={sendOnEnter}
+                    richActionsRef={richActionsRef}
                     onChange={(nextValue) => {
                       updateCursorPos();
                       onComposerSelectionUpdate();
@@ -996,19 +1007,6 @@ export function Composer({
           onPaste={() => onComposerPaste()}
         />
         <div className="message-composer-actions">
-          {onToggleFormattingBar && (
-            <button
-              type="button"
-              className={`composer-formatting-toggle-btn${showFormattingBar ? " is-active" : ""}`}
-              title={strings.appearance.composerFormattingToolbar}
-              aria-label={strings.appearance.composerFormattingToolbar}
-              aria-pressed={showFormattingBar}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={onToggleFormattingBar}
-            >
-              <Type size={16} />
-            </button>
-          )}
           {((composerLineCount ?? composer.split("\n").length) >= 3) && (
             <MessageEnlargeButton onClick={onEnlargeComposer} />
           )}
