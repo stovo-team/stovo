@@ -337,7 +337,7 @@ export async function apiRequest<T>(endpoint: string, options: ApiRequestOptions
         const cached = await loadApiResponseCache<T>(profileId, endpoint);
         if (cached !== null) return cached;
       }
-      throw new ApiError(response.status, payload?.detail ?? response.statusText);
+      throw new ApiError(response.status, payload?.detail ?? payload?.error ?? response.statusText);
     }
 
     if (cacheResponse) void saveApiResponseCache(profileId, endpoint, payload);
