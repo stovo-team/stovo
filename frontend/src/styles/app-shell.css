@@ -395,8 +395,7 @@ h2 {
   align-items: stretch;
   align-self: start;
   background: var(--island-surface);
-  border: 1px solid color-mix(in oklab, var(--color-palette-f2074b6cef37) 8%, var(--color-palette-95b1a9665923));
-  border-bottom: 0;
+  border: 0;
   border-radius: var(--radius-panel);
   box-shadow: none;
   flex-direction: column;
