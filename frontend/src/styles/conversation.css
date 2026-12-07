@@ -250,7 +250,7 @@
   background: transparent;
   border: none;
   border-radius: var(--radius-panel);
-  box-shadow: 0 2px 8px var(--color-palette-554de51a1e86);
+  box-shadow: none;
   margin-inline: var(--active-chat-message-inset-x);
   margin-block: 0 8px;
   padding: 6px 8px;
