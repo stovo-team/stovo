@@ -83,11 +83,13 @@ describe("Android scanner boundary", () => {
         const controller = new AbortController();
         scannerMocks.startScan.mockImplementationOnce(async () => {
             expect(document.body.classList.contains("android-qr-scanner-active")).toBe(true);
+            expect(document.documentElement.style.getPropertyValue("background")).toBe("transparent");
             controller.abort();
         });
         expect(await scanAndroidLoginQR({ signal: controller.signal })).toBeNull();
         expect(scannerMocks.stopScan).toHaveBeenCalledOnce();
         expect(document.body.classList.contains("android-qr-scanner-active")).toBe(false);
+        expect(document.documentElement.style.getPropertyValue("background")).toBe("");
     });
     it("propagates real scanner failures", async () => {
         scannerMocks.startScan.mockRejectedValueOnce(new Error("camera error"));
