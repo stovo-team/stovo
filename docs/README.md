@@ -48,28 +48,6 @@ Choose a starting point for your role. The Markdown in this repository is the so
 
 [Feature plans](feature-plans/), [dated specifications and implementation plans](superpowers/), [other plans](plans/) and [evidence](evidence/) record particular pieces of work. They can describe proposals or past behavior; use the current guides and source code to verify present behavior.
 
-## Search the documentation with OKF
-
-The standalone `okf-agent bundle` profile can index these Markdown pages without initializing repository hooks or writing to the source pages. The current OKF CLI is a Rust binary; see the [okf-agent installation instructions](https://github.com/left-try/okf-agent#install) for releases and Cargo installation. For example:
-
-```sh
-okf-agent bundle index --root docs --index-root .okf-index/docs
-okf-agent bundle search 'backup restore' --root docs --index-root .okf-index/docs
-okf-agent bundle backlinks architecture/subsystems.md --root docs --index-root .okf-index/docs
-okf-agent bundle validate --root docs --index-root .okf-index/docs
-```
-
-The local index is rebuildable and ignored by Git; rebuild it after changing documentation. Searches cover `docs/` only, including historical material, so inspect the result's path and date before relying on it. Results are not currently ordered by relevance ([issue #20](https://github.com/left-try/okf-agent/issues/20)). For an operator-focused search, build a separate index of `docs/self-hosting` and search that narrower root:
-
-```sh
-okf-agent bundle index --root docs/self-hosting --index-root .okf-index/self-hosting
-okf-agent bundle search 'backup restore' --root docs/self-hosting --index-root .okf-index/self-hosting
-```
-
-Quote hyphenated phrases such as `"self-host"`. Links outside the bundle root can be reported as diagnostics even when their targets exist; OKF also currently reports some existing images and directories as broken ([issue #18](https://github.com/left-try/okf-agent/issues/18), [issue #23](https://github.com/left-try/okf-agent/issues/23)).
-
-The separate `okf-agent index` and `docs build` repository profile uses `.okf/` knowledge. In the tested version, `index` creates `.okf/` templates when absent and updates `.gitignore` ([issue #22](https://github.com/left-try/okf-agent/issues/22)); review these repository changes before adopting the profile. Its generated local wiki is not this documentation index and is not published automatically. Its current web interface does not render page links correctly ([issue #19](https://github.com/left-try/okf-agent/issues/19)) or provide the advertised search control ([issue #21](https://github.com/left-try/okf-agent/issues/21)).
-
 ## Project references and scope
 
 - [Environment template](../.env.example): Compose configuration reference; replace example credentials before use.
