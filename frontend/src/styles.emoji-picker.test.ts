@@ -113,12 +113,12 @@ describe("active chat message spacing", () => {
     );
   });
 
-  it("keeps the composer transparent and adds a subtle shadow beneath it", () => {
+  it("keeps the composer transparent without a drop shadow", () => {
     expect(rule(".messenger-shell.has-active-chat .message-composer")).toContain(
       "background: transparent;"
     );
     expect(rule(".messenger-shell.has-active-chat .message-composer")).toContain(
-      "box-shadow: 0 2px 8px var(--color-palette-554de51a1e86);"
+      "box-shadow: none;"
     );
   });
 
