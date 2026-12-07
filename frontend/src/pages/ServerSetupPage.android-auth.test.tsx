@@ -87,12 +87,33 @@ describe("Android space setup authentication", () => {
     expect(container.querySelector('button[type="submit"]')?.textContent).toBe("Connect");
     expect(container.querySelector('[data-auth-method="passkey"]')).toBeNull();
     expect(container.querySelector('[data-auth-method="scan-qr"]')).not.toBeNull();
-    expect(container.textContent).toContain("On your computer, open Stovo → Settings → Profile");
-    expect(container.textContent).toContain("Create Android sign-in QR");
+    expect(container.textContent).not.toContain("On your computer, open Stovo → Settings → Profile");
+    expect(container.querySelector("#android-qr-find-guide")).toBeNull();
 
     await click('[data-auth-method="scan-qr"]');
     expect(container.querySelector('[data-auth-method="passkey"]')).toBeNull();
     expect(container.querySelector('[role="region"][aria-label="Confirm scanned server"]')).not.toBeNull();
+  });
+  it("shows QR find guide inside the camera overlay while scanning and cancels cleanly", async () => {
+    mocks.scan.mockImplementationOnce((options?: { signal?: AbortSignal; onScannerVisibilityChange?: (visible: boolean) => void }) => {
+      options?.onScannerVisibilityChange?.(true);
+      return new Promise<null>((resolve) => {
+        options?.signal?.addEventListener("abort", () => {
+          options?.onScannerVisibilityChange?.(false);
+          resolve(null);
+        }, { once: true });
+      });
+    });
+    await render();
+    await click('[data-auth-method="scan-qr"]');
+    const dialog = container.querySelector('[role="dialog"]');
+    expect(dialog).not.toBeNull();
+    expect(dialog?.textContent).toContain("On your computer, open Stovo → Settings → Profile");
+    expect(dialog?.textContent).toContain("Create Android sign-in QR");
+    const cancelButton = dialog?.querySelector<HTMLButtonElement>('[data-testid="android-qr-scanner-cancel"]');
+    expect(cancelButton).not.toBeNull();
+    await act(async () => cancelButton!.click());
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
   });
   it("connects to the entered URL before entering the login stage", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ familyName: "Tenant" }), { status: 200, headers: { "Content-Type": "application/json" } })));

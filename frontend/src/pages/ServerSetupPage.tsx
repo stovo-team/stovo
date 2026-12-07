@@ -7,10 +7,12 @@ import { redeemAndroidQRLogin } from "../api/auth";
 import { ApiError, setApiUrlOverride } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import AndroidQrConfirmation from "../components/AndroidQrConfirmation";
+import AndroidQrScannerOverlay from "../components/AndroidQrScannerOverlay";
 import StovoLogo from "../components/StovoLogo";
 import { useStrings } from "../i18n/LanguageContext";
 import { parseAndroidLoginQR, type AndroidLoginQR } from "../native/androidQrLogin";
-import { ANDROID_QR_SCANNER_INSTALLING_MESSAGE, isAndroidQrCameraUnavailable, scanAndroidLoginQR } from "../native/androidQrScanner";
+import { ANDROID_QR_SCANNER_INSTALLING_MESSAGE, isAndroidQrCameraUnavailable } from "../native/androidQrScanner";
+import { useAndroidQrScanner } from "../native/useAndroidQrScanner";
 
 function normalizeUrl(value: string): string | null {
   const trimmed = value.trim();
@@ -37,6 +39,7 @@ export default function ServerSetupPage() {
   const [isTesting, setIsTesting] = useState(false);
   const [isAuthenticating, setIsAuthenticating] = useState(false);
   const [androidQR, setAndroidQR] = useState<AndroidLoginQR | null>(null);
+  const { isScanning, startScan, cancelScan } = useAndroidQrScanner();
   const isAndroid = Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
 
   useEffect(() => {
@@ -84,7 +87,7 @@ export default function ServerSetupPage() {
     setAndroidQR(null);
     setIsAuthenticating(true);
     try {
-      const value = await scanAndroidLoginQR();
+      const value = await startScan();
       if (value !== null) setAndroidQR(parseAndroidLoginQR(value));
     } catch (err) {
       setError(err instanceof Error && err.message === ANDROID_QR_SCANNER_INSTALLING_MESSAGE
@@ -145,14 +148,14 @@ export default function ServerSetupPage() {
           <button type="submit" disabled={isTesting || isAuthenticating}>
             {isTesting ? copy.testingConnection : copy.connect}
           </button>
-          {isAndroid && <p id="android-qr-find-guide" className="muted-copy android-qr-find-guide">{strings.auth.androidQrFindOnComputer}</p>}
         </form>}
         {isAndroid && !androidQR && <div className="auth-method-options android-auth-methods">
-          <button type="button" className="secondary-button" data-auth-method="scan-qr" aria-describedby="android-qr-find-guide" disabled={isTesting || isAuthenticating} onClick={handleScanAndroidQR}>
+          <button type="button" className="secondary-button" data-auth-method="scan-qr" disabled={isTesting || isAuthenticating} onClick={handleScanAndroidQR}>
             <QrCode aria-hidden="true" size={18} />
             <span>{strings.auth.scanDesktopQrShort}</span>
           </button>
         </div>}
+        {isScanning && <AndroidQrScannerOverlay onCancel={cancelScan} />}
         {androidQR && <AndroidQrConfirmation
           apiUrl={androidQR.apiUrl}
           isSubmitting={isAuthenticating}

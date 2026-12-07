@@ -7,12 +7,33 @@ const qrPayload = `stovo://auth/android-login?version=1&apiUrl=${encodeURICompon
 async function setAndroidPlatform(page: import("@playwright/test").Page) {
   await page.addInitScript((payload) => {
     (window as Window & { Capacitor?: unknown }).Capacitor = {
-      PluginHeaders: [{ name: "BarcodeScanner", methods: ["isGoogleBarcodeScannerModuleAvailable", "installGoogleBarcodeScannerModule", "scan"].map((name) => ({ name, rtype: "promise" })) }],
+      PluginHeaders: [{
+        name: "BarcodeScanner",
+        methods: [
+          { name: "checkPermissions", rtype: "promise" },
+          { name: "requestPermissions", rtype: "promise" },
+          { name: "startScan", rtype: "promise" },
+          { name: "stopScan", rtype: "promise" },
+          { name: "addListener", rtype: "addListener" },
+          { name: "removeListener", rtype: "removeListener" },
+        ],
+      }],
       nativePromise: async (_plugin: string, method: string) => {
-        if (method === "isGoogleBarcodeScannerModuleAvailable") return { available: true };
-        if (method === "scan") return { barcodes: [{ rawValue: payload }] };
+        if (method === "checkPermissions" || method === "requestPermissions") return { camera: "granted" };
+        if (method === "startScan") {
+          const listener = (window as Window & { __barcodeListener?: (event: { barcodes: { rawValue: string }[] }) => void }).__barcodeListener;
+          listener?.({ barcodes: [{ rawValue: payload }] });
+          return {};
+        }
         return {};
       },
+      addListener: (_plugin: string, eventName: string, cb: (event: { barcodes: { rawValue: string }[] }) => void) => {
+        if (eventName === "barcodesScanned") {
+          (window as Window & { __barcodeListener?: typeof cb }).__barcodeListener = cb;
+        }
+        return { remove: async () => {} };
+      },
+      removeListener: () => {},
     };
     (window as Window & { CapacitorCustomPlatform?: unknown }).CapacitorCustomPlatform = { name: "android", plugins: {} };
   }, qrPayload);
@@ -49,7 +70,7 @@ test("Android login actions are compact and localized", async ({ page }, testInf
   await openAndroidPage(page, "/login", "dark", "ru");
   await expect(page.locator('[data-auth-method="passkey"]')).toHaveText("Ключ доступа");
   await expect(page.locator('[data-auth-method="scan-qr"]')).toHaveText("Сканировать QR");
-  await expect(page.getByText("На компьютере откройте Stovo → Настройки → Профиль", { exact: false })).toBeVisible();
+  await expect(page.getByText("На компьютере откройте Stovo → Настройки → Профиль", { exact: false })).toHaveCount(0);
   await capture(page, testInfo, "android-login", "Login page; Android; 390x844", "dark", "ru");
 });
 

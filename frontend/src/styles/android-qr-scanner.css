@@ -1,0 +1,92 @@
+html.android-qr-scanner-active,
+body.android-qr-scanner-active {
+  background: var(--color-palette-190bdc64d2dc) !important;
+}
+
+body.android-qr-scanner-active {
+  visibility: hidden;
+}
+
+body.android-qr-scanner-active .android-qr-scanner-overlay {
+  visibility: visible;
+}
+
+.android-qr-scanner-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: env(safe-area-inset-top, 16px) 20px env(safe-area-inset-bottom, 24px);
+  background: var(--color-palette-190bdc64d2dc);
+  color: var(--color-palette-f2074b6cef37);
+  font-family: var(--font-family-ui);
+}
+
+.android-qr-scanner-topbar {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-surface);
+  background: var(--color-palette-0fa40b792ade);
+}
+
+.android-qr-scanner-title {
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-heading);
+}
+
+.android-qr-scanner-cancel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--color-palette-0ae2710c26e7);
+  border-radius: var(--radius-pill);
+  background: var(--color-palette-f71fbab13810);
+  color: var(--color-palette-f2074b6cef37);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.android-qr-scanner-stage {
+  display: grid;
+  place-items: center;
+  padding: 24px 0;
+}
+
+.android-qr-scanner-frame {
+  width: min(260px, 72vw);
+  aspect-ratio: 1;
+  border: 2px solid var(--color-palette-f2074b6cef37);
+  border-radius: var(--radius-surface);
+  box-shadow: 0 0 0 9999px var(--color-palette-f71fbab13810);
+  background: var(--color-palette-190bdc64d2dc);
+}
+
+.android-qr-scanner-footer {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+}
+
+.android-qr-scanner-guide {
+  margin: 0;
+  max-width: 360px;
+  padding: 12px 16px;
+  border-radius: var(--radius-surface);
+  background: var(--color-palette-0fa40b792ade);
+  color: var(--color-palette-f2074b6cef37);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-body);
+  text-align: center;
+}
