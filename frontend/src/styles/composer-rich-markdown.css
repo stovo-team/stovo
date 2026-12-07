@@ -79,6 +79,7 @@
 .composer-rich-input {
   background: transparent;
   border: 0;
+  box-sizing: border-box;
   color: var(--text-primary);
   font-family: inherit;
   font-size: var(--font-size-body);
@@ -105,19 +106,27 @@
 }
 
 .composer-rich-input .message-list {
-  margin: 0.2em 0;
+  margin: 0;
   padding-left: 1.35em;
 }
 
+.composer-rich-input .message-list-item {
+  margin: 0;
+}
+
 .composer-rich-input .message-list .message-list {
-  margin: 0.1em 0;
+  margin: 0;
   padding-left: 1.25em;
 }
 
 .composer-rich-input .message-heading {
-  margin: 0.15em 0;
+  margin: 0;
+}
+
+.composer-rich-input .message-quote {
+  margin: 0;
 }
 
 .composer-rich-input .message-code-block {
-  margin: 0.25em 0;
+  margin: 0.15em 0;
 }
