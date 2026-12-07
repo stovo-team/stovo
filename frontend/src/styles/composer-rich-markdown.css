@@ -27,7 +27,7 @@
   appearance: none;
   background: transparent;
   border: 0;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-pill);
   color: var(--text-secondary);
   cursor: pointer;
   display: inline-flex;

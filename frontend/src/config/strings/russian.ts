@@ -1358,6 +1358,8 @@ export const strings = {
       chatLayoutDesc: "Общий вид списка чатов для всех клиентов",
       minimizedLayout: "Компактный вид",
       minimizedLayoutDesc: "Однострочный компактный список чатов",
+      richText: "Форматирование текста (Markdown)",
+      richTextDesc: "Отображать Markdown-форматирование в сообщениях и поле ввода",
       spaceOptions: "Параметры спейса",
       customBranding: "Использовать свой брендинг вместо Stovo",
       customBrandingDesc: "Замените название, логотип и цвета Stovo на свой бренд.",

@@ -17,6 +17,10 @@ func (s *profileStoreFake) UpdateProfile(_ context.Context, familyID string, pat
 	return s.err
 }
 
+func (s *profileStoreFake) RichTextEnabled(_ context.Context, _ string) (bool, error) {
+	return true, s.err
+}
+
 func TestProfileServiceDelegatesPatch(t *testing.T) {
 	name := "New name"
 	store := &profileStoreFake{}

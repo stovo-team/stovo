@@ -39,7 +39,7 @@ func (s *PostgresStore) MemberDefaults(ctx context.Context, familyID string) (fe
 }
 
 func (s *PostgresStore) SaveMemberDefaults(ctx context.Context, familyID string, defaults featurefamily.MemberDefaults) error {
-	_, _ = s.db.ExecContext(ctx, `
+	_, err := s.db.ExecContext(ctx, `
 		UPDATE families
 		SET default_profile_visibility = $1, default_last_seen_visibility = $2,
 		    default_read_receipts_enabled = $3, default_notification_settings = $4,
@@ -47,5 +47,5 @@ func (s *PostgresStore) SaveMemberDefaults(ctx context.Context, familyID string,
 		    updated_at = now()
 		WHERE id = $6`, defaults.ProfileVisibility, defaults.LastSeenVisibility,
 		defaults.ReadReceiptsEnabled, defaults.NotificationSettings, defaults.ComposerToolbarEnabled, familyID)
-	return nil
+	return err
 }

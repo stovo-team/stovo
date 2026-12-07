@@ -13,6 +13,7 @@ type FamilyUpdateRequest struct {
 	Name                            *string `json:"name"`
 	StorageLimitMB                  *int64  `json:"storageLimitMb"`
 	MinimizedChatLayout             *bool   `json:"minimizedChatLayout"`
+	RichTextEnabled                 *bool   `json:"richTextEnabled"`
 	DefaultProfileVisibility        *string `json:"defaultProfileVisibility"`
 	DefaultLastSeenVisibility       *string `json:"defaultLastSeenVisibility"`
 	DefaultReadReceiptsEnabled      *bool   `json:"defaultReadReceiptsEnabled"`

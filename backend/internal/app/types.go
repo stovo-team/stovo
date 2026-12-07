@@ -50,6 +50,7 @@ type familyPublic struct {
 	Name                             string        `json:"name"`
 	StorageLimitMB                   *int64        `json:"storageLimitMb"`
 	MinimizedChatLayout              bool          `json:"minimizedChatLayout"`
+	RichTextEnabled                  bool          `json:"richTextEnabled"`
 	DefaultMessageEncryptionProtocol string        `json:"defaultMessageEncryptionProtocol"`
 	DefaultProfileVisibility         string        `json:"defaultProfileVisibility"`
 	DefaultLastSeenVisibility        string        `json:"defaultLastSeenVisibility"`

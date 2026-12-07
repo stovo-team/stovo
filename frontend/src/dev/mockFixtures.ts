@@ -43,6 +43,7 @@ const family: Family = {
   name: "Stovo Demo",
   storageLimitMb: 10240,
   minimizedChatLayout: false,
+  richTextEnabled: true,
   defaultMessageEncryptionProtocol: "server_at_rest",
   defaultProfileVisibility: "everyone",
   defaultLastSeenVisibility: "everyone",
