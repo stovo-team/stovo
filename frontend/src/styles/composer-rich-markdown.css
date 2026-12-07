@@ -55,7 +55,7 @@
   appearance: none;
   background: transparent;
   border: 0;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-pill);
   color: var(--text-secondary);
   cursor: pointer;
   display: inline-flex;
@@ -85,10 +85,10 @@
   font-size: var(--font-size-body);
   line-height: 1.4;
   max-height: 160px;
-  min-height: 22px;
+  min-height: 26px;
   outline: none;
   overflow-y: auto;
-  padding: 0;
+  padding: 4px 6px;
   white-space: pre-wrap;
   width: 100%;
   word-break: break-word;
