@@ -138,6 +138,8 @@
   --input-placeholder: var(--color-palette-177804c22590);
   --bubble-outgoing: var(--accent-primary);
   --bubble-incoming: var(--color-palette-f2074b6cef37);
+  --island-surface: var(--surface-card);
+  --island-surface-raised: var(--background-tertiary);
 }
 
 :root[data-theme-mode="dark"] {

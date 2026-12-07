@@ -1834,7 +1834,7 @@ h2 {
   background: transparent;
   border: 0;
   border-radius: var(--radius-surface);
-  color: var(--color-palette-f2074b6cef37);
+  color: var(--text-primary);
   cursor: pointer;
   display: inline-flex;
   gap: 4px;
@@ -1847,11 +1847,11 @@ h2 {
 
 .server-switcher-trigger:hover:not(:disabled),
 .server-switcher-trigger:focus-visible {
-  background: color-mix(in oklab, var(--color-palette-f2074b6cef37) 8%, transparent);
+  background: color-mix(in oklab, var(--text-primary) 8%, transparent);
 }
 
 .server-switcher-name {
-  color: var(--color-palette-f2074b6cef37);
+  color: var(--text-primary);
   font-size: clamp(var(--font-size-body), 3vw, var(--font-size-body-large));
   font-weight: var(--font-weight-extrabold);
   letter-spacing: 0.03em;
@@ -1864,7 +1864,7 @@ h2 {
 }
 
 .server-switcher-caret {
-  color: color-mix(in oklab, var(--color-palette-f2074b6cef37) 72%, transparent);
+  color: var(--text-secondary);
   flex: 0 0 auto;
   transition: transform 160ms ease;
 }
