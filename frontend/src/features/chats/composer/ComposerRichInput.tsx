@@ -70,6 +70,12 @@ export const ComposerRichInput = forwardRef<HTMLTextAreaElement | null, Composer
 
     const emitFromDom = (editor: HTMLDivElement) => {
       const next = composerHtmlToMarkdown(editor).slice(0, maxLength);
+      if (next === "" && editor.innerHTML !== "") {
+        editor.innerHTML = "";
+        if (document.activeElement === editor) {
+          moveCaretToEnd(editor);
+        }
+      }
       lastEmittedRef.current = next;
       if (next !== valueRef.current) {
         onChange(next);
@@ -79,10 +85,14 @@ export const ComposerRichInput = forwardRef<HTMLTextAreaElement | null, Composer
     useLayoutEffect(() => {
       const editor = editorRef.current;
       if (!editor) return;
-      if (value === lastEmittedRef.current && editor.innerHTML !== "") {
+      if (value === "") {
+        if (editor.innerHTML !== "") {
+          editor.innerHTML = "";
+        }
+        lastEmittedRef.current = "";
         return;
       }
-      if (value === "" && editor.innerHTML === "") {
+      if (value === lastEmittedRef.current && editor.innerHTML !== "") {
         return;
       }
       lastEmittedRef.current = value;
