@@ -7,6 +7,8 @@ import { useAuth } from "../auth/AuthContext";
 import AppNav from "./AppNav";
 import { BackButton } from "../components/BackButton";
 import { showToast } from "../components/ToastViewport";
+import { PopupDialog } from "../components/ui/Popup";
+import { PopupButton } from "../components/ui/PopupButton";
 import { useStrings } from "../i18n/LanguageContext";
 import {
   loadIntelligenceConnections,
@@ -21,6 +23,7 @@ export default function AdminInsightPage() {
   const [family, setFamily] = useState<Family | null>(null);
   const [connections, setConnections] = useState<IntelligenceConnection[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [pendingDisconnect, setPendingDisconnect] = useState(false);
   const [isRevoking, setIsRevoking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -57,23 +60,27 @@ export default function AdminInsightPage() {
     void loadData();
   }, [loadData]);
 
-  const activeSpaceConnection = connections.find(
-    (conn) => conn.revoked_at === null && (conn.scope_kind === "space" || !conn.chat_id)
-  ) ?? connections.find((conn) => conn.revoked_at === null);
+  const activeConnections = connections.filter((conn) => conn.revoked_at === null);
+  const activeSpaceConnection =
+    activeConnections.find((conn) => conn.scope_kind === "space" || !conn.chat_id) ??
+    activeConnections[0];
 
-  const isConnected = Boolean(activeSpaceConnection);
+  const isConnected = activeConnections.length > 0;
 
   async function handleDisconnect() {
-    if (!activeSpaceConnection) return;
-    if (!window.confirm(copy.disconnectConfirmation)) return;
+    if (activeConnections.length === 0 || isRevoking) return;
     setIsRevoking(true);
     setError(null);
     try {
-      await revokeIntelligenceConnection(authRequest, activeSpaceConnection.id, "connection");
+      for (const connection of activeConnections) {
+        await revokeIntelligenceConnection(authRequest, connection.id, "connection");
+      }
+      setPendingDisconnect(false);
       setNotice(copy.disconnectedSuccessfully);
       await loadData();
     } catch (err) {
-      setError(err instanceof ApiError ? String(err.message) : copy.couldNotLoad);
+      setPendingDisconnect(false);
+      setError(err instanceof ApiError && err.message ? err.message : copy.couldNotLoad);
     } finally {
       setIsRevoking(false);
     }
@@ -147,7 +154,7 @@ export default function AdminInsightPage() {
                     type="button"
                     className="danger-button"
                     disabled={isRevoking || isLoading}
-                    onClick={() => void handleDisconnect()}
+                    onClick={() => setPendingDisconnect(true)}
                   >
                     {isRevoking ? copy.disconnecting : copy.disconnectSpace}
                   </button>
@@ -159,6 +166,29 @@ export default function AdminInsightPage() {
               </div>
             </div>
           </section>
+        )}
+
+        {pendingDisconnect && (
+          <PopupDialog
+            className="insight-disconnect-modal"
+            dialogRole="alertdialog"
+            ariaLabelledBy="insight-disconnect-title"
+            onClose={isRevoking ? undefined : () => setPendingDisconnect(false)}
+            closeOnBackdrop={!isRevoking}
+            closeOnEscape={!isRevoking}
+            size="sm"
+          >
+            <h2 id="insight-disconnect-title">{copy.disconnectSpace}</h2>
+            <p className="muted-text">{copy.disconnectConfirmation}</p>
+            <div className="modal-actions">
+              <PopupButton variant="secondary" disabled={isRevoking} onClick={() => setPendingDisconnect(false)}>
+                {strings.admin.mcp.cancel}
+              </PopupButton>
+              <PopupButton variant="danger" loading={isRevoking} onClick={() => void handleDisconnect()}>
+                {isRevoking ? copy.disconnecting : copy.disconnectSpace}
+              </PopupButton>
+            </div>
+          </PopupDialog>
         )}
       </section>
     </main>

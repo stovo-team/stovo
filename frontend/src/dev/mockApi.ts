@@ -3,6 +3,7 @@ import { mockCanvasResponse } from "./mockCanvas";
 import { updateMockFamilySettings } from "./mockFamilySettings";
 import type { AuthResponse } from "../api/auth";
 import type { Chat, Message, MessageHistoryPage } from "../api/chats";
+import type { IntelligenceConnection, IntelligenceGrant } from "../api/intelligence";
 import type { MCPConnector, MCPPermissions } from "../api/mcpConnectors";
 import { addMobileLayoutMessages, createMockData, createMockIntelligenceConsentOffer, createMockManifest } from "./mockFixtures";
 import type { MockData } from "./mockFixtures";
@@ -453,6 +454,29 @@ export function installMockApi(options: { origin?: string; scenario?: string } =
     }
   }
   let recovered = false;
+  let intelligenceConnections: IntelligenceConnection[] = scenario === "insight-connected"
+    ? [
+      {
+        id: "conn-space-1",
+        scope_kind: "space",
+        chat_title: "All chats",
+        grants: { read: true, process: true, external_transfer: false, export: false, codex: true, reply: true },
+        created_at: "2026-11-20T10:00:00.000Z",
+        expires_at: "2026-12-20T10:00:00.000Z",
+        revoked_at: null,
+      },
+      {
+        id: "conn-chat-2",
+        scope_kind: "chat",
+        chat_id: "chat-planning-team",
+        chat_title: "Planning Team",
+        grants: { read: true, process: true, external_transfer: false, export: false, codex: false, reply: false },
+        created_at: "2026-11-21T10:00:00.000Z",
+        expires_at: "2026-12-21T10:00:00.000Z",
+        revoked_at: null,
+      },
+    ]
+    : [];
   const wrappedFetch: typeof fetch = async (input: FetchInput, init?: RequestInit): Promise<Response> => {
     let url: URL;
     try {
@@ -480,6 +504,22 @@ export function installMockApi(options: { origin?: string; scenario?: string } =
         });
       }
       if (scenario === "mobile-layout-canvas" || scenario === "mobile-layout-meetup") return addMobileLayoutMessages(handleMockRequest(url, method, input, init, scenario), scenario, getMockUserId(), mockData.users).then(jsonResponse);
+    }
+    if (method === "GET" && url.pathname === "/api/v2/intelligence/connections") {
+      return jsonResponse({ connections: intelligenceConnections });
+    }
+    if (method === "POST" && url.pathname === "/api/v2/intelligence/revoke") {
+      const body = await requestBody(input, init);
+      const connectionId = typeof body.connection_id === "string" ? body.connection_id : "";
+      const grant = typeof body.grant === "string" ? body.grant : "";
+      intelligenceConnections = intelligenceConnections.map((conn) => {
+        if (conn.id !== connectionId) return conn;
+        if (grant && grant !== "connection" && grant in conn.grants) {
+          return { ...conn, grants: { ...conn.grants, [grant as IntelligenceGrant]: false } };
+        }
+        return { ...conn, revoked_at: "2026-12-07T03:00:00.000Z" };
+      });
+      return jsonResponse({ revoked: true });
     }
     return handleMockRequest(url, method, input, init, scenario);
   };

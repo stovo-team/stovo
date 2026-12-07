@@ -102,19 +102,31 @@ describe("AdminInsightPage", () => {
     expect(container?.querySelector(".danger-button")?.textContent).toBe("Отключить Space");
   });
 
-  it("handles disconnect space action", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
+  it("handles disconnect space action via confirmation dialog and revokes all active connections", async () => {
+    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false);
     mocks.loadIntelligenceConnections
       .mockResolvedValueOnce({
-        connections: [{
-          id: "conn-123",
-          scope_kind: "space",
-          chat_title: "All chats",
-          grants: { read: true, process: true, external_transfer: false, export: false, codex: true, reply: true },
-          created_at: "2026-11-20T10:00:00Z",
-          expires_at: "2026-12-20T10:00:00Z",
-          revoked_at: null,
-        }]
+        connections: [
+          {
+            id: "conn-123",
+            scope_kind: "space",
+            chat_title: "All chats",
+            grants: { read: true, process: true, external_transfer: false, export: false, codex: true, reply: true },
+            created_at: "2026-11-20T10:00:00Z",
+            expires_at: "2026-12-20T10:00:00Z",
+            revoked_at: null,
+          },
+          {
+            id: "conn-456",
+            scope_kind: "chat",
+            chat_id: "chat-1",
+            chat_title: "General",
+            grants: { read: true, process: true, external_transfer: false, export: false, codex: false, reply: false },
+            created_at: "2026-11-21T10:00:00Z",
+            expires_at: "2026-12-21T10:00:00Z",
+            revoked_at: null,
+          },
+        ]
       })
       .mockResolvedValueOnce({ connections: [] });
 
@@ -127,10 +139,40 @@ describe("AdminInsightPage", () => {
       disconnectBtn?.click();
     });
 
+    expect(confirmSpy).not.toHaveBeenCalled();
+    const dialog = container?.querySelector(".insight-disconnect-modal");
+    expect(dialog).toBeTruthy();
+
+    const cancelBtn = dialog?.querySelector<HTMLButtonElement>(".popup-button--secondary");
+    expect(cancelBtn).toBeTruthy();
+    await act(async () => {
+      cancelBtn?.click();
+    });
+    expect(container?.querySelector(".insight-disconnect-modal")).toBeNull();
+    expect(mocks.revokeIntelligenceConnection).not.toHaveBeenCalled();
+
+    await act(async () => {
+      disconnectBtn?.click();
+    });
+
+    const confirmBtn = container?.querySelector<HTMLButtonElement>(".insight-disconnect-modal .popup-button--danger");
+    expect(confirmBtn).toBeTruthy();
+
+    await act(async () => {
+      confirmBtn?.click();
+    });
+
+    expect(mocks.revokeIntelligenceConnection).toHaveBeenCalledTimes(2);
     expect(mocks.revokeIntelligenceConnection).toHaveBeenCalledWith(
       expect.anything(),
       "conn-123",
       "connection"
     );
+    expect(mocks.revokeIntelligenceConnection).toHaveBeenCalledWith(
+      expect.anything(),
+      "conn-456",
+      "connection"
+    );
+    expect(container?.textContent).toContain("Не подключено");
   });
 });
