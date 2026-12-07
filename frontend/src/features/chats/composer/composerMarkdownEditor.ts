@@ -221,8 +221,17 @@ export function moveCaretToEnd(element: HTMLElement): void {
   const selection = window.getSelection();
   if (!selection) return;
   const range = document.createRange();
-  range.selectNodeContents(element);
-  range.collapse(false);
+  const isPlaceholderOnly =
+    element.childNodes.length === 1 &&
+    element.firstChild?.nodeType === Node.ELEMENT_NODE &&
+    (element.firstChild as HTMLElement).tagName === "BR";
+  if (isPlaceholderOnly) {
+    range.setStart(element, 0);
+    range.collapse(true);
+  } else {
+    range.selectNodeContents(element);
+    range.collapse(false);
+  }
   selection.removeAllRanges();
   selection.addRange(range);
 }
@@ -246,6 +255,30 @@ export function currentListItem(editor: HTMLElement): HTMLLIElement | null {
   return null;
 }
 
+function stripTrailingListBreakNodes(container: Element, beforeNode: Node | null = null): void {
+  let cursor = beforeNode ? beforeNode.previousSibling : container.lastChild;
+  while (cursor) {
+    const prev = cursor.previousSibling;
+    if (cursor.nodeType === Node.ELEMENT_NODE && (cursor as HTMLElement).tagName === "BR") {
+      cursor.remove();
+      cursor = prev;
+      continue;
+    }
+    if (cursor.nodeType === Node.TEXT_NODE) {
+      const cleaned = (cursor.textContent ?? "").replace(/\u200b/g, "").replace(/\n+$/g, "");
+      if (!cleaned) {
+        cursor.remove();
+        cursor = prev;
+        continue;
+      }
+      if (cleaned !== cursor.textContent) {
+        cursor.textContent = cleaned;
+      }
+    }
+    break;
+  }
+}
+
 export function indentListItemInDom(editor: HTMLElement, outdent: boolean): boolean {
   const li = currentListItem(editor);
   if (!li) return false;
@@ -265,7 +298,10 @@ export function indentListItemInDom(editor: HTMLElement, outdent: boolean): bool
     if (!sublist) {
       sublist = document.createElement(parentList.tagName.toLowerCase());
       sublist.className = parentList.className;
+      stripTrailingListBreakNodes(prevLi);
       prevLi.append(sublist);
+    } else {
+      stripTrailingListBreakNodes(prevLi, sublist);
     }
     sublist.append(li);
   } else {
@@ -474,6 +510,9 @@ export function splitListItemAtCaret(editor: HTMLElement, li: HTMLLIElement): bo
   newLi.append(trailing);
   if (!newLi.textContent?.replace(/\u200b/g, "") && !newLi.querySelector("br")) {
     newLi.append(document.createElement("br"));
+  }
+  if ((li.textContent ?? "").replace(/\u200b/g, "").length > 0) {
+    stripTrailingListBreakNodes(li);
   }
   if (!li.textContent?.replace(/\u200b/g, "") && !li.querySelector("br, ul, ol")) {
     li.append(document.createElement("br"));
