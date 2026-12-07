@@ -84,6 +84,8 @@ describe("Android QR login", () => {
         expect(dialog?.textContent).toContain("Create Android sign-in QR");
         const cancelButton = dialog?.querySelector<HTMLButtonElement>('[data-testid="android-qr-scanner-cancel"]');
         expect(cancelButton).not.toBeNull();
+        expect(cancelButton?.getAttribute("aria-label")).toBe("Cancel");
+        expect(cancelButton?.textContent?.trim()).toBe("");
         await act(async () => cancelButton!.click());
         expect(container.querySelector('[role="dialog"]')).toBeNull();
         expectPassword();
