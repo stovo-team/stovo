@@ -1189,8 +1189,12 @@
 .message-heading-6 { font-size: var(--font-size-body); }
 
 .message-body .message-list {
+  align-content: normal;
+  display: block;
+  gap: normal;
   margin: 0.35em 0;
-  padding-left: 1.35em;
+  min-height: 0;
+  padding: 0 0 0 1.35em;
   white-space: normal;
 }
 

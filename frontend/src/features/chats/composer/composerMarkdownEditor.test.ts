@@ -4,6 +4,7 @@ import {
   composerHtmlToMarkdown,
   indentListItemInDom,
   markdownToComposerHtml,
+  moveCaretToEnd,
   splitListItemAtCaret,
   toggleRichBlockInDom
 } from "./composerMarkdownEditor";
@@ -85,6 +86,51 @@ describe("composerMarkdownEditor", () => {
 
     expect(toggleRichBlockInDom(root, "# ")).toBe(true);
     expect(root.querySelector("h1")).not.toBeNull();
+
+    root.remove();
+  });
+
+  it("strips trailing <br> from parent item when indenting a nested list item", () => {
+    const root = document.createElement("div");
+    root.innerHTML = `<ul class="message-list message-list-unordered"><li id="parent">ad<br></li><li id="child">sadsad<br></li></ul>`;
+    document.body.appendChild(root);
+
+    const child = root.querySelector("#child") as HTMLLIElement;
+    const selection = window.getSelection();
+    const range = document.createRange();
+    range.setStart(child.firstChild!, 0);
+    range.collapse(true);
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+
+    expect(indentListItemInDom(root, false)).toBe(true);
+    const parent = root.querySelector("#parent") as HTMLLIElement;
+    expect(parent.querySelector(":scope > br")).toBeNull();
+    expect(composerHtmlToMarkdown(root)).toBe("- ad\n\t- sadsad");
+
+    root.remove();
+  });
+
+  it("strips trailing <br> on list split and places caret before placeholder <br>", () => {
+    const root = document.createElement("div");
+    root.innerHTML = `<ul class="message-list message-list-unordered"><li>asd<br></li></ul><p id="empty"><br></p>`;
+    document.body.appendChild(root);
+
+    const li = root.querySelector("li") as HTMLLIElement;
+    const selection = window.getSelection();
+    const range = document.createRange();
+    range.setStart(li, li.childNodes.length);
+    range.collapse(true);
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+
+    expect(splitListItemAtCaret(root, li)).toBe(true);
+    expect(li.querySelector(":scope > br")).toBeNull();
+
+    const emptyP = root.querySelector("#empty") as HTMLElement;
+    moveCaretToEnd(emptyP);
+    expect(selection?.anchorNode).toBe(emptyP);
+    expect(selection?.anchorOffset).toBe(0);
 
     root.remove();
   });

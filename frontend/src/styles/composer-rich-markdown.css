@@ -107,8 +107,12 @@
 }
 
 .composer-rich-input .message-list {
+  align-content: normal;
+  display: block;
+  gap: normal;
   margin: 0;
-  padding-left: 1.35em;
+  min-height: 0;
+  padding: 0 0 0 1.35em;
 }
 
 .composer-rich-input .message-list-item {
