@@ -47,8 +47,7 @@ export default function ChatsPage({ routeChatId }: { routeChatId?: string } = {}
     appearance,
     resolvedThemeMode,
     effectiveComposerFormattingToolbar,
-    setServerDefaultComposerToolbar,
-    updateAppearance
+    setServerDefaultComposerToolbar
   } = useAppearance();
 
   const ctrl = useChatsPageController({
@@ -325,7 +324,6 @@ export default function ChatsPage({ routeChatId }: { routeChatId?: string } = {}
               renderMarkdown={appearance.renderMarkdown}
               sendOnEnter={appearance.sendOnEnter}
               showFormattingBar={effectiveComposerFormattingToolbar}
-              onToggleFormattingBar={() => updateAppearance({ composerFormattingToolbar: !effectiveComposerFormattingToolbar })}
               isDockedEmojiPicker={isDockedEmojiPicker}
               showDockedEmojiPicker={showDockedEmojiPicker}
               callSession={callSession}

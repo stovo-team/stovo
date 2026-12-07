@@ -1,6 +1,6 @@
 .composer-formatting-bar {
   align-items: center;
-  background: color-mix(in oklab, var(--surface-card) 88%, transparent);
+  background: var(--surface-card);
   border: 1px solid color-mix(in oklab, var(--border-default) 70%, transparent);
   border-radius: var(--radius-surface);
   display: flex;
@@ -8,6 +8,8 @@
   justify-content: space-between;
   margin-bottom: 6px;
   padding: 4px 6px;
+  position: relative;
+  z-index: 2;
 }
 
 .composer-formatting-bar-scroll {

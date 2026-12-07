@@ -1,4 +1,5 @@
 import { parseStovoMarkdown, type StovoMarkdownNode } from "../../../messageMarkdown";
+import type { FormattingKind } from "../../../composerFormatting";
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (char) => (
@@ -412,4 +413,314 @@ export function getComposerSelectionOffsets(
     start: measureOffset(range.startContainer, range.startOffset),
     end: measureOffset(range.endContainer, range.endOffset)
   };
+}
+
+export function ensureCurrentLineBlock(editor: HTMLElement): HTMLElement | null {
+  const existing = currentComposerBlock(editor);
+  if (existing) return existing;
+  const selection = window.getSelection();
+  const anchorNode = selection?.anchorNode;
+  if (!anchorNode) {
+    const p = document.createElement("p");
+    p.append(document.createElement("br"));
+    editor.append(p);
+    moveCaretToEnd(p);
+    return p;
+  }
+  if (anchorNode === editor) {
+    const p = document.createElement("p");
+    p.append(document.createElement("br"));
+    editor.append(p);
+    moveCaretToEnd(p);
+    return p;
+  }
+  if (anchorNode.nodeType === Node.TEXT_NODE && anchorNode.parentElement === editor) {
+    const offset = selection?.anchorOffset ?? 0;
+    const p = document.createElement("p");
+    editor.insertBefore(p, anchorNode);
+    p.append(anchorNode);
+    if (selection) {
+      const range = document.createRange();
+      range.setStart(anchorNode, Math.min(offset, anchorNode.textContent?.length ?? 0));
+      range.collapse(true);
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
+    return p;
+  }
+  return null;
+}
+
+export function splitListItemAtCaret(editor: HTMLElement, li: HTMLLIElement): boolean {
+  const selection = window.getSelection();
+  if (!selection || selection.rangeCount === 0) return false;
+  const range = selection.getRangeAt(0);
+  if (!li.contains(range.startContainer)) return false;
+
+  const tailRange = document.createRange();
+  tailRange.setStart(range.endContainer, range.endOffset);
+  tailRange.setEnd(li, li.childNodes.length);
+  const trailing = tailRange.extractContents();
+
+  // Keep any nested sublist attached to the original item if trailing was empty,
+  // otherwise move non-list trailing content into the new sibling list item.
+  const newLi = document.createElement("li");
+  newLi.className = li.className;
+  if (li.dataset.task === "true") {
+    newLi.dataset.task = "true";
+    newLi.dataset.checked = "false";
+  }
+
+  newLi.append(trailing);
+  if (!newLi.textContent?.replace(/\u200b/g, "") && !newLi.querySelector("br")) {
+    newLi.append(document.createElement("br"));
+  }
+  if (!li.textContent?.replace(/\u200b/g, "") && !li.querySelector("br, ul, ol")) {
+    li.append(document.createElement("br"));
+  }
+
+  li.insertAdjacentElement("afterend", newLi);
+
+  const nextRange = document.createRange();
+  if (newLi.firstChild && newLi.firstChild.nodeType === Node.TEXT_NODE) {
+    nextRange.setStart(newLi.firstChild, 0);
+  } else {
+    nextRange.selectNodeContents(newLi);
+    nextRange.collapse(true);
+  }
+  selection.removeAllRanges();
+  selection.addRange(nextRange);
+  editor.focus();
+  return true;
+}
+
+function createInlineElementForKind(kind: FormattingKind): HTMLElement | null {
+  switch (kind) {
+    case "bold":
+      return document.createElement("strong");
+    case "italic":
+      return document.createElement("em");
+    case "underline":
+      return document.createElement("u");
+    case "strikethrough":
+      return document.createElement("s");
+    case "code": {
+      const code = document.createElement("code");
+      code.className = "message-inline-code";
+      return code;
+    }
+    case "spoiler": {
+      const span = document.createElement("span");
+      span.className = "message-spoiler";
+      span.dataset.spoiler = "true";
+      return span;
+    }
+    default:
+      return null;
+  }
+}
+
+function matchesInlineKind(el: HTMLElement, kind: FormattingKind): boolean {
+  const tag = el.tagName;
+  if (kind === "bold") return tag === "STRONG" || tag === "B";
+  if (kind === "italic") return tag === "EM" || tag === "I";
+  if (kind === "underline") return tag === "U";
+  if (kind === "strikethrough") return tag === "S" || tag === "DEL" || tag === "STRIKE";
+  if (kind === "code") return tag === "CODE" && el.parentElement?.tagName !== "PRE";
+  if (kind === "spoiler") return el.dataset.spoiler === "true" || el.classList.contains("message-spoiler");
+  return false;
+}
+
+export function applyRichInlineFormatInDom(editor: HTMLElement, kind: FormattingKind): boolean {
+  if (kind === "codeBlock") {
+    return toggleRichBlockInDom(editor, "```");
+  }
+  if (kind === "quote") {
+    return toggleRichBlockInDom(editor, "> ");
+  }
+
+  editor.focus();
+  const selection = window.getSelection();
+  if (!selection) return false;
+  if (selection.rangeCount === 0 || !editor.contains(selection.anchorNode)) {
+    moveCaretToEnd(editor);
+  }
+  const activeSelection = window.getSelection();
+  if (!activeSelection || activeSelection.rangeCount === 0) return false;
+  const range = activeSelection.getRangeAt(0);
+  if (!editor.contains(range.commonAncestorContainer)) return false;
+
+  // Toggle off if already inside a matching inline tag
+  let ancestor: HTMLElement | null =
+    range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE
+      ? (range.commonAncestorContainer as HTMLElement)
+      : range.commonAncestorContainer.parentElement;
+  while (ancestor && ancestor !== editor) {
+    if (matchesInlineKind(ancestor, kind)) {
+      const parent = ancestor.parentNode;
+      if (!parent) break;
+      const firstMoved = ancestor.firstChild;
+      const lastMoved = ancestor.lastChild;
+      while (ancestor.firstChild) {
+        parent.insertBefore(ancestor.firstChild, ancestor);
+      }
+      parent.removeChild(ancestor);
+      if (firstMoved && lastMoved) {
+        const nextRange = document.createRange();
+        nextRange.setStartBefore(firstMoved);
+        nextRange.setEndAfter(lastMoved);
+        activeSelection.removeAllRanges();
+        activeSelection.addRange(nextRange);
+      }
+      return true;
+    }
+    ancestor = ancestor.parentElement;
+  }
+
+  const wrapper = createInlineElementForKind(kind);
+  if (!wrapper) return false;
+
+  if (range.collapsed) {
+    const placeholder = document.createTextNode("\u200b");
+    wrapper.append(placeholder);
+    range.insertNode(wrapper);
+    const nextRange = document.createRange();
+    nextRange.setStart(placeholder, 1);
+    nextRange.collapse(true);
+    activeSelection.removeAllRanges();
+    activeSelection.addRange(nextRange);
+    return true;
+  }
+
+  const extracted = range.extractContents();
+  wrapper.append(extracted);
+  range.insertNode(wrapper);
+  const nextRange = document.createRange();
+  nextRange.selectNodeContents(wrapper);
+  activeSelection.removeAllRanges();
+  activeSelection.addRange(nextRange);
+  return true;
+}
+
+export function toggleRichBlockInDom(editor: HTMLElement, prefix: string): boolean {
+  editor.focus();
+  const selection = window.getSelection();
+  if (!selection || selection.rangeCount === 0 || !editor.contains(selection.anchorNode)) {
+    moveCaretToEnd(editor);
+  }
+
+  const li = currentListItem(editor);
+  const block = ensureCurrentLineBlock(editor);
+  const targetElement = li ?? block;
+  if (!targetElement) return false;
+
+  const currentText = (targetElement.textContent ?? "").replace(/\u200b/g, "").replace(/\n+$/g, "");
+  const setContent = (el: HTMLElement, text: string) => {
+    if (text) {
+      el.textContent = text;
+    } else {
+      el.textContent = "";
+      el.append(document.createElement("br"));
+    }
+  };
+
+  if (prefix === "# " || prefix === "## ") {
+    const level = prefix === "# " ? 1 : 2;
+    const targetTag = `H${level}`;
+    if (block && block.tagName === targetTag) {
+      const p = document.createElement("p");
+      setContent(p, currentText);
+      block.replaceWith(p);
+      moveCaretToEnd(p);
+      return true;
+    }
+    const h = document.createElement(`h${level}`);
+    h.className = `message-heading message-heading-${level}`;
+    setContent(h, currentText);
+    if (li && block && (block.tagName === "UL" || block.tagName === "OL")) {
+      if (block.children.length === 1) {
+        block.replaceWith(h);
+      } else {
+        li.remove();
+        block.insertAdjacentElement("afterend", h);
+      }
+    } else {
+      targetElement.replaceWith(h);
+    }
+    moveCaretToEnd(h);
+    return true;
+  }
+
+  if (prefix === "> ") {
+    if (block && block.tagName === "BLOCKQUOTE") {
+      const p = document.createElement("p");
+      setContent(p, currentText);
+      block.replaceWith(p);
+      moveCaretToEnd(p);
+      return true;
+    }
+    const quote = document.createElement("blockquote");
+    quote.className = "message-quote";
+    setContent(quote, currentText);
+    targetElement.replaceWith(quote);
+    moveCaretToEnd(quote);
+    return true;
+  }
+
+  if (prefix === "```") {
+    if (block && block.tagName === "PRE") {
+      const p = document.createElement("p");
+      setContent(p, currentText);
+      block.replaceWith(p);
+      moveCaretToEnd(p);
+      return true;
+    }
+    const pre = document.createElement("pre");
+    pre.className = "message-code-block";
+    const code = document.createElement("code");
+    setContent(code, currentText);
+    pre.append(code);
+    targetElement.replaceWith(pre);
+    moveCaretToEnd(code);
+    return true;
+  }
+
+  if (prefix === "- " || prefix === "1. " || prefix === "- [ ] ") {
+    const wantOrdered = prefix === "1. ";
+    const wantTask = prefix === "- [ ] ";
+    if (li) {
+      const parentList = li.parentElement;
+      const isSameKind =
+        parentList &&
+        ((wantOrdered && parentList.tagName === "OL") ||
+          (!wantOrdered && parentList.tagName === "UL" && wantTask === (li.dataset.task === "true")));
+      if (isSameKind) {
+        const p = document.createElement("p");
+        setContent(p, currentText);
+        if (parentList.children.length === 1) {
+          parentList.replaceWith(p);
+        } else {
+          li.remove();
+          parentList.insertAdjacentElement("afterend", p);
+        }
+        moveCaretToEnd(p);
+        return true;
+      }
+    }
+    const list = document.createElement(wantOrdered ? "ol" : "ul");
+    list.className = wantOrdered ? "message-list message-list-ordered" : "message-list message-list-unordered";
+    const newLi = document.createElement("li");
+    newLi.className = wantTask ? "message-list-item message-task-item" : "message-list-item";
+    if (wantTask) {
+      newLi.dataset.task = "true";
+      newLi.dataset.checked = "false";
+    }
+    setContent(newLi, currentText);
+    list.append(newLi);
+    targetElement.replaceWith(list);
+    moveCaretToEnd(newLi);
+    return true;
+  }
+
+  return false;
 }

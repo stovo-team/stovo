@@ -6,19 +6,31 @@ import {
   type ClipboardEvent as ReactClipboardEvent,
   type FormEvent,
   type KeyboardEvent as ReactKeyboardEvent,
-  type MouseEvent as ReactMouseEvent
+  type MouseEvent as ReactMouseEvent,
+  type MutableRefObject
 } from "react";
 
+import type { FormattingKind } from "../../../composerFormatting";
 import {
   applyInlineMarkdownShortcutAtCaret,
+  applyRichInlineFormatInDom,
   composerHtmlToMarkdown,
   currentComposerBlock,
   currentListItem,
+  ensureCurrentLineBlock,
   getComposerSelectionOffsets,
   indentListItemInDom,
   markdownToComposerHtml,
-  moveCaretToEnd
+  moveCaretToEnd,
+  splitListItemAtCaret,
+  toggleRichBlockInDom
 } from "./composerMarkdownEditor";
+
+export type ComposerRichActions = {
+  applyFormat: (kind: FormattingKind) => void;
+  togglePrefix: (prefix: string) => void;
+  indent: (outdent: boolean) => void;
+};
 
 export type ComposerRichInputProps = {
   value: string;
@@ -26,6 +38,7 @@ export type ComposerRichInputProps = {
   disabled?: boolean;
   maxLength?: number;
   sendOnEnter?: boolean;
+  richActionsRef?: MutableRefObject<ComposerRichActions | null>;
   onChange: (value: string) => void;
   onKeyDown: (event: ReactKeyboardEvent<HTMLTextAreaElement>) => void;
   onFocus?: () => void;
@@ -41,6 +54,7 @@ export const ComposerRichInput = forwardRef<HTMLTextAreaElement | null, Composer
       disabled = false,
       maxLength = 4000,
       sendOnEnter = true,
+      richActionsRef,
       onChange,
       onKeyDown,
       onFocus,
@@ -138,27 +152,38 @@ export const ComposerRichInput = forwardRef<HTMLTextAreaElement | null, Composer
 
     useImperativeHandle(ref, () => editorRef.current as unknown as HTMLTextAreaElement, []);
 
-    const ensureCurrentLineBlock = (editor: HTMLDivElement): HTMLElement | null => {
-      const existing = currentComposerBlock(editor);
-      if (existing) return existing;
-      const selection = window.getSelection();
-      const anchorNode = selection?.anchorNode;
-      if (!anchorNode || anchorNode.nodeType !== Node.TEXT_NODE || anchorNode.parentElement !== editor) {
-        return null;
-      }
-      const offset = selection?.anchorOffset ?? 0;
-      const p = document.createElement("p");
-      editor.insertBefore(p, anchorNode);
-      p.append(anchorNode);
-      if (selection) {
-        const range = document.createRange();
-        range.setStart(anchorNode, Math.min(offset, anchorNode.textContent?.length ?? 0));
-        range.collapse(true);
-        selection.removeAllRanges();
-        selection.addRange(range);
-      }
-      return p;
-    };
+    useLayoutEffect(() => {
+      if (!richActionsRef) return;
+      richActionsRef.current = {
+        applyFormat(kind: FormattingKind) {
+          const editor = editorRef.current;
+          if (!editor) return;
+          if (applyRichInlineFormatInDom(editor, kind)) {
+            emitFromDom(editor);
+            onSelectionUpdate?.();
+          }
+        },
+        togglePrefix(prefix: string) {
+          const editor = editorRef.current;
+          if (!editor) return;
+          if (toggleRichBlockInDom(editor, prefix)) {
+            emitFromDom(editor);
+            onSelectionUpdate?.();
+          }
+        },
+        indent(outdent: boolean) {
+          const editor = editorRef.current;
+          if (!editor) return;
+          if (indentListItemInDom(editor, outdent)) {
+            emitFromDom(editor);
+            onSelectionUpdate?.();
+          }
+        }
+      };
+      return () => {
+        richActionsRef.current = null;
+      };
+    });
 
     const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
       const editor = event.currentTarget;
@@ -176,9 +201,11 @@ export const ComposerRichInput = forwardRef<HTMLTextAreaElement | null, Composer
       if (event.defaultPrevented) return;
 
       if (event.key === "Tab" && !event.ctrlKey && !event.metaKey && !event.altKey) {
-        if (indentListItemInDom(editor, event.shiftKey)) {
+        if (currentListItem(editor)) {
           event.preventDefault();
-          emitFromDom(editor);
+          if (indentListItemInDom(editor, event.shiftKey)) {
+            emitFromDom(editor);
+          }
           return;
         }
       }
@@ -297,8 +324,8 @@ export const ComposerRichInput = forwardRef<HTMLTextAreaElement | null, Composer
         if (li) {
           const liText = (li.textContent ?? "").replace(/\u200b/g, "").trim();
           const hasSublist = Boolean(li.querySelector("ul, ol"));
+          event.preventDefault();
           if (!liText && !hasSublist) {
-            event.preventDefault();
             if (!indentListItemInDom(editor, true)) {
               const parentList = li.parentElement;
               const p = document.createElement("p");
@@ -312,7 +339,12 @@ export const ComposerRichInput = forwardRef<HTMLTextAreaElement | null, Composer
               moveCaretToEnd(p);
             }
             emitFromDom(editor);
+            return;
           }
+          if (splitListItemAtCaret(editor, li)) {
+            emitFromDom(editor);
+          }
+          return;
         }
       }
     };

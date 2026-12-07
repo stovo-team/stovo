@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  applyRichInlineFormatInDom,
   composerHtmlToMarkdown,
   indentListItemInDom,
-  markdownToComposerHtml
+  markdownToComposerHtml,
+  splitListItemAtCaret,
+  toggleRichBlockInDom
 } from "./composerMarkdownEditor";
 
 describe("composerMarkdownEditor", () => {
@@ -49,6 +52,39 @@ describe("composerMarkdownEditor", () => {
 
     expect(indentListItemInDom(root, true)).toBe(true);
     expect(composerHtmlToMarkdown(root)).toBe("- First\n- Second");
+
+    root.remove();
+  });
+
+  it("splits list items at caret and applies rich inline and block formatting in DOM", () => {
+    const root = document.createElement("div");
+    root.contentEditable = "true";
+    root.innerHTML = `<ul class="message-list message-list-unordered"><li>First</li></ul>`;
+    document.body.appendChild(root);
+
+    const firstLi = root.querySelector("li") as HTMLLIElement;
+    const selection = window.getSelection();
+    const range = document.createRange();
+    range.setStart(firstLi.firstChild!, firstLi.firstChild!.textContent!.length);
+    range.collapse(true);
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+
+    expect(splitListItemAtCaret(root, firstLi)).toBe(true);
+    expect(root.querySelectorAll("li")).toHaveLength(2);
+
+    const secondLi = root.querySelectorAll("li")[1] as HTMLLIElement;
+    secondLi.textContent = "Second";
+    const secondRange = document.createRange();
+    secondRange.selectNodeContents(secondLi.firstChild!);
+    selection?.removeAllRanges();
+    selection?.addRange(secondRange);
+
+    expect(applyRichInlineFormatInDom(root, "bold")).toBe(true);
+    expect(composerHtmlToMarkdown(root)).toBe("- First\n- **Second**");
+
+    expect(toggleRichBlockInDom(root, "# ")).toBe(true);
+    expect(root.querySelector("h1")).not.toBeNull();
 
     root.remove();
   });
