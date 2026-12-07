@@ -1299,6 +1299,14 @@ jobs:
             } else {
               "STOVO_FORGE_MODE=kiri" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
             }
+            $kiriBinDir = Split-Path -Parent $kiriPath
+            foreach ($bridgeDir in @($kiriBinDir, (Split-Path -Parent $kiriBinDir))) {
+              $candidate = Join-Path $bridgeDir 'kiri-win.exe'
+              if ($bridgeDir -and (Test-Path -LiteralPath $candidate)) {
+                "STOVO_KIRI_WIN_CLI=$candidate" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+                break
+              }
+            }
             "STOVO_KIRI_CLI=$kiriPath" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
             "engine=kiri" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
           }
@@ -1322,8 +1330,33 @@ jobs:
         if: steps.image-builder.outputs.engine == 'kiri'
         shell: powershell
         run: |
+          if ($env:STOVO_KIRI_WIN_CLI -and (Test-Path -LiteralPath $env:STOVO_KIRI_WIN_CLI)) {
+            $bridge = Get-Process -Name 'kiri-win' -ErrorAction SilentlyContinue
+            if (-not $bridge) {
+              Write-Host "Starting Kiri's Windows Docker API bridge: $env:STOVO_KIRI_WIN_CLI"
+              Start-Process -FilePath $env:STOVO_KIRI_WIN_CLI -WorkingDirectory (Split-Path -Parent $env:STOVO_KIRI_WIN_CLI)
+            }
+          }
           & $env:STOVO_KIRI_CLI engine start
           if ($LASTEXITCODE -ne 0) { throw 'Could not start the Kiri engine.' }
+
+          $apiReady = $false
+          for ($attempt = 1; $attempt -le 30; $attempt++) {
+            & $env:STOVO_KIRI_CLI ps *> $null
+            if ($LASTEXITCODE -eq 0) {
+              $apiReady = $true
+              break
+            }
+            Write-Host "Kiri Docker API is not ready yet (attempt $attempt/30)."
+            Start-Sleep -Seconds 2
+          }
+          if (-not $apiReady) {
+            $kiriPipes = (Get-ChildItem -Path '\\.\pipe\' -ErrorAction SilentlyContinue | Where-Object { $_.Name -like '*kiri*' } | Select-Object -ExpandProperty Name) -join ', '
+            Write-Host "Available Kiri named pipes: $kiriPipes"
+            & $env:STOVO_KIRI_CLI ps
+            throw 'Kiri Docker API did not become available after 60 seconds. Check the Kiri engine on the self-hosted runner.'
+          }
+
           & $env:STOVO_KIRI_CLI run --privileged --rm tonistiigi/binfmt --install arm64
           if ($LASTEXITCODE -ne 0) { throw 'Could not register ARM64 emulation in Kiri.' }
 

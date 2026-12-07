@@ -331,6 +331,14 @@ if ! grep -Fq 'builder_name="ghcr-builder-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}
   exit 1
 fi
 bash deploy/scripts/ensure-docker-buildx.test.sh
+kiri_arm64_setup=$(sed -n '/- name: Set up ARM64 emulation in Kiri/,/^      - name:/p' .github/workflows/pipeline.yml | sed '$d')
+if ! grep -Fq 'STOVO_KIRI_WIN_CLI' <<< "$kiri_arm64_setup" || \
+  ! grep -Fq 'Get-Process -Name' <<< "$kiri_arm64_setup" || \
+  ! grep -Fq '$env:STOVO_KIRI_CLI ps' <<< "$kiri_arm64_setup" || \
+  ! grep -Fq 'tonistiigi/binfmt --install arm64' <<< "$kiri_arm64_setup"; then
+  echo "Kiri ARM64 setup must start kiri-win when present and wait for the Kiri Docker API before registering binfmt." >&2
+  exit 1
+fi
 
 awk '
   /docker_with_space_recovery\(\)/ { in_recovery = 1; in_command = 0; in_failure_branch = 0 }
