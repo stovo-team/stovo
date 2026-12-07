@@ -38,7 +38,6 @@ export default function AndroidQrScannerOverlay({ onCancel }: AndroidQrScannerOv
           onClick={onCancel}
         >
           <X aria-hidden="true" size={20} />
-          <span>{copy.cancel}</span>
         </button>
       </div>
       <div className="android-qr-scanner-stage" aria-hidden="true">

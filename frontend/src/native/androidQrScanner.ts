@@ -29,6 +29,13 @@ function setScannerActiveClass(active: boolean): void {
   if (typeof document === "undefined") return;
   document.documentElement.classList.toggle(SCANNER_ACTIVE_CLASS, active);
   document.body?.classList.toggle(SCANNER_ACTIVE_CLASS, active);
+  if (active) {
+    document.documentElement.style.setProperty("background", "transparent", "important");
+    document.body?.style.setProperty("background", "transparent", "important");
+  } else {
+    document.documentElement.style.removeProperty("background");
+    document.body?.style.removeProperty("background");
+  }
 }
 
 export async function scanAndroidLoginQR(options?: AndroidQrScanOptions): Promise<string | null> {
