@@ -24,6 +24,7 @@ vi.mock("../i18n/LanguageContext", async () => {
 });
 
 import AdminInsightPage from "./AdminInsightPage";
+import { readCssSource } from "../test/cssSource";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -174,5 +175,14 @@ describe("AdminInsightPage", () => {
       "connection"
     );
     expect(container?.textContent).toContain("Не подключено");
+  });
+
+  it("styles the Connect Space link as a filled primary button", () => {
+    const styles = readCssSource("src/styles/mcp-connectors.css");
+
+    expect(styles).toMatch(/\.insight-connect-button\s*\{[^}]*background:\s*var\(--accent-primary\);/);
+    expect(styles).toMatch(/\.insight-connect-button\s*\{[^}]*border:\s*1px solid var\(--accent-primary\);/);
+    expect(styles).toMatch(/\.insight-connect-button\s*\{[^}]*color:\s*var\(--text-on-accent,\s*var\(--color-palette-f2074b6cef37\)\);/);
+    expect(styles).toMatch(/\.insight-connect-button\s*\{[^}]*text-decoration:\s*none;/);
   });
 });
