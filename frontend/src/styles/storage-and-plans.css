@@ -1263,7 +1263,7 @@
   .message-composer {
     border: none;
     border-radius: var(--radius-panel);
-    box-shadow: var(--float-shadow-soft);
+    box-shadow: none;
     margin: 0 var(--message-gutter-x) 8px;
   }
 

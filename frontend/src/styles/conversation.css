@@ -216,7 +216,7 @@
   -webkit-backdrop-filter: blur(16px);
   border: none;
   border-radius: var(--radius-pill);
-  box-shadow: 0 -10px 22px var(--color-palette-554de51a1e86);
+  box-shadow: none;
   box-sizing: border-box;
   margin-block: 0;
   margin-inline: var(--active-chat-message-inset-x);
@@ -250,7 +250,7 @@
   background: transparent;
   border: none;
   border-radius: var(--radius-panel);
-  box-shadow: 0 2px 8px var(--color-palette-554de51a1e86);
+  box-shadow: none;
   margin-inline: var(--active-chat-message-inset-x);
   margin-block: 0 8px;
   padding: 6px 8px;

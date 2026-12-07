@@ -1,8 +1,9 @@
 .composer-formatting-bar {
   align-items: center;
   background: var(--surface-card);
-  border: 1px solid color-mix(in oklab, var(--border-default) 70%, transparent);
+  border: 0;
   border-radius: var(--radius-surface);
+  box-shadow: none;
   display: flex;
   gap: 4px;
   justify-content: space-between;
