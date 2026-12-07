@@ -1329,6 +1329,8 @@ export const strings = {
       chatLayoutDesc: "Shared chat-list layout for all frontends",
       minimizedLayout: "Minimized layout",
       minimizedLayoutDesc: "Single-line chat items with compact badges",
+      richText: "Rich text (Markdown rendering)",
+      richTextDesc: "Render formatted Markdown in messages and the live composer",
       spaceOptions: "Space options",
       customBranding: "Add your branding instead of Stovo",
       customBrandingDesc: "Replace the Stovo name, logo, and colors with your own brand.",

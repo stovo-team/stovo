@@ -332,8 +332,15 @@ func (s *Server) familyRoutes() httptransport.FamilyRoutes {
 			if err != nil {
 				return httptransport.Family{}, err
 			}
+			richTextEnabled := true
+			if s.familyProfile != nil {
+				if enabled, err := s.familyProfile.RichTextEnabled(ctx, familyID); err == nil {
+					richTextEnabled = enabled
+				}
+			}
 			return httptransport.Family{
 				ID: family.ID, Name: family.Name, StorageLimitMB: family.StorageLimitMB, MinimizedChatLayout: family.MinimizedChatLayout,
+				RichTextEnabled:                  richTextEnabled,
 				DefaultMessageEncryptionProtocol: family.DefaultMessageEncryptionProtocol,
 				DefaultProfileVisibility:         defaults.ProfileVisibility, DefaultLastSeenVisibility: defaults.LastSeenVisibility,
 				DefaultReadReceiptsEnabled: defaults.ReadReceiptsEnabled, DefaultNotificationSettings: defaults.NotificationSettings,
@@ -362,7 +369,7 @@ func (s *Server) familyRoutes() httptransport.FamilyRoutes {
 		},
 		ValidNotificationSettings: featurepreferences.ValidDefaultNotificationSettings,
 		Update: func(ctx context.Context, familyID string, payload httptransport.FamilyUpdateRequest) (any, error) {
-			if err := s.familyProfile.Update(ctx, familyID, featurefamily.ProfilePatch{Name: payload.Name, StorageLimitMB: payload.StorageLimitMB, MinimizedChatLayout: payload.MinimizedChatLayout, UpdatedAt: nowString()}); err != nil {
+			if err := s.familyProfile.Update(ctx, familyID, featurefamily.ProfilePatch{Name: payload.Name, StorageLimitMB: payload.StorageLimitMB, MinimizedChatLayout: payload.MinimizedChatLayout, RichTextEnabled: payload.RichTextEnabled, UpdatedAt: nowString()}); err != nil {
 				return nil, err
 			}
 			if payload.DefaultProfileVisibility != nil || payload.DefaultLastSeenVisibility != nil || payload.DefaultReadReceiptsEnabled != nil || payload.DefaultNotificationSettings != nil || payload.DefaultComposerToolbarEnabled != nil {

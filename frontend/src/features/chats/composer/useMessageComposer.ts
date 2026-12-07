@@ -192,6 +192,14 @@ export function useMessageComposer({
     const textarea = composerInputRef.current;
     if (!textarea) return;
     const { minHeight, maxHeight, lineHeight, verticalChrome } = getComposerHeightLimits(textarea);
+    if (composer.length === 0) {
+      textarea.style.height = `${minHeight}px`;
+      textarea.style.overflowY = "hidden";
+      setComposerLineCount(1);
+      setComposerIsMultiline(false);
+      applyComposerActionInsets(textarea, minHeight, minHeight);
+      return;
+    }
     textarea.style.height = "auto";
     const scrollHeight = textarea.scrollHeight;
     const nextHeight = Math.min(Math.max(scrollHeight, minHeight), maxHeight);

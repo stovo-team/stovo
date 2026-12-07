@@ -321,9 +321,9 @@ export default function ChatsPage({ routeChatId }: { routeChatId?: string } = {}
               canPostInSelectedChannel={canPostInSelectedChannel}
               resolvedThemeMode={resolvedThemeMode === "light" ? "light" : "dark"}
               videoAutoplay={appearance.videoAutoplay}
-              renderMarkdown={appearance.renderMarkdown}
+              renderMarkdown={(family?.richTextEnabled ?? true) && appearance.renderMarkdown}
               sendOnEnter={appearance.sendOnEnter}
-              showFormattingBar={effectiveComposerFormattingToolbar}
+              showFormattingBar={(family?.richTextEnabled ?? true) && appearance.renderMarkdown && effectiveComposerFormattingToolbar}
               isDockedEmojiPicker={isDockedEmojiPicker}
               showDockedEmojiPicker={showDockedEmojiPicker}
               callSession={callSession}
@@ -437,7 +437,7 @@ export default function ChatsPage({ routeChatId }: { routeChatId?: string } = {}
           onGoToFullViewImageMessage={handleGoToFullViewImageMessage}
           composerEnlargeOpen={composerEnlargeOpen}
           composerContent={composer}
-          renderMarkdown={appearance.renderMarkdown}
+          renderMarkdown={(family?.richTextEnabled ?? true) && appearance.renderMarkdown}
           onCloseComposerEnlarge={() => setComposerEnlargeOpen(false)}
           onComposerEnlargeChange={handleComposerChange}
           pendingAttachments={pendingAttachments}

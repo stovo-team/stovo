@@ -31,19 +31,19 @@ export default function AdminAppearancePage() {
     void load();
   }, [load]);
 
-  async function updateMinimizedChatLayout(minimizedChatLayout: boolean) {
+  async function updateAppearanceSetting(patch: Pick<Partial<Family>, "minimizedChatLayout" | "richTextEnabled">) {
     if (!accessToken) return;
     setError(null);
     setIsSaving(true);
     try {
       const updated = await authRequest<Family>("/api/family", {
         method: "PATCH",
-        body: { minimizedChatLayout }
+        body: patch
       });
       setFamily(updated);
       window.dispatchEvent(new CustomEvent("stovo:family-updated", { detail: updated }));
     } catch (err) {
-      setError(err instanceof ApiError ? String(err.message) : "Could not save chat layout");
+      setError(err instanceof ApiError ? String(err.message) : "Could not save appearance settings");
     } finally {
       setIsSaving(false);
     }
@@ -80,7 +80,21 @@ export default function AdminAppearancePage() {
                 type="checkbox"
                 checked={family?.minimizedChatLayout ?? false}
                 disabled={!family || isSaving}
-                onChange={(event) => void updateMinimizedChatLayout(event.target.checked)}
+                onChange={(event) => void updateAppearanceSetting({ minimizedChatLayout: event.target.checked })}
+              />
+            </label>
+            <label className="appearance-setting-row">
+              <span>
+                <strong>{strings.admin.appearance.richText}</strong>
+                <small>
+                  {strings.admin.appearance.richTextDesc}
+                </small>
+              </span>
+              <input
+                type="checkbox"
+                checked={family?.richTextEnabled ?? true}
+                disabled={!family || isSaving}
+                onChange={(event) => void updateAppearanceSetting({ richTextEnabled: event.target.checked })}
               />
             </label>
             <div className="admin-appearance-options" aria-label={strings.admin.appearance.spaceOptions}>

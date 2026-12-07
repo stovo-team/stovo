@@ -413,6 +413,21 @@ func (s *Server) getFamily(familyID string) (familyPublic, error) {
 	}
 	family.TranslationEnabled, family.CallRecordingEnabled = aiFeatures.Translation, aiFeatures.CallRecording
 	family.AINotesEnabled, family.VoiceTranscriptionEnabled = aiFeatures.AINotes, aiFeatures.VoiceTranscription
+	if s.familyDefaults != nil {
+		if defaults, err := s.familyDefaults.Get(context.Background(), familyID); err == nil {
+			family.DefaultProfileVisibility = defaults.ProfileVisibility
+			family.DefaultLastSeenVisibility = defaults.LastSeenVisibility
+			family.DefaultReadReceiptsEnabled = defaults.ReadReceiptsEnabled
+			family.DefaultNotificationSettings = defaults.NotificationSettings
+			family.DefaultComposerToolbarEnabled = defaults.ComposerToolbarEnabled
+		}
+	}
+	family.RichTextEnabled = true
+	if s.familyProfile != nil {
+		if enabled, err := s.familyProfile.RichTextEnabled(context.Background(), familyID); err == nil {
+			family.RichTextEnabled = enabled
+		}
+	}
 	return family, nil
 }
 
