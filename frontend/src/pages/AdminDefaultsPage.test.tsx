@@ -71,6 +71,37 @@ describe("AdminDefaultsPage notification provider", () => {
     expect(document.body.textContent).toContain("Profile visibility");
     expect(document.body.textContent).toContain("Messages");
   });
+
+  it("shows a checkbox change while the save request is still pending", async () => {
+    let resolveSave: ((family: { defaultReadReceiptsEnabled: boolean }) => void) | undefined;
+    mocks.authRequest.mockImplementation((endpoint: string) => {
+      if (endpoint === "/api/family" && !resolveSave) {
+        return Promise.resolve({
+          defaultProfileVisibility: "everyone",
+          defaultLastSeenVisibility: "everyone",
+          defaultReadReceiptsEnabled: false,
+          defaultComposerToolbarEnabled: false,
+          defaultNotificationSettings: "{}"
+        });
+      }
+      return new Promise((resolve) => { resolveSave = resolve; });
+    });
+
+    await renderPage();
+    const readReceipts = [...document.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')]
+      .find((input) => input.closest("label")?.textContent?.includes("Read receipts"));
+    expect(readReceipts).toBeTruthy();
+    expect(readReceipts?.checked).toBe(false);
+
+    act(() => { readReceipts?.click(); });
+
+    expect(mocks.authRequest).toHaveBeenCalledTimes(2);
+    expect(mocks.authRequest).toHaveBeenLastCalledWith("/api/family", { method: "PATCH", body: { defaultReadReceiptsEnabled: true } });
+    const updatedReadReceipts = [...document.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')]
+      .find((input) => input.closest("label")?.textContent?.includes("Read receipts"));
+    expect(updatedReadReceipts?.checked).toBe(true);
+    await act(async () => { resolveSave?.({ defaultReadReceiptsEnabled: true }); });
+  });
 });
 
 describe("AdminDefaultsPage dropdown layout", () => {
