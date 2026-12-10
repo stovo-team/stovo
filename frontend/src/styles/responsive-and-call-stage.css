@@ -3,11 +3,12 @@
   background-color: var(--color-palette-7b2817bf9b80);
   box-sizing: border-box;
   display: flex;
+  flex-direction: column;
   isolation: isolate;
   justify-content: center;
   min-height: 100dvh;
   overflow: hidden;
-  padding: 40px 24px;
+  padding: 40px 24px 20px;
   position: relative;
 }
 
@@ -66,7 +67,7 @@
 }
 
 .login-page-shell .auth-panel {
-  margin: 0 auto;
+  margin: auto;
   max-width: 440px;
   padding: 28px;
   width: 100%;

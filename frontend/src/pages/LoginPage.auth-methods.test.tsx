@@ -290,6 +290,9 @@ describe("LoginPage authentication methods", () => {
 
   it("renders public privacy policy and terms links at the bottom of login", async () => {
     await renderPage();
+    const legalNav = container.querySelector("nav.auth-legal-links");
+    expect(legalNav?.parentElement?.classList.contains("login-page-shell")).toBe(true);
+    expect(legalNav?.closest(".auth-panel")).toBeNull();
     const legalLinks = container.querySelectorAll<HTMLAnchorElement>(".auth-legal-links a");
     expect(legalLinks).toHaveLength(2);
     expect(legalLinks[0]?.getAttribute("href")).toBe("/legal/privacy");
