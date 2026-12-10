@@ -31,11 +31,14 @@
   align-items: center;
   color: var(--text-muted);
   display: flex;
-  flex-wrap: wrap;
-  font-size: var(--font-size-small);
-  gap: 4px;
+  flex-wrap: nowrap;
+  font-size: var(--font-size-caption);
+  gap: 2px;
   justify-content: center;
-  margin-top: 10px;
+  max-width: 100%;
+  position: relative;
+  white-space: nowrap;
+  z-index: 1;
 }
 
 .auth-legal-links a {
@@ -43,8 +46,9 @@
   color: var(--text-secondary);
   display: inline-flex;
   font-weight: var(--font-weight-medium);
-  padding: 6px 10px;
+  padding: 6px;
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .auth-legal-links a:hover {

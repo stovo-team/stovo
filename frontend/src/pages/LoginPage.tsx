@@ -400,14 +400,14 @@ export default function LoginPage() {
             <Link to={changeSpaceUrl}>{strings.auth.changeSpaceUrl}</Link>
           </p>
         )}
-        {!androidQR && (
-          <nav className="auth-legal-links" aria-label={strings.auth.legalLinksLabel}>
-            <Link to={`${prefix}/legal/privacy`} state={{ from: `${prefix}/login` }}>{strings.auth.privacyPolicy}</Link>
-            <span aria-hidden="true">·</span>
-            <Link to={`${prefix}/legal/terms`} state={{ from: `${prefix}/login` }}>{strings.auth.termsAndConditions}</Link>
-          </nav>
-        )}
       </section>
+      {!androidQR && (
+        <nav className="auth-legal-links" aria-label={strings.auth.legalLinksLabel}>
+          <Link to={`${prefix}/legal/privacy`} state={{ from: `${prefix}/login` }}>{strings.auth.privacyPolicy}</Link>
+          <span aria-hidden="true">·</span>
+          <Link to={`${prefix}/legal/terms`} state={{ from: `${prefix}/login` }}>{strings.auth.termsAndConditions}</Link>
+        </nav>
+      )}
     </main>
   );
 }
