@@ -1,5 +1,5 @@
 import { ArrowLeft, FileText, Info, Scale, ShieldCheck } from "lucide-react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { getClusterPrefix } from "../api/client";
 import { useLanguage, useStrings } from "../i18n/LanguageContext";
 import {
@@ -48,7 +48,9 @@ function DocumentBody({ id }: { id: LegalDocumentId }) {
 
 export default function LegalDocumentsPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { document: requestedDocument } = useParams();
+  const backTarget = (location.state as { from?: string } | null)?.from;
   const { resolvedLanguage } = useLanguage();
   const documents = getLegalDocuments(resolvedLanguage);
   const clusterPrefix = getClusterPrefix();
@@ -60,7 +62,7 @@ export default function LegalDocumentsPage() {
   return (
     <main className="legal-page">
       <div className="legal-page__frame">
-        <button type="button" className="legal-back-button" onClick={() => navigate(`${clusterPrefix}/app/settings?section=help-about`)}>
+        <button type="button" className="legal-back-button" onClick={() => navigate(backTarget || `${clusterPrefix}/app/settings?section=help-about`)}>
           <ArrowLeft size={18} aria-hidden="true" />
           {backLabel}
         </button>

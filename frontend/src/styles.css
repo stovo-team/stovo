@@ -34,6 +34,7 @@
 @import "./styles/qr-login-approval.css";
 @import "./styles/android-qr-scanner.css";
 @import "./styles/solid-filled-button-hover.css";
+@import "./styles/login-amoled-and-legal.css";
 
 input[type="number"] {
   appearance: textfield;

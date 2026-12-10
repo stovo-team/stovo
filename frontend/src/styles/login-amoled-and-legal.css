@@ -1,0 +1,59 @@
+:root[data-theme-mode="amoled"] .auth-panel input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+:root[data-theme-mode="amoled"] .auth-panel select {
+  background: var(--color-palette-7b2817bf9b80);
+  border: 1.5px solid color-mix(in srgb, var(--color-palette-f2074b6cef37) 16%, transparent);
+}
+
+:root[data-theme-mode="amoled"] .auth-panel input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+:root[data-theme-mode="amoled"] .auth-panel input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus-visible,
+:root[data-theme-mode="amoled"] .auth-panel select:focus,
+:root[data-theme-mode="amoled"] .auth-panel select:focus-visible {
+  border-color: var(--color-palette-bfc4cd8eb6c3);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-palette-bfc4cd8eb6c3) 18%, transparent);
+  outline: none;
+}
+
+:root[data-theme-mode="amoled"] .auth-panel .auth-method-grid .secondary-button,
+:root[data-theme-mode="amoled"] .auth-panel .android-auth-methods > .secondary-button {
+  background: transparent;
+  border-color: var(--color-palette-2bfbe8736095);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :root[data-theme-mode="amoled"] .auth-panel .auth-method-grid .secondary-button:hover:not(:disabled),
+  :root[data-theme-mode="amoled"] .auth-panel .android-auth-methods > .secondary-button:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-palette-f2074b6cef37) 8%, transparent);
+    border-color: var(--color-palette-2bfbe8736095);
+  }
+}
+
+.auth-legal-links {
+  align-items: center;
+  color: var(--text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--font-size-small);
+  gap: 4px;
+  justify-content: center;
+  margin-top: 10px;
+}
+
+.auth-legal-links a {
+  border-radius: var(--radius-pill);
+  color: var(--text-secondary);
+  display: inline-flex;
+  font-weight: var(--font-weight-medium);
+  padding: 6px 10px;
+  text-decoration: none;
+}
+
+.auth-legal-links a:hover {
+  background: color-mix(in srgb, white 10%, transparent);
+  text-decoration: none;
+}
+
+.auth-legal-links a:focus-visible {
+  border-radius: var(--radius-small);
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 3px;
+}
