@@ -60,8 +60,11 @@ describe("Android QR login", () => {
     it("uses short action labels on Android and keeps QR guide out of the login screen", async () => {
         Object.defineProperty(navigator, "language", { configurable: true, value: "en-US" });
         await render();
-        expect(container.querySelector('[data-auth-method="passkey"]')?.textContent?.trim()).toBe("Passkey");
-        expect(container.querySelector('[data-auth-method="scan-qr"]')?.textContent?.trim()).toBe("Scan QR");
+        const divider = container.querySelector('.auth-divider[role="separator"]');
+        const grid = container.querySelector(".android-auth-methods .auth-method-grid");
+        expect(divider?.textContent).toContain("or");
+        expect(grid?.querySelector('[data-auth-method="passkey"]')?.textContent?.trim()).toBe("Passkey");
+        expect(grid?.querySelector('[data-auth-method="scan-qr"]')?.textContent?.trim()).toBe("QR");
         expect(container.textContent).not.toContain("On your computer, open Stovo → Settings → Profile");
         expect(container.querySelector("#android-qr-find-guide")).toBeNull();
     });

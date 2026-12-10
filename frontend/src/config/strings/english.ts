@@ -378,7 +378,7 @@ export const strings = {
     confirmSpaceAddress: "Confirm that this is your space address:",
     confirmSignIn: "Confirm sign-in",
     cancel: "Cancel",
-    scanDesktopQr: "Scan desktop QR", scanDesktopQrShort: "Scan QR", androidQrFindOnComputer: "On your computer, open Stovo → Settings → Profile and choose “Create Android sign-in QR”. Then scan it here.",
+    scanDesktopQr: "Scan desktop QR", scanDesktopQrShort: "QR", androidQrFindOnComputer: "On your computer, open Stovo → Settings → Profile and choose “Create Android sign-in QR”. Then scan it here.",
     or: "or",
     signIn: "Sign In",
     signedIn: "Signed in",
@@ -392,6 +392,9 @@ export const strings = {
     scanSetupQrFailed: "Could not scan QR code. Try again or connect with the server address.", qrScannerInstalling: "QR scanner is being installed. Try again shortly.",
     qrLoginCameraUnavailable: "QR scanner could not access the camera. Check your device's camera access, or use your password to sign in.", qrSetupCameraUnavailable: "QR scanner could not access the camera. Check your device's camera access, or enter the server address manually.",
     androidQrSignInFailed: "QR sign-in failed. Try scanning a new code.",
+    privacyPolicy: "Privacy Policy",
+    termsAndConditions: "Terms & Conditions",
+    legalLinksLabel: "Legal documents",
   },
 
   // ── Auth — Setup (owner account creation) ──────────────────────────

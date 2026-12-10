@@ -376,13 +376,21 @@ export default function LoginPage() {
             onConfirm={() => void handleConfirmAndroidQR()}
             onCancel={() => setAndroidQR(null)}
           /> : <div className="auth-method-options android-auth-methods">
-            <button type="button" className="secondary-button" data-auth-method="passkey" aria-label={strings.auth.signInWithPasskey} disabled={isSubmitting || !isSecureContext || typeof window.PublicKeyCredential === "undefined"} onClick={() => void handlePasskeyLogin()}>
-              <KeyRound aria-hidden="true" size={18} /> <span>{strings.auth.signInWithPasskeyShort}</span>
-            </button>
+            <div className="auth-divider" role="separator" aria-label="or">
+              <svg aria-hidden="true" viewBox="0 0 100 2" preserveAspectRatio="none" focusable="false">
+                <path d="M0 1h43M57 1h43" />
+              </svg>
+              <span>{strings.auth.or}</span>
+            </div>
+            <div className="auth-method-grid">
+              <button type="button" className="secondary-button" data-auth-method="passkey" aria-label={strings.auth.signInWithPasskey} disabled={isSubmitting || !isSecureContext || typeof window.PublicKeyCredential === "undefined"} onClick={() => void handlePasskeyLogin()}>
+                <KeyRound aria-hidden="true" size={18} /> <span>{strings.auth.signInWithPasskeyShort}</span>
+              </button>
+              <button type="button" className="secondary-button" data-auth-method="scan-qr" aria-label={strings.auth.scanDesktopQr} disabled={isSubmitting} onClick={() => void handleScanAndroidQR()}>
+                <QrCode aria-hidden="true" size={18} /> <span>{strings.auth.scanDesktopQrShort}</span>
+              </button>
+            </div>
             {!isSecureContext ? <p className="muted-copy">{strings.auth.secureContextRequired}</p> : typeof window.PublicKeyCredential === "undefined" && <p className="muted-copy">{strings.auth.supportedAndroidWebView}</p>}
-            <button type="button" className="secondary-button" data-auth-method="scan-qr" disabled={isSubmitting} onClick={() => void handleScanAndroidQR()}>
-              <QrCode aria-hidden="true" size={18} /> <span>{strings.auth.scanDesktopQrShort}</span>
-            </button>
           </div>
         )}
         {isScanning && <AndroidQrScannerOverlay onCancel={cancelScan} />}
@@ -391,6 +399,13 @@ export default function LoginPage() {
           <p className="secondary-link change-space-url">
             <Link to={changeSpaceUrl}>{strings.auth.changeSpaceUrl}</Link>
           </p>
+        )}
+        {!androidQR && (
+          <nav className="auth-legal-links" aria-label={strings.auth.legalLinksLabel}>
+            <Link to={`${prefix}/legal/privacy`} state={{ from: `${prefix}/login` }}>{strings.auth.privacyPolicy}</Link>
+            <span aria-hidden="true">·</span>
+            <Link to={`${prefix}/legal/terms`} state={{ from: `${prefix}/login` }}>{strings.auth.termsAndConditions}</Link>
+          </nav>
         )}
       </section>
     </main>

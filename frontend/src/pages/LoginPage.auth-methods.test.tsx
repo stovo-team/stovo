@@ -264,7 +264,7 @@ describe("LoginPage authentication methods", () => {
     expect(container.querySelector<HTMLButtonElement>('[data-auth-method="passkey"]')?.disabled).toBe(true);
     expect(container.textContent).toContain(reason === "missing API" ? "supported Android WebView" : "secure connection");
     expect(container.querySelector('input[autocomplete="current-password"]')).not.toBeNull();
-    expect(container.textContent).toContain("Scan QR");
+    expect(container.querySelector('[data-auth-method="scan-qr"]')?.textContent?.trim()).toBe("QR");
   });
   it.each(["NotAllowedError", "AbortError", "UnknownError"])("allows Android retry after %s", async (name) => {
     mocks.platform = "android";
@@ -277,7 +277,7 @@ describe("LoginPage authentication methods", () => {
     expect(button?.disabled).toBe(false);
     expect(mocks.finishPasskeyAuthentication).not.toHaveBeenCalled();
     expect(container.querySelector('input[autocomplete="current-password"]')).not.toBeNull();
-    expect(container.textContent).toContain("Scan QR");
+    expect(container.querySelector('[data-auth-method="scan-qr"]')?.textContent?.trim()).toBe("QR");
     await act(async () => button?.click());
     expect(mocks.acceptAuthResponse).toHaveBeenCalledOnce();
   });
@@ -286,6 +286,16 @@ describe("LoginPage authentication methods", () => {
     await renderPage();
     expect(container.querySelector('[data-auth-method="passkey"]')).toBeNull();
     expect(container.querySelector('input[autocomplete="current-password"]')).not.toBeNull();
+  });
+
+  it("renders public privacy policy and terms links at the bottom of login", async () => {
+    await renderPage();
+    const legalLinks = container.querySelectorAll<HTMLAnchorElement>(".auth-legal-links a");
+    expect(legalLinks).toHaveLength(2);
+    expect(legalLinks[0]?.getAttribute("href")).toBe("/legal/privacy");
+    expect(legalLinks[0]?.textContent).toBe("Privacy Policy");
+    expect(legalLinks[1]?.getAttribute("href")).toBe("/legal/terms");
+    expect(legalLinks[1]?.textContent).toBe("Terms & Conditions");
   });
 
 });
