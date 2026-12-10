@@ -40,11 +40,14 @@ export default function AdminDefaultsPage() {
 
   useEffect(() => void load(), [load]);
   async function save(patch: Partial<Family>) {
+    const previousFamily = family;
+    setFamily((current) => current ? { ...current, ...patch } : current);
     setIsSaving(true); setError(null); setNotice(null);
     try {
       const updated = await authRequest<Family>("/api/family", { method: "PATCH", body: patch });
       setFamily(updated); setNotice(strings.admin.defaults.saved);
     } catch (err) {
+      setFamily(previousFamily);
       setError(err instanceof ApiError ? String(err.message) : strings.admin.defaults.saveError);
     } finally { setIsSaving(false); }
   }
