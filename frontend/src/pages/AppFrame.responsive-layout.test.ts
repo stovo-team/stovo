@@ -2,7 +2,7 @@ import { readCssSource } from "../test/cssSource";
 import { parse } from "postcss";
 import { expect, it } from "vitest";
 
-it("keeps app pages beside the nav rail and chat list plain at tablet widths", () => {
+it("moves app navigation below full-width pages at tablet widths", () => {
   const stylesheet = parse(readCssSource("src/styles.css"));
   const tabletLayouts = stylesheet.nodes?.filter(
     node => node.type === "atrule"
@@ -15,6 +15,9 @@ it("keeps app pages beside the nav rail and chat list plain at tablet widths", (
   let navWidth: string | undefined;
   let navPosition: string | undefined;
   let navLeft: string | undefined;
+  let navRight: string | undefined;
+  let navBottom: string | undefined;
+  let navFlexDirection: string | undefined;
   let frameRailWidth: string | undefined;
   let navStateCircleSize: string | undefined;
   let navPadding: string | undefined;
@@ -67,6 +70,15 @@ it("keeps app pages beside the nav rail and chat list plain at tablet widths", (
       navLeft = rule.nodes?.find(
         node => node.type === "decl" && node.prop === "left"
       )?.value ?? navLeft;
+      navRight = rule.nodes?.find(
+        node => node.type === "decl" && node.prop === "right"
+      )?.value ?? navRight;
+      navBottom = rule.nodes?.find(
+        node => node.type === "decl" && node.prop === "bottom"
+      )?.value ?? navBottom;
+      navFlexDirection = rule.nodes?.find(
+        node => node.type === "decl" && node.prop === "flex-direction"
+      )?.value ?? navFlexDirection;
       navStateCircleSize = rule.nodes?.find(
         node => node.type === "decl" && node.prop === "--app-nav-state-circle-size"
       )?.value ?? navStateCircleSize;
@@ -183,19 +195,22 @@ it("keeps app pages beside the nav rail and chat list plain at tablet widths", (
     }
   });
 
-  expect(navGridColumn).toBe("1");
-  expect(navWidth).toBe("var(--nav-rail-width)");
+  expect(navGridColumn).toBe("1 / -1");
+  expect(navWidth).toBe("auto");
   expect(navPosition).toBe("fixed");
-  expect(navLeft).toBe("var(--float-outer-gap)");
+  expect(navLeft).toBe("var(--nav-pill-inset-x)");
+  expect(navRight).toBe("var(--nav-pill-inset-x)");
+  expect(navBottom).toBe("var(--nav-pill-inset-bottom)");
+  expect(navFlexDirection).toBe("row");
   expect(frameRailWidth).toBe("70px");
   expect(navStateCircleSize).toBe("56px");
-  expect(navPadding).toBe("6px");
+  expect(navPadding).toBe("6px 8px");
   expect(navActiveBackground).toBe("transparent");
   expect(navActiveRadius).toBe("0");
   expect(navActiveIndicatorContent).toBe('""');
   expect(navActiveIndicatorHeight).toBe("var(--app-nav-state-circle-size)");
   expect(navActiveIndicatorWidth).toBe("var(--app-nav-state-circle-size)");
-  expect(pageGridColumn).toBe("2");
+  expect(pageGridColumn).toBe("1 / -1");
   expect(chatPaneColumns).toContain("minmax(240px, 280px)");
   expect(chatSidebarBackground).toBe("transparent");
   expect(chatSidebarBorder).toBe("0");
