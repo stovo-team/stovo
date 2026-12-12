@@ -122,7 +122,7 @@ describe("DOCX inline page fitting", () => {
 
     expect(applyDocxPageFit(host, wrapper, page)).toBeCloseTo(520 / 816);
     expect(Number.parseFloat(page.style.transform.match(/scale\(([^)]+)\)/)?.[1] ?? "NaN")).toBeCloseTo(520 / 816);
-    expect(page.style.transformOrigin).toBe("top left");
+    expect(page.style.transformOrigin.split(" ").sort()).toEqual(["left", "top"]);
     expect(Number.parseFloat(wrapper.style.height)).toBeCloseTo(1056 * (520 / 816));
   });
 
