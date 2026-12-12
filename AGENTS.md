@@ -55,23 +55,6 @@ Run the focused checks required by the applicable workflow and relevant commands
 - Use the shared typography, weight, line-height, radius, and CSS color tokens in `frontend/src/design-system/tokens.css`. For static colors that must be passed as data to canvas, QR, or persisted color controls, reuse `frontend/src/design-system/palette.ts`; its values must have matching palette entries in `tokens.css`. Theme presets stay in `frontend/src/config/colors/`, and plugin-owned themes stay with the plugin. Do not add raw color literals or one-off font sizes, weights, or radii to production UI styles.
 - Run `npm run check:i18n` and `npm test -- --run src/design-system/tokens.test.ts` from `frontend` after UI copy or shared style changes. See [Frontend UI conventions](docs/engineering/frontend-ui-conventions.md) for token names and examples.
 
-## Active pull requests
-
-- Android release notes no longer require jq: https://github.com/stovo-team/stovo/pull/317
-- 4px scrollbars: https://github.com/stovo-team/stovo/pull/316
-- MCP connector settings button circle: https://github.com/stovo-team/stovo/pull/309
-- Quick access layout reset: https://github.com/stovo-team/stovo/pull/306
-- Chat transfer controls follow-up: https://github.com/stovo-team/stovo/pull/174
-- Call and sidebar UI fixes: https://github.com/stovo-team/stovo/pull/177
-- Ponytail agent guidance: https://github.com/stovo-team/stovo/pull/184
-- PR merge approval policy: https://github.com/stovo-team/stovo/pull/302
-- Compact media previews below 1600px: https://github.com/stovo-team/stovo/pull/310
-- Storage production layout: https://github.com/stovo-team/stovo/pull/308
-- New chat dialog desktop width: https://github.com/stovo-team/stovo/pull/305
-- Pinned banner hover: https://github.com/stovo-team/stovo/pull/304
-- Thin shared scrollbars: https://github.com/stovo-team/stovo/pull/307
-- Windows agent evidence path cleanup: https://github.com/stovo-team/stovo/pull/315
-
 ## repo-brief Protocol
 
 Before planning or editing, run `repo-brief index .` when the index is absent, then read `.brief-map/lobby.md` if present (Decisions / Recent failures). Use live search (grep/glob) for exact symbols. Read curated `.brief-map/decisions/` and boundaries before repeating known mistakes. Failed `validate`/`gate` may auto-write `.brief-map/decisions/auto-*.md` (opt out with `REPO_BRIEF_DISABLE_AUTO_LESSONS`). Git hooks are opt-in via `repo-brief init --with-hooks` or `REPO_BRIEF_INSTALL_HOOKS=1`. If `.brief-map-index/run-context.md` exists, read it as the context prepared by `repo-brief run`, and refresh it when stale. After you change curated brief-map content or boundaries, run `repo-brief update . --changed-files <paths>`. Before completion, run `repo-brief validate .` when `.brief-map/` was modified. Preserve curated content outside generated blocks.
