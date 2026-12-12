@@ -83,7 +83,7 @@ describe("Android scanner boundary", () => {
         const controller = new AbortController();
         scannerMocks.startScan.mockImplementationOnce(async () => {
             expect(document.body.classList.contains("android-qr-scanner-active")).toBe(true);
-            expect(document.documentElement.style.getPropertyValue("background")).toBe("transparent");
+            expect(document.documentElement.style.backgroundColor).toBe("rgba(0, 0, 0, 0)");
             controller.abort();
         });
         expect(await scanAndroidLoginQR({ signal: controller.signal })).toBeNull();
