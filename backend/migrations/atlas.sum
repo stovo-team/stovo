@@ -1,4 +1,4 @@
-h1:LT+mP/e6twOEzI6O9OPVe8nWGIFOoGVr5ImUvaPqH7M=
+h1:BpIGuVmTaCy9Js3I6qKBuD3TV+y0CBZmifRQz/BnaHA=
 20260804120000_baseline.sql h1:5amBpgQilfynYGKRhWWLRWS+esk62IjJoRFDaZh8M+g=
 20260804170000_add_mcp_connectors.sql h1:qjTSn8BaDRvV8bYJTZIWvZsxmz01O8EHyE2px4XR01o=
 20260804180000_add_mcp_connector_provider.sql h1:21cb0JxA/W0llo2Q4R5vuu2MIh5W7eGEKR1ZzgSL87Y=
@@ -52,3 +52,5 @@ h1:LT+mP/e6twOEzI6O9OPVe8nWGIFOoGVr5ImUvaPqH7M=
 20261114120000_repair_server_default_roles.sql h1:VVaK4QK+Jwp5V+zfBFFQGuM0FK1pHRkSeeOsXWjVe3I=
 20261116090000_add_intelligence_source_space_scope.sql h1:dec+ZBU8QYdh1OQbLo2uX60XndUevQ/gFfogjPCO7mw=
 20261117060000_scope_space_membership_payload_purge.sql h1:I80bNdF2VsqjiQuU03XMEEAki3T6BZlnoC4Lttq5dps=
+20261206153000_add_default_composer_toolbar.sql h1:QeIiPRxbdM4//DmoV4vEYFSsh2mr8TznwN2TwGoj6rQ=
+20261207120000_add_family_rich_text_enabled.sql h1:sWVW9i6GEtn6GuhpUyDqGiX8uhW7hEUcwwgNbRwm4C0=
