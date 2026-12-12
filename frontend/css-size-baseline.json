@@ -45,6 +45,10 @@
     "storage-and-admin.css": {
       "maxLines": 2107,
       "reason": "Allow all-storage avatar state styling for the source list and its minimized layout."
+    },
+    "guest-meetings-and-final-overrides.css": {
+      "maxLines": 2639,
+      "reason": "Keep the tablet bottom-navigation override in the shared final cascade until the navigation rules are extracted."
     }
   }
 }
