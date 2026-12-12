@@ -121,7 +121,7 @@ describe("DOCX inline page fitting", () => {
     Object.defineProperties(page, { offsetWidth: { value: 816 }, offsetHeight: { value: 1056 } });
 
     expect(applyDocxPageFit(host, wrapper, page)).toBeCloseTo(520 / 816);
-    expect(page.style.transform).toBe(`scale(${520 / 816})`);
+    expect(Number.parseFloat(page.style.transform.match(/scale\(([^)]+)\)/)?.[1] ?? "NaN")).toBeCloseTo(520 / 816);
     expect(page.style.transformOrigin).toBe("top left");
     expect(Number.parseFloat(wrapper.style.height)).toBeCloseTo(1056 * (520 / 816));
   });

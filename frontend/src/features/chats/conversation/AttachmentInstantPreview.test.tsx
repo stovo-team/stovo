@@ -12,6 +12,8 @@ import { buildAudioSourceFactory } from "../shared/audioSourceFactory";
 const mountedRoots: Root[] = [];
 
 beforeEach(() => {
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:attachment-preview-test");
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
   clearMediaBlobCache();
 });
 
@@ -24,6 +26,7 @@ afterEach(() => {
   }
   document.body.innerHTML = "";
   clearMediaBlobCache();
+  vi.restoreAllMocks();
 });
 
 function createMockChat(overrides: Partial<Chat> = {}): Chat {
