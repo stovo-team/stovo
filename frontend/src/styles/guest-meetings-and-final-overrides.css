@@ -2459,13 +2459,50 @@ button.minimized-call-button--end:active:not(:disabled) {
 
 @media (min-width: 769px) and (max-width: 1199px) {
   .app-frame > .app-nav.app-nav--active-variant-a {
-    grid-column: 1;
-    height: calc(100dvh - 2 * var(--float-outer-gap));
-    left: var(--float-outer-gap);
+    align-items: center;
+    background: var(--surface-card);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-pill);
+    bottom: var(--nav-pill-inset-bottom);
+    box-shadow: var(--nav-pill-shadow);
+    flex-direction: row;
+    gap: 6px;
+    grid-column: 1 / -1;
+    height: var(--nav-pill-height);
+    justify-content: space-around;
+    left: var(--nav-pill-inset-x);
+    min-height: auto;
+    padding: 6px 8px;
     position: fixed;
-    right: auto;
-    top: var(--float-outer-gap);
-    width: var(--nav-rail-width);
+    right: var(--nav-pill-inset-x);
+    top: auto;
+    width: auto;
+    z-index: 100;
+  }
+
+  .app-frame > .app-nav.app-nav--active-variant-a .app-nav-links {
+    display: flex;
+    flex: 1;
+    gap: 0;
+    min-width: 0;
+  }
+
+  .app-frame > .app-nav.app-nav--active-variant-a .app-nav-links > a {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .app-frame > .app-nav.app-nav--active-variant-a a {
+    display: grid;
+    justify-items: center;
+    max-height: none;
+    max-width: none;
+    min-height: 56px;
+    min-width: 0;
+  }
+
+  .app-frame > .app-nav.app-nav--active-variant-a .app-nav-logout {
+    display: none;
   }
 
   .app-frame > .app-nav.app-nav--active-variant-a a.active {
@@ -2495,7 +2532,7 @@ button.minimized-call-button--end:active:not(:disabled) {
   .app-frame > .app-nav.app-nav--active-variant-a a.active > span:not(.ms-icon):not(.nav-badge) { color: var(--stovo-primary) !important; position: relative; z-index: 1; }
 
   .app-frame > :not(.app-nav) {
-    grid-column: 2;
+    grid-column: 1 / -1;
     min-width: 0;
   }
 

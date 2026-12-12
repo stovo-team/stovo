@@ -5,6 +5,7 @@ package familydefaults
 import (
 	"context"
 	"database/sql"
+	"errors"
 
 	featurefamily "stovo-messenger/backend/internal/features/family"
 )
@@ -28,12 +29,10 @@ func (s *PostgresStore) MemberDefaults(ctx context.Context, familyID string) (fe
 		&defaults.ReadReceiptsEnabled, &defaults.NotificationSettings,
 		&defaults.ComposerToolbarEnabled)
 	if err != nil {
-		return featurefamily.MemberDefaults{
-			ProfileVisibility:    "everyone",
-			LastSeenVisibility:   "everyone",
-			ReadReceiptsEnabled:  true,
-			NotificationSettings: `{"messageNotifications":true,"messagePreview":true,"messageSound":true,"callNotifications":true,"ringtoneEnabled":true,"quietHoursEnabled":false,"quietHoursStart":"22:00","quietHoursEnd":"07:00"}`,
-		}, nil
+		if errors.Is(err, sql.ErrNoRows) {
+			return featurefamily.MemberDefaults{}, nil
+		}
+		return featurefamily.MemberDefaults{}, err
 	}
 	return defaults, nil
 }
