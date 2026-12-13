@@ -11,6 +11,8 @@ describe("AvatarEditorModal", () => {
   let root: Root | null = null;
 
   beforeEach(() => {
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:avatar-editor-test");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);
@@ -26,6 +28,7 @@ describe("AvatarEditorModal", () => {
     container = null;
     root = null;
     document.body.innerHTML = "";
+    vi.restoreAllMocks();
   });
 
   it("renders circular crop viewport, zoom controls, rotate and reset buttons", () => {
