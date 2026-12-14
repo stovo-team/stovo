@@ -7,7 +7,6 @@ import { redeemAndroidQRLogin } from "../api/auth";
 import { ApiError, setApiUrlOverride } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import AndroidQrConfirmation from "../components/AndroidQrConfirmation";
-import AndroidQrScannerOverlay from "../components/AndroidQrScannerOverlay";
 import StovoLogo from "../components/StovoLogo";
 import { useStrings } from "../i18n/LanguageContext";
 import { parseAndroidLoginQR, type AndroidLoginQR } from "../native/androidQrLogin";
@@ -39,7 +38,7 @@ export default function ServerSetupPage() {
   const [isTesting, setIsTesting] = useState(false);
   const [isAuthenticating, setIsAuthenticating] = useState(false);
   const [androidQR, setAndroidQR] = useState<AndroidLoginQR | null>(null);
-  const { isScanning, startScan, cancelScan } = useAndroidQrScanner();
+  const { startScan } = useAndroidQrScanner();
   const isAndroid = Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
 
   useEffect(() => {
@@ -155,7 +154,6 @@ export default function ServerSetupPage() {
             <span>{strings.auth.scanDesktopQrShort}</span>
           </button>
         </div>}
-        {isScanning && <AndroidQrScannerOverlay onCancel={cancelScan} />}
         {androidQR && <AndroidQrConfirmation
           apiUrl={androidQR.apiUrl}
           isSubmitting={isAuthenticating}

@@ -68,30 +68,21 @@ describe("Android QR login", () => {
         expect(container.textContent).not.toContain("On your computer, open Stovo → Settings → Profile");
         expect(container.querySelector("#android-qr-find-guide")).toBeNull();
     });
-    it("shows QR find guide inside the camera overlay while scanning and cancels cleanly", async () => {
+    it("leaves scanning UI to the native scanner while it is open", async () => {
         Object.defineProperty(navigator, "language", { configurable: true, value: "en-US" });
-        mocks.scan.mockImplementationOnce((options?: { signal?: AbortSignal; onScannerVisibilityChange?: (visible: boolean) => void }) => {
-            options?.onScannerVisibilityChange?.(true);
-            return new Promise<null>((resolve) => {
-                options?.signal?.addEventListener("abort", () => {
-                    options?.onScannerVisibilityChange?.(false);
-                    resolve(null);
-                }, { once: true });
-            });
-        });
+        mocks.scan.mockImplementationOnce(() => new Promise<null>(() => {}));
         await render();
+        const selectedServer = getApiUrl();
         await scan();
-        const dialog = container.querySelector('[role="dialog"]');
-        expect(dialog).not.toBeNull();
-        expect(dialog?.textContent).toContain("On your computer, open Stovo → Settings → Profile");
-        expect(dialog?.textContent).toContain("Create Android sign-in QR");
-        const cancelButton = dialog?.querySelector<HTMLButtonElement>('[data-testid="android-qr-scanner-cancel"]');
-        expect(cancelButton).not.toBeNull();
-        expect(cancelButton?.getAttribute("aria-label")).toBe("Cancel");
-        expect(cancelButton?.textContent?.trim()).toBe("");
-        await act(async () => cancelButton!.click());
         expect(container.querySelector('[role="dialog"]')).toBeNull();
+        expect(container.querySelector<HTMLButtonElement>('[data-auth-method="scan-qr"]')?.disabled).toBe(true);
+        expect(container.querySelector('[data-testid="android-qr-scanner-cancel"]')).toBeNull();
+        expect(container.querySelector('[role="region"][aria-label="Confirm scanned server"]')).toBeNull();
+        expectNoRedemption();
         expectPassword();
+        expect(getApiUrl()).toBe(selectedServer);
+        expect(container.querySelector('[data-auth-method="passkey"]')).not.toBeNull();
+        expect(container.textContent).not.toContain(scannedUrl);
     });
     it("adopts only after redemption and before accepting auth", async () => {
         await render();

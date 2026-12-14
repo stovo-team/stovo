@@ -22,7 +22,6 @@ import { parseAndroidLoginQR, type AndroidLoginQR } from "../native/androidQrLog
 import { ANDROID_QR_SCANNER_INSTALLING_MESSAGE, isAndroidQrCameraUnavailable } from "../native/androidQrScanner";
 import { useAndroidQrScanner } from "../native/useAndroidQrScanner";
 import AndroidQrConfirmation from "../components/AndroidQrConfirmation";
-import AndroidQrScannerOverlay from "../components/AndroidQrScannerOverlay";
 import StovoLogo from "../components/StovoLogo";
 import { useResolvedLanguage, useStrings } from "../i18n/LanguageContext";
 
@@ -97,7 +96,7 @@ export default function LoginPage() {
   const [setupRequired, setSetupRequired] = useState<boolean | null>(null);
   const [qrLogin, setQrLogin] = useState<{ requestId: string; image: string; scanUrl: string; expiresAt: string; status: string } | null>(null);
   const [androidQR, setAndroidQR] = useState<AndroidLoginQR | null>(null);
-  const { isScanning, startScan, cancelScan } = useAndroidQrScanner();
+  const { startScan } = useAndroidQrScanner();
   const [authView, setAuthView] = useState<"password" | "qr">("password");
   const [isSecureContext, setIsSecureContext] = useState(() => typeof window !== "undefined" && window.isSecureContext);
 
@@ -393,7 +392,6 @@ export default function LoginPage() {
             {!isSecureContext ? <p className="muted-copy">{strings.auth.secureContextRequired}</p> : typeof window.PublicKeyCredential === "undefined" && <p className="muted-copy">{strings.auth.supportedAndroidWebView}</p>}
           </div>
         )}
-        {isScanning && <AndroidQrScannerOverlay onCancel={cancelScan} />}
         {!androidQR && <OwnerSetupPrompt setupRequired={setupRequired} />}
         {!androidQR && (
           <p className="secondary-link change-space-url">

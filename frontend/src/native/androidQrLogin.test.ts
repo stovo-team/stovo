@@ -34,81 +34,66 @@ describe("explicit API server", () => {
     });
 });
 const scannerMocks = vi.hoisted(() => ({
-    startScan: vi.fn(),
-    stopScan: vi.fn(),
-    checkPermissions: vi.fn(),
-    requestPermissions: vi.fn(),
-    addListener: vi.fn(),
+    scan: vi.fn(),
+    isGoogleBarcodeScannerModuleAvailable: vi.fn(),
+    installGoogleBarcodeScannerModule: vi.fn(),
     platform: "android",
-    listeners: new Map<string, (event: unknown) => void>(),
 }));
 vi.mock("@capacitor/core", async (importOriginal) => ({ ...await importOriginal<typeof import("@capacitor/core")>(), Capacitor: { isNativePlatform: () => true, getPlatform: () => scannerMocks.platform } }));
 vi.mock("@capacitor-mlkit/barcode-scanning", async (importOriginal) => ({
     ...await importOriginal<typeof import("@capacitor-mlkit/barcode-scanning")>(),
     BarcodeScanner: {
-        startScan: scannerMocks.startScan,
-        stopScan: scannerMocks.stopScan,
-        checkPermissions: scannerMocks.checkPermissions,
-        requestPermissions: scannerMocks.requestPermissions,
-        addListener: scannerMocks.addListener,
+        scan: scannerMocks.scan,
+        isGoogleBarcodeScannerModuleAvailable: scannerMocks.isGoogleBarcodeScannerModuleAvailable,
+        installGoogleBarcodeScannerModule: scannerMocks.installGoogleBarcodeScannerModule,
     },
 }));
 describe("Android scanner boundary", () => {
     beforeEach(() => {
-        document.documentElement.classList.remove("android-qr-scanner-active");
-        document.body.classList.remove("android-qr-scanner-active");
         scannerMocks.platform = "android";
-        scannerMocks.listeners.clear();
-        scannerMocks.checkPermissions.mockReset().mockResolvedValue({ camera: "granted" });
-        scannerMocks.requestPermissions.mockReset().mockResolvedValue({ camera: "granted" });
-        scannerMocks.stopScan.mockReset().mockResolvedValue(undefined);
-        scannerMocks.addListener.mockReset().mockImplementation(async (eventName: string, cb: (event: unknown) => void) => {
-            scannerMocks.listeners.set(eventName, cb);
-            return { remove: vi.fn(async () => { scannerMocks.listeners.delete(eventName); }) };
-        });
-        scannerMocks.startScan.mockReset().mockImplementation(async () => {
-            scannerMocks.listeners.get("barcodesScanned")?.({ barcodes: [{ rawValue: payload() }] });
-        });
+        scannerMocks.scan.mockReset().mockResolvedValue({ barcodes: [{ rawValue: payload() }] });
+        scannerMocks.isGoogleBarcodeScannerModuleAvailable.mockReset().mockResolvedValue({ available: true });
+        scannerMocks.installGoogleBarcodeScannerModule.mockReset().mockResolvedValue(undefined);
     });
-    it("scans a single QR code with the custom camera scanner", async () => {
-        const visibility: boolean[] = [];
+    it("uses the native scanner UI to scan a single QR code", async () => {
         expect(scanAndroidLoginQR).toBeTypeOf("function");
-        expect(await scanAndroidLoginQR({ onScannerVisibilityChange: (visible) => visibility.push(visible) })).toBe(payload());
-        expect(scannerMocks.startScan).toHaveBeenCalledWith({ formats: ["QR_CODE"] });
-        expect(scannerMocks.stopScan).toHaveBeenCalledOnce();
-        expect(visibility).toEqual([true, false]);
-        expect(document.body.classList.contains("android-qr-scanner-active")).toBe(false);
+        expect(await scanAndroidLoginQR()).toBe(payload());
+        expect(scannerMocks.isGoogleBarcodeScannerModuleAvailable).toHaveBeenCalledOnce();
+        expect(scannerMocks.installGoogleBarcodeScannerModule).not.toHaveBeenCalled();
+        expect(scannerMocks.scan).toHaveBeenCalledWith({ formats: ["QR_CODE"], autoZoom: true });
     });
-    it("returns null when cancelled via AbortSignal", async () => {
-        const controller = new AbortController();
-        scannerMocks.startScan.mockImplementationOnce(async () => {
-            expect(document.body.classList.contains("android-qr-scanner-active")).toBe(true);
-            expect(document.documentElement.style.backgroundColor).toBe("transparent");
-            controller.abort();
-        });
-        expect(await scanAndroidLoginQR({ signal: controller.signal })).toBeNull();
-        expect(scannerMocks.stopScan).toHaveBeenCalledOnce();
-        expect(document.body.classList.contains("android-qr-scanner-active")).toBe(false);
-        expect(document.documentElement.style.getPropertyValue("background")).toBe("");
+    it("installs the Google scanner module before opening the native scanner", async () => {
+        scannerMocks.isGoogleBarcodeScannerModuleAvailable.mockResolvedValueOnce({ available: false });
+        expect(await scanAndroidLoginQR()).toBe(payload());
+        expect(scannerMocks.isGoogleBarcodeScannerModuleAvailable).toHaveBeenCalledTimes(2);
+        expect(scannerMocks.installGoogleBarcodeScannerModule).toHaveBeenCalledOnce();
+        expect(scannerMocks.installGoogleBarcodeScannerModule.mock.invocationCallOrder[0]).toBeLessThan(scannerMocks.scan.mock.invocationCallOrder[0]);
+        expect(scannerMocks.scan).toHaveBeenCalledOnce();
+    });
+    it("returns null when the native scanner is cancelled", async () => {
+        scannerMocks.scan.mockResolvedValueOnce({ barcodes: [] });
+        expect(await scanAndroidLoginQR()).toBeNull();
+        expect(scannerMocks.isGoogleBarcodeScannerModuleAvailable).toHaveBeenCalledOnce();
+        expect(scannerMocks.scan).toHaveBeenCalledOnce();
     });
     it("propagates real scanner failures", async () => {
-        scannerMocks.startScan.mockRejectedValueOnce(new Error("camera error"));
+        scannerMocks.scan.mockRejectedValueOnce(new Error("camera error"));
         await expect(scanAndroidLoginQR()).rejects.toThrow("camera error");
-        expect(document.body.classList.contains("android-qr-scanner-active")).toBe(false);
+        expect(scannerMocks.isGoogleBarcodeScannerModuleAvailable).toHaveBeenCalledOnce();
+        expect(scannerMocks.installGoogleBarcodeScannerModule).not.toHaveBeenCalled();
     });
     it("propagates scanError events from the native scanner", async () => {
-        scannerMocks.startScan.mockImplementationOnce(async () => {
-            scannerMocks.listeners.get("scanError")?.({ message: "camera unavailable" });
-        });
+        scannerMocks.scan.mockRejectedValueOnce(new Error("camera unavailable"));
         await expect(scanAndroidLoginQR()).rejects.toThrow("camera unavailable");
-        expect(scannerMocks.stopScan).toHaveBeenCalledOnce();
+        expect(scannerMocks.isGoogleBarcodeScannerModuleAvailable).toHaveBeenCalledOnce();
+        expect(scannerMocks.scan).toHaveBeenCalledOnce();
     });
-    it("requests camera permission when not granted and rejects if denied", async () => {
-        scannerMocks.checkPermissions.mockResolvedValueOnce({ camera: "prompt" });
-        scannerMocks.requestPermissions.mockResolvedValueOnce({ camera: "denied" });
-        await expect(scanAndroidLoginQR()).rejects.toThrow("Camera permission denied");
-        expect(scannerMocks.requestPermissions).toHaveBeenCalledOnce();
-        expect(scannerMocks.startScan).not.toHaveBeenCalled();
+    it("reports when the Google scanner module remains unavailable after installation", async () => {
+        scannerMocks.isGoogleBarcodeScannerModuleAvailable.mockResolvedValue({ available: false });
+        await expect(scanAndroidLoginQR()).rejects.toThrow("QR scanner is being installed");
+        expect(scannerMocks.installGoogleBarcodeScannerModule).toHaveBeenCalledOnce();
+        expect(scannerMocks.scan).not.toHaveBeenCalled();
+        expect(scannerMocks.isGoogleBarcodeScannerModuleAvailable).toHaveBeenCalledTimes(2);
     });
     it("recognizes camera access failures without changing scanner permissions", () => {
         expect(isAndroidQrCameraUnavailable(new Error("Camera permission denied"))).toBe(true);
@@ -117,7 +102,8 @@ describe("Android scanner boundary", () => {
     it("does not invoke scanning on iOS", async () => {
         scannerMocks.platform = "ios";
         expect(await scanAndroidLoginQR()).toBeNull();
-        expect(scannerMocks.startScan).not.toHaveBeenCalled();
+        expect(scannerMocks.scan).not.toHaveBeenCalled();
+        expect(scannerMocks.isGoogleBarcodeScannerModuleAvailable).not.toHaveBeenCalled();
     });
 });
 
