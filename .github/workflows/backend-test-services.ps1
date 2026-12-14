@@ -45,19 +45,46 @@ if ($Action -eq 'Stop') {
 $dockerOs = Invoke-Docker info --format '{{.OSType}}'
 $dockerInfoExitCode = $script:dockerExitCode
 if ($dockerInfoExitCode -ne 0) {
-  Invoke-Docker desktop start --detach | Out-Null
-  $desktopStartExitCode = $script:dockerExitCode
-  if ($desktopStartExitCode -ne 0) {
-    $desktopCandidates = @(
-      (Join-Path $env:ProgramFiles 'Docker\Docker\Docker Desktop.exe'),
-      (Join-Path $env:LOCALAPPDATA 'Programs\DockerDesktop\Docker Desktop.exe')
-    )
-    $dockerDesktop = $desktopCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
-    if (-not $dockerDesktop) {
-      throw 'Docker Desktop was not found and the Docker engine is unavailable. Install Docker Desktop or start the Linux container engine for the Windows runner account.'
+  $kiriSearchRoots = @($env:LOCALAPPDATA, [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)) |
+    Where-Object { $_ } | Select-Object -Unique
+  $kiriPath = (Get-Command kiri.exe -ErrorAction SilentlyContinue).Source
+  foreach ($root in $kiriSearchRoots) {
+    $candidate = Join-Path $root 'Kiri\bin\kiri.exe'
+    if (-not $kiriPath -and (Test-Path -LiteralPath $candidate)) { $kiriPath = $candidate }
+  }
+  $kiriUnavailableForSystem = $kiriPath -and [Security.Principal.WindowsIdentity]::GetCurrent().User.Value -eq 'S-1-5-18'
+  if ($kiriUnavailableForSystem) {
+    $kiriPath = $null
+  }
+
+  if ($kiriPath) {
+    $kiriBinDir = Split-Path -Parent $kiriPath
+    foreach ($bridgeDir in @($kiriBinDir, (Split-Path -Parent $kiriBinDir))) {
+      $bridgeCandidate = Join-Path $bridgeDir 'kiri-win.exe'
+      if ($bridgeDir -and (Test-Path -LiteralPath $bridgeCandidate)) {
+        if (-not (Get-Process -Name 'kiri-win' -ErrorAction SilentlyContinue)) {
+          Start-Process -FilePath $bridgeCandidate -WorkingDirectory (Split-Path -Parent $bridgeCandidate)
+        }
+        break
+      }
     }
-    if (-not (Get-Process -Name 'Docker Desktop' -ErrorAction SilentlyContinue)) {
-      Start-Process -FilePath $dockerDesktop
+    & $kiriPath engine start
+    if ($LASTEXITCODE -ne 0) { throw 'Could not start the Kiri engine.' }
+  } else {
+    Invoke-Docker desktop start --detach | Out-Null
+    $desktopStartExitCode = $script:dockerExitCode
+    if ($desktopStartExitCode -ne 0) {
+      $desktopCandidates = @(
+        (Join-Path $env:ProgramFiles 'Docker\Docker\Docker Desktop.exe'),
+        (Join-Path $env:LOCALAPPDATA 'Programs\DockerDesktop\Docker Desktop.exe')
+      )
+      $dockerDesktop = $desktopCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+      if (-not $dockerDesktop) {
+        throw 'Docker Desktop was not found and the Docker engine is unavailable. Install Docker Desktop or start the Linux container engine for the Windows runner account.'
+      }
+      if (-not (Get-Process -Name 'Docker Desktop' -ErrorAction SilentlyContinue)) {
+        Start-Process -FilePath $dockerDesktop
+      }
     }
   }
 

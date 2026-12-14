@@ -729,7 +729,7 @@ for workflow in .github/workflows/pipeline.yml .github/workflows/trusted-pr-test
     echo "Windows checkout configuration in $workflow must enable core.longpaths through the environment." >&2
     exit 1
   fi
-  if ! grep -Fq 'args: --timeout=15m' "$workflow"; then
+  if ! grep -Fq 'args: --timeout=30m' "$workflow"; then
     echo "Backend lint in $workflow must allow slow Windows package loading to complete." >&2
     exit 1
   fi
@@ -744,6 +744,11 @@ docker_preflight_line=$(grep -nF 'Invoke-Docker info --format' .github/workflows
 docker_start_line=$(grep -nF 'Invoke-Docker desktop start --detach' .github/workflows/backend-test-services.ps1 | head -n1 | cut -d: -f1)
 if [[ -z "$docker_preflight_line" || -z "$docker_start_line" || "$docker_preflight_line" -ge "$docker_start_line" ]]; then
   echo "Backend test services must probe an already-running Docker engine before requiring Docker Desktop." >&2
+  exit 1
+fi
+if ! grep -Fq 'kiri-win.exe' .github/workflows/backend-test-services.ps1 ||
+   ! grep -Fq 'engine start' .github/workflows/backend-test-services.ps1; then
+  echo "Backend test services must support starting Kiri and its Windows Docker API bridge." >&2
   exit 1
 fi
 for required in 'migration_dir="$(cygpath -w "$PWD/migrations")"' 'source=$migration_dir,target=/migrations,readonly' '--mount "$migration_mount"'; do
