@@ -510,7 +510,8 @@
 .canvas-icon-action { justify-content: center; padding: 8px; width: 40px; }
 .canvas-page-header > .back-button { flex: 0 0 40px; height: 40px; width: 40px; }
 .canvas-title-edit { align-items: center; background: transparent; border: 0; color: var(--text-secondary); cursor: pointer; display: inline-flex; padding: 2px; }
-.canvas-title-edit:hover, .canvas-title-edit:focus-visible { color: var(--text-primary); outline: none; }
+.canvas-title-edit:hover { background: transparent !important; box-shadow: none !important; color: var(--text-secondary) !important; filter: none !important; transform: none !important; }
+.canvas-title-edit:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
 .canvas-insert-menu { position: relative; width: 56px; }
 .canvas-add-button { flex: 0 0 56px; gap: 4px; justify-content: center; min-width: 56px; padding: 0; width: 56px; }
 .canvas-icon-action:hover, .canvas-add-button:hover, .canvas-markdown-toolbar button:hover, .canvas-share-panel button:hover { border-color: var(--accent-primary); }
