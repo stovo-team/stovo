@@ -362,6 +362,7 @@ if ! grep -Fq 'runs-on: ubuntu-24.04' <<< "$frontend_quick_checks"; then
 fi
 if ! grep -Fq 'frontend_ui: ${{ steps.filter.outputs.frontend_ui }}' "$trusted_pr_workflow" || \
    ! grep -Fq -- '--frontend "${{ needs.changes.outputs.frontend_ui }}"' "$trusted_pr_workflow" || \
+   ! grep -Fq -- "--allow-missing-visual-evidence \"\${{ contains(github.event.pull_request.labels.*.name, 'visual-evidence-waived') }}\"" "$trusted_pr_workflow" || \
    ! grep -Fq "predicate-quantifier: 'some-with-excludes'" "$trusted_pr_workflow" || \
    ! grep -Fq -- "- 'frontend/src/**'" "$trusted_pr_workflow" || \
    ! grep -Fq -- "- '!frontend/src/**/*.test.*'" "$trusted_pr_workflow" || \

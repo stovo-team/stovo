@@ -92,7 +92,7 @@ jobs:
         shell: bash
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
-        run: node scripts/agent-workflows/validate-pr-description.mjs --body "$PR_BODY" --frontend "${{ needs.changes.outputs.frontend_ui }}" --backend "${{ needs.changes.outputs.backend }}"
+        run: node scripts/agent-workflows/validate-pr-description.mjs --body "$PR_BODY" --frontend "${{ needs.changes.outputs.frontend_ui }}" --backend "${{ needs.changes.outputs.backend }}" --allow-missing-visual-evidence "${{ contains(github.event.pull_request.labels.*.name, 'visual-evidence-waived') }}"
   frontend_checks:
     name: Frontend quick checks
     needs: [changes, pipeline-contract]

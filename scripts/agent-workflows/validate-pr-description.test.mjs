@@ -94,6 +94,12 @@ test('frontend PR without visual screenshots fails static validation', () => {
   assert.match(result.errors.join('; '), /Frontend PR requires real visual screenshot evidence/);
 });
 
+test('frontend PR may omit screenshots only when an explicit waiver is supplied', () => {
+  const noScreenshots = VALID_FRONTEND_SAMPLE.replace(/!\[.*?\]\(.*?\)/g, '');
+  const result = validatePrDescription(noScreenshots, { scope: 'frontend', allowMissingVisualEvidence: true });
+  assert.equal(result.ok, true, JSON.stringify(result.errors));
+});
+
 test('backend PR without Mermaid fails static validation', () => {
   const noMermaid = VALID_SAMPLE.replace(/```mermaid[\s\S]*?```/, '');
   const result = validatePrDescription(noMermaid, { scope: 'backend' });
