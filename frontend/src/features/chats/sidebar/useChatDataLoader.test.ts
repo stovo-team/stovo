@@ -491,7 +491,7 @@ it.each(['overview', 'history'] as const)('retries the failed %s operation even 
   try {
     await act(async () => root.render(createElement(Harness)));
     await act(async () => { await loader!.loadOverview(); await loader!.loadSelectedChat('chat-1'); });
-    if (kind === 'history') expect(onError).toHaveBeenCalledWith('seeded failure');
+    if (kind === 'history') expect(onError).toHaveBeenCalledWith('Could not load messages');
     const target = kind === 'overview' ? '/api/chats' : '/api/chats/chat-1/messages?limit=10';
     const before = requests.filter(x => x === target).length;
     failing = false;
