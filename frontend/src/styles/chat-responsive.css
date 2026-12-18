@@ -1027,6 +1027,24 @@
 
 }
 
+/* At small desktop widths, an open conversation uses the same single-pane
+   layout as mobile so the chat list cannot squeeze the active conversation. */
+@media (min-width: 769px) and (max-width: 1199px) {
+  :root[data-platform="web"] .messenger-shell.has-active-chat .chat-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :root[data-platform="web"] .messenger-shell.has-active-chat .chat-sidebar {
+    display: none;
+  }
+
+  :root[data-platform="web"] .messenger-shell.has-active-chat .chat-detail {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+  }
+}
+
 /* Tab-level navigation already animates .app-shell > :not(.app-nav) with
    app-tab-carousel-*. Suppress the inner mobile chat-list/chat-detail slide
    animations during tab switches so switching to Chats matches other pages. */
