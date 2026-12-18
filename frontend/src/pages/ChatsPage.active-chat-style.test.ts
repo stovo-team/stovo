@@ -6,6 +6,12 @@ import { describe, expect, it } from "vitest";
 const styles = readCssSource(resolve(process.cwd(), "src/styles.css"));
 
 describe("active chat list item styling", () => {
+  it("gives an active chat the full single-pane layout on small desktop widths", () => {
+    expect(styles).toMatch(
+      /@media \(min-width: 769px\) and \(max-width: 1199px\) \{[\s\S]*?:root\[data-platform="web"\] \.messenger-shell\.has-active-chat \.chat-layout \{[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\);[\s\S]*?:root\[data-platform="web"\] \.messenger-shell\.has-active-chat \.chat-sidebar \{[\s\S]*?display:\s*none;[\s\S]*?:root\[data-platform="web"\] \.messenger-shell\.has-active-chat \.chat-detail \{[\s\S]*?grid-column:\s*1;/
+    );
+  });
+
   it("uses a brighter accent background without a left indicator", () => {
     const activeRule = Array.from(
       styles.matchAll(/\.chat-list-item\.active \{([^}]*)\}/g)
