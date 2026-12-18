@@ -411,6 +411,7 @@ export function useChatDataLoader({
         if (currentUserIdRef.current && !archiveGroup) {
           void saveRecentChatHistory(currentUserIdRef.current, requestedChatId, mergeMessageLists(cachedMessages ?? [], messageResult.messages));
         }
+        onErrorRef.current(null);
         setIsChatLoading(false);
 
         if (!cachedMessages && messageResult.hasMore && messageResult.nextBefore) {
@@ -467,7 +468,10 @@ export function useChatDataLoader({
           );
           void markChatReadRef.current(requestedChatId, latestMessage.id);
         }
-        if (isCurrentRequest()) failedLoads.current.delete("history");
+        if (isCurrentRequest()) {
+          const recoveredHistory = failedLoads.current.delete("history");
+          if (recoveredHistory && failedLoads.current.size === 0) onErrorRef.current(null);
+        }
       } catch (err) {
         if (isCurrentRequest()) {
           failedLoads.current.add("history");
