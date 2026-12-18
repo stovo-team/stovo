@@ -219,6 +219,6 @@ export async function decryptMessage(chatId: string, message: Message, userId?: 
   }
 }
 
-export async function decryptMessages(chatId: string, messages: Message[], userId?: string) {
-  return Promise.all(messages.map((message) => decryptMessage(chatId, message, userId)));
+export async function decryptMessages(chatId: string, messages: Message[] | null | undefined, userId?: string) {
+  return Promise.all((messages ?? []).map((message) => decryptMessage(chatId, message, userId)));
 }
