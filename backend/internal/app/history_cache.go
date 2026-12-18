@@ -23,6 +23,9 @@ type historyCacheRevision struct {
 }
 
 func newMessageHistoryPage(messages []messagePublic, hasMore bool) messageHistoryPage {
+	if messages == nil {
+		messages = []messagePublic{}
+	}
 	page := messageHistoryPage{Messages: messages, HasMore: hasMore}
 	if hasMore && len(messages) > 0 {
 		page.NextBefore = messages[0].ID
