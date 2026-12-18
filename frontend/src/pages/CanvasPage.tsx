@@ -65,6 +65,50 @@ function replaceWithHeading(block: HTMLElement, level: number, content: string) 
   moveCursorToEnd(replacement);
 }
 
+function markdownCaretOffset(editor: HTMLElement): number | null {
+  const selection = window.getSelection();
+  if (!selection || selection.rangeCount === 0 || !selection.isCollapsed || !editor.contains(selection.anchorNode)) return null;
+  const prefix = document.createRange();
+  prefix.selectNodeContents(editor);
+  prefix.setEnd(selection.anchorNode!, selection.anchorOffset);
+  const partial = document.createElement("div");
+  partial.append(prefix.cloneContents());
+  const partialMarkdown = composerHtmlToMarkdown(partial);
+  const renderedPrefix = document.createElement("div");
+  renderedPrefix.innerHTML = markdownToComposerHtml(partialMarkdown);
+  return renderedPrefix.textContent?.length ?? 0;
+}
+
+function restoreMarkdownCaret(editor: HTMLElement, offset: number | null) {
+  const selection = window.getSelection();
+  if (!selection) return;
+  const range = document.createRange();
+  if (offset === null) {
+    range.selectNodeContents(editor);
+    range.collapse(false);
+  } else {
+    const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+    let remaining = offset;
+    let node = walker.nextNode();
+    while (node) {
+      const length = node.textContent?.length ?? 0;
+      if (remaining <= length) {
+        range.setStart(node, remaining);
+        range.collapse(true);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        return;
+      }
+      remaining -= length;
+      node = walker.nextNode();
+    }
+    range.selectNodeContents(editor);
+    range.collapse(false);
+  }
+  selection.removeAllRanges();
+  selection.addRange(range);
+}
+
 function MarkdownBlock({ record }: { record: Y.Map<unknown> }) {
   const copy = useStrings().auditUi;
   const text = record.get("content") as Y.Text;
@@ -121,7 +165,11 @@ function MarkdownBlock({ record }: { record: Y.Map<unknown> }) {
     if (block && heading && ["P", "DIV"].includes(block.tagName)) {
       replaceWithHeading(block, heading[1].length, heading[2]);
     }
-    saveEditor(editor);
+    const next = composerHtmlToMarkdown(editor);
+    const caretOffset = markdownCaretOffset(editor);
+    editor.innerHTML = markdownToComposerHtml(next);
+    restoreMarkdownCaret(editor, caretOffset);
+    text.doc?.transact(() => { text.delete(0, text.length); text.insert(0, next); });
   };
 
   if (!text) return null;
