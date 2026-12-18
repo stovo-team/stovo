@@ -71,11 +71,20 @@ export function DocxDocumentPreview({ blob, fitToWidth = false }: { blob: Blob; 
       const stagingHost = document.createElement("div");
       try {
         const docx = await import("docx-preview");
-        await docx.renderAsync(blob, stagingHost, stagingHost, {
-          className: "docx",
-          useBase64URL: true,
-          renderAltChunks: false,
-        });
+        try {
+          await docx.renderAsync(blob, stagingHost, stagingHost, {
+            className: "docx",
+            useBase64URL: true,
+            renderAltChunks: false,
+          });
+        } catch (renderError) {
+          // Keep a usable preview if docx-preview hits a DOM insertion error on
+          // documents with unsupported or unusual Word markup.
+          const mammoth = await import("mammoth");
+          const { value } = await mammoth.convertToHtml({ arrayBuffer: await blob.arrayBuffer() });
+          stagingHost.innerHTML = sanitizeDocxHtml(value);
+          if (!stagingHost.childNodes.length) throw renderError;
+        }
         if (cancelled) return;
         for (const link of Array.from(stagingHost.querySelectorAll<HTMLAnchorElement>("a[href]"))) {
           if (!isSafeDocxURL(link.href, false)) link.removeAttribute("href");
