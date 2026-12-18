@@ -221,10 +221,11 @@ export function validatePrDescription(body, options = {}) {
   }
 
   const screenshots = extractVisualEvidence(text);
+  const allowMissingVisualEvidence = options.allowMissingVisualEvidence === true;
 
   if (isFrontend && !isBackend) {
     // Pure frontend: visual screenshot evidence is mandatory; Mermaid is optional!
-    if (screenshots.length === 0) {
+    if (screenshots.length === 0 && !allowMissingVisualEvidence) {
       errors.push('Frontend PR requires real visual screenshot evidence: embed image links (![alt](url) or <img>) showing before/after behavior');
     }
   } else if (isBackend && !isFrontend) {
@@ -237,7 +238,7 @@ export function validatePrDescription(body, options = {}) {
     if (!mermaidMatch) {
       errors.push('Fullstack PR requires an architecture visual diagram (```mermaid ... ```)');
     }
-    if (screenshots.length === 0) {
+    if (screenshots.length === 0 && !allowMissingVisualEvidence) {
       errors.push('Fullstack PR requires visual screenshot evidence for frontend changes: embed image links (![alt](url) or <img>)');
     }
   } else {
@@ -289,7 +290,8 @@ main(import.meta.url, async args => {
   const result = validatePrDescription(body, {
     frontend: o.frontend,
     backend: o.backend,
-    scope: o.scope
+    scope: o.scope,
+    allowMissingVisualEvidence: o['allow-missing-visual-evidence'] === true || o['allow-missing-visual-evidence'] === 'true'
   });
   if (!result.ok) {
     console.error('PR description static validation failed:');
