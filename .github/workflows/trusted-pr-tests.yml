@@ -24,6 +24,7 @@ jobs:
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
         id: filter
         with:
+          predicate-quantifier: 'some-with-excludes'
           token: ${{ github.token }}
           filters: |
             frontend:
@@ -34,6 +35,9 @@ jobs:
               - '.github/workflows/frontend-dependencies.mjs'
             frontend_ui:
               - 'frontend/src/**'
+              - '!frontend/src/**/*.test.*'
+              - '!frontend/src/**/*.spec.*'
+              - '!frontend/src/**/__tests__/**'
               - 'frontend/public/**'
               - 'frontend/index.html'
             backend:
