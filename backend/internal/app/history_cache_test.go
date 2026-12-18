@@ -1,6 +1,10 @@
 package app
 
-import "testing"
+import (
+	"bytes"
+	"encoding/json"
+	"testing"
+)
 
 func TestHistoryCacheKeyScopesLatestPageToChatUserAndRevision(t *testing.T) {
 	key := historyCacheKey("chat-1", "user-1", 7, 3)
@@ -18,5 +22,15 @@ func TestMessageHistoryPageExposesCursorOnlyWhenOlderMessagesRemain(t *testing.T
 	lastPage := newMessageHistoryPage(nil, false)
 	if lastPage.NextBefore != "" || lastPage.HasMore {
 		t.Fatalf("unexpected final page %#v", lastPage)
+	}
+}
+
+func TestEmptyMessageHistoryPageSerializesMessagesAsArray(t *testing.T) {
+	payload, err := json.Marshal(newMessageHistoryPage(nil, false))
+	if err != nil {
+		t.Fatalf("marshal empty history page: %v", err)
+	}
+	if !bytes.Contains(payload, []byte(`"messages":[]`)) {
+		t.Fatalf("empty history must serialize messages as an array, got %s", payload)
 	}
 }
