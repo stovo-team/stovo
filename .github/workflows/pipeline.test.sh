@@ -362,7 +362,10 @@ if ! grep -Fq 'runs-on: ubuntu-24.04' <<< "$frontend_quick_checks"; then
 fi
 if ! grep -Fq 'frontend_ui: ${{ steps.filter.outputs.frontend_ui }}' "$trusted_pr_workflow" || \
    ! grep -Fq -- '--frontend "${{ needs.changes.outputs.frontend_ui }}"' "$trusted_pr_workflow" || \
-   ! grep -Fq -- "- 'frontend/src/**'" "$trusted_pr_workflow"; then
+   ! grep -Fq -- "- 'frontend/src/**'" "$trusted_pr_workflow" || \
+   ! grep -Fq -- "- '!frontend/src/**/*.test.*'" "$trusted_pr_workflow" || \
+   ! grep -Fq -- "- '!frontend/src/**/*.spec.*'" "$trusted_pr_workflow" || \
+   ! grep -Fq -- "- '!frontend/src/**/__tests__/**'" "$trusted_pr_workflow"; then
   echo "Trusted PR descriptions must require screenshots only for visible frontend UI changes." >&2
   exit 1
 fi

@@ -34,6 +34,9 @@ jobs:
               - '.github/workflows/frontend-dependencies.mjs'
             frontend_ui:
               - 'frontend/src/**'
+              - '!frontend/src/**/*.test.*'
+              - '!frontend/src/**/*.spec.*'
+              - '!frontend/src/**/__tests__/**'
               - 'frontend/public/**'
               - 'frontend/index.html'
             backend:
