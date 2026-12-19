@@ -392,11 +392,12 @@ export function useChatDataLoader({
         const messageResult = await authRequestRef.current<MessageHistoryPage>(
           `/api/chats/${requestedChatId}/messages?limit=${initialMessageLimit}${archiveGroupQuery}`
         );
+        const historyMessages = messageResult.messages ?? [];
         historyRequestResolved = true;
         if (!isCurrentRequest()) {
           return;
         }
-        const decryptedMessages = await decryptMessages(requestedChatId, messageResult.messages, currentUserIdRef.current);
+        const decryptedMessages = await decryptMessages(requestedChatId, historyMessages, currentUserIdRef.current);
         if (!isCurrentRequest()) {
           return;
         }
@@ -409,7 +410,7 @@ export function useChatDataLoader({
           }
         }
         if (currentUserIdRef.current && !archiveGroup) {
-          void saveRecentChatHistory(currentUserIdRef.current, requestedChatId, mergeMessageLists(cachedMessages ?? [], messageResult.messages));
+          void saveRecentChatHistory(currentUserIdRef.current, requestedChatId, mergeMessageLists(cachedMessages ?? [], historyMessages));
         }
         onErrorRef.current(null);
         setIsChatLoading(false);

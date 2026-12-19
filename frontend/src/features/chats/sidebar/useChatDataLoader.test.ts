@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 
 import { useChatDataLoader } from "./useChatDataLoader";
 import type { Message, MessageHistoryPage } from "../../../api/chats";
+import { saveRecentChatHistory } from "../../../chatHistoryCache";
 
 vi.mock("../../../api/messageCrypto", () => ({
   decryptMessages: vi.fn((_chatId: string, messages: Message[]) => Promise.resolve(messages))
@@ -499,6 +500,38 @@ it.each(['overview', 'history'] as const)('retries the failed %s operation even 
     expect(requests.filter(x => x === target).length).toBeGreaterThan(before);
     if (kind === 'history') expect(onError).toHaveBeenLastCalledWith(null);
   } finally { act(() => root.unmount()); }
+});
+
+it('treats a null history response as empty through local history caching', async () => {
+  vi.clearAllMocks();
+  const onError = vi.fn();
+  const authRequest = vi.fn(async (url: string) => {
+    if (url === '/api/family') return { id: 'family-1', name: 'Test' };
+    if (url === '/api/chats' || url === '/api/family/members' || url.endsWith('/pins')) return [];
+    if (url.includes('/messages?')) return { messages: null, hasMore: false, nextBefore: '' };
+    return { id: 'chat-1', type: 'group', members: [] };
+  });
+  let loader: ReturnType<typeof useChatDataLoader> | undefined;
+  function Harness() {
+    loader = useChatDataLoader({
+      accessTokenRef: { current: 'test-token' }, authRequest: authRequest as any, currentUser: { id: 'user-1' } as any, chatId: 'chat-1',
+      onError, setFamily: vi.fn(), setMembers: vi.fn(), setChats: vi.fn(), setSelectedChat: vi.fn(),
+      setIsLoading: vi.fn(), setHasLoadedOverview: vi.fn(), setIsChatLoading: vi.fn(), activeChatIdRef: { current: 'chat-1' }, chatsRef: { current: [] },
+      chatMutationVersionRef: { current: {} }, messageCacheRef: { current: {} }, historyCursorRef: { current: {} }, setMessages: vi.fn(), setPinnedMessages: vi.fn(),
+      setPinIndex: vi.fn(), applyMessagesForChat: vi.fn(), markChatRead: vi.fn(async () => {})
+    });
+    return null;
+  }
+  const container = document.createElement('div'), root = createRoot(container);
+  try {
+    await act(async () => root.render(createElement(Harness)));
+    await act(async () => { await loader!.loadOverview(); await loader!.loadSelectedChat('chat-1'); });
+    expect(onError).not.toHaveBeenCalledWith('Could not load messages');
+    expect(saveRecentChatHistory).toHaveBeenCalledWith('user-1', 'chat-1', []);
+  } finally {
+    act(() => root.unmount());
+    container.remove();
+  }
 });
 
 it("renders cached archive-group history while its next network refresh is pending", async () => {
