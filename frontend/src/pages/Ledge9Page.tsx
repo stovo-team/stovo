@@ -14,7 +14,7 @@ import {
 import { Ledge9PlatformSection } from "../features/ledge9/Ledge9PlatformSection";
 import "../features/ledge9/ledge9.css";
 
-type Ledge9Tab = "agents" | "call-notes" | "platform";
+type Ledge9Tab = "ledge9" | "agents" | "call-notes";
 
 type Ledge9PageProps = {
   initialCallItems?: CallNoteRecordingItem[];
@@ -36,11 +36,11 @@ export default function Ledge9Page({ initialCallItems = [] }: Ledge9PageProps) {
 
   const requestedTab = searchParams.get("tab");
   const activeTab: Ledge9Tab =
-    requestedTab === "call-notes"
-      ? "call-notes"
-      : requestedTab === "platform" && canManagePlatform
-        ? "platform"
-        : "agents";
+    requestedTab === "agents"
+      ? "agents"
+      : requestedTab === "call-notes"
+        ? "call-notes"
+        : "ledge9";
 
   const loadFamily = useCallback(async () => {
     if (!accessToken) return;
@@ -73,6 +73,17 @@ export default function Ledge9Page({ initialCallItems = [] }: Ledge9PageProps) {
           <button
             type="button"
             role="tab"
+            aria-selected={activeTab === "ledge9"}
+            className={`ledge9-tab-btn${activeTab === "ledge9" ? " active" : ""}`}
+            onClick={() => selectTab("ledge9")}
+          >
+            <Shield size={16} aria-hidden={true} />
+            <span>{copy.title}</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
             aria-selected={activeTab === "agents"}
             className={`ledge9-tab-btn${activeTab === "agents" ? " active" : ""}`}
             onClick={() => selectTab("agents")}
@@ -91,20 +102,22 @@ export default function Ledge9Page({ initialCallItems = [] }: Ledge9PageProps) {
             <FileAudio size={16} aria-hidden={true} />
             <span>{copy.tabs.callNotes}</span>
           </button>
-
-          {canManagePlatform && (
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "platform"}
-              className={`ledge9-tab-btn${activeTab === "platform" ? " active" : ""}`}
-              onClick={() => selectTab("platform")}
-            >
-              <Shield size={16} aria-hidden={true} />
-              <span>{copy.tabs.platform}</span>
-            </button>
-          )}
         </div>
+
+        {activeTab === "ledge9" && (
+          canManagePlatform ? (
+            <Ledge9PlatformSection />
+          ) : (
+            <section className="ledge9-section" aria-label={copy.title}>
+              <div className="ledge9-card">
+                <div className="ledge9-card-header">
+                  <h2>{copy.title}</h2>
+                </div>
+                <p className="ledge9-subtitle">{copy.subtitle}</p>
+              </div>
+            </section>
+          )
+        )}
 
         {activeTab === "agents" && (
           <Ledge9AgentsSection
@@ -119,10 +132,6 @@ export default function Ledge9Page({ initialCallItems = [] }: Ledge9PageProps) {
             currentUserId={currentUser?.id}
             items={initialCallItems}
           />
-        )}
-
-        {activeTab === "platform" && canManagePlatform && (
-          <Ledge9PlatformSection />
         )}
       </div>
     </main>

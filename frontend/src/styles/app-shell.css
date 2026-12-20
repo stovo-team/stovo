@@ -483,13 +483,14 @@ h2 {
   }
 
   .app-frame > .app-nav {
-    --app-nav-state-circle-size: 48px;
+    --app-nav-state-circle-size: 44px;
     gap: 2px;
     padding: 2px;
-    width: var(--nav-rail-width);
+    width: 60px;
   }
 
   .app-frame > .app-nav a {
+    min-height: 44px;
     padding: 0;
   }
 

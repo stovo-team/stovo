@@ -90,7 +90,7 @@ describe("Ledge9Page and AppNav", () => {
     const memberTabs = [...(container?.querySelectorAll('[role="tab"]') ?? [])].map((el) =>
       el.textContent?.trim()
     );
-    expect(memberTabs).toEqual(["ledge9", "Call Notes & Recordings"]);
+    expect(memberTabs).toEqual(["ledge9", "ledge9", "Call Notes & Recordings"]);
 
     mocks.currentUser = { id: "owner-1", role: "owner", permissions: [] };
     await act(async () => {
@@ -105,10 +105,7 @@ describe("Ledge9Page and AppNav", () => {
 
     const ownerTabButtons = [...(container?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? [])];
     const ownerTabs = ownerTabButtons.map((el) => el.textContent?.trim());
-    expect(ownerTabs).toEqual(["ledge9", "Call Notes & Recordings", "Platform & Connection"]);
-    await act(async () => {
-      ownerTabButtons[2]?.click();
-    });
+    expect(ownerTabs).toEqual(["ledge9", "ledge9", "Call Notes & Recordings"]);
     expect(container?.querySelector('[data-testid="admin-insight-panel"]')).not.toBeNull();
   });
 
