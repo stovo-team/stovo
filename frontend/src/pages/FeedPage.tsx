@@ -14,6 +14,11 @@ export interface FeedChat {
   name?: string;
   kind?: string;
   unreadCount?: number;
+  lastMessageId?: string | null;
+  lastMessageSenderId?: string | null;
+  lastMessageSenderDisplayName?: string | null;
+  lastMessageContent?: string | null;
+  lastMessageCreatedAt?: string | null;
   lastMessage?: {
     id: string;
     senderId?: string;
@@ -64,22 +69,29 @@ export default function FeedPage() {
       const displayName = currentUser?.displayName?.toLowerCase() ?? "";
 
       const activity: FeedActivityItem[] = (Array.isArray(chats) ? chats : [])
-        .filter((chat) => Boolean(chat.lastMessage && (chat.lastMessage.text || chat.lastMessage.senderName)))
         .map((chat) => {
-          const msg = chat.lastMessage!;
-          const text = msg.text ?? "";
+          const msgId = chat.lastMessageId ?? chat.lastMessage?.id ?? "";
+          const text = chat.lastMessageContent ?? chat.lastMessage?.text ?? "";
+          const senderName =
+            chat.lastMessageSenderDisplayName ?? chat.lastMessage?.senderName ?? chat.title ?? chat.name ?? "Member";
+          const senderId = chat.lastMessageSenderId ?? chat.lastMessage?.senderId ?? chat.id;
+          const createdAt = chat.lastMessageCreatedAt ?? chat.lastMessage?.createdAt ?? "";
+          return { chat, msgId, text, senderName, senderId, createdAt };
+        })
+        .filter(({ msgId, text }) => Boolean(msgId || text))
+        .map(({ chat, msgId, text, senderName, senderId, createdAt }) => {
           const lowerText = text.toLowerCase();
           const isMention =
             (username.length > 0 && lowerText.includes(`@${username}`)) ||
             (displayName.length > 0 && lowerText.includes(`@${displayName}`));
           return {
-            id: `${chat.id}:${msg.id}`,
+            id: `${chat.id}:${msgId || createdAt}`,
             chatId: chat.id,
             chatTitle: chat.title || chat.name || "Chat",
-            senderId: msg.senderId || chat.id,
-            senderName: msg.senderName || chat.title || chat.name || "Member",
+            senderId,
+            senderName,
             snippet: text,
-            createdAt: msg.createdAt || "",
+            createdAt,
             unread: (chat.unreadCount ?? 0) > 0,
             isMention,
           };
