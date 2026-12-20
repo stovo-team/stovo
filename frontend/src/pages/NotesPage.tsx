@@ -46,6 +46,7 @@ export default function NotesPage() {
   const [error, setError] = useState<string | null>(null);
   const [createError, setCreateError] = useState<string | null>(null);
   const [creatingKind, setCreatingKind] = useState<"canvas" | "todo" | null>(null);
+  const [createMenuOpen, setCreateMenuOpen] = useState(false);
 
   const match = typeof window !== "undefined" ? window.location.pathname.match(/^\/s\/([a-zA-Z0-9_-]+)/) : null;
   const prefix = match ? `/s/${match[1]}` : "";
@@ -178,33 +179,6 @@ export default function NotesPage() {
       <AppNav />
       <section className="page-surface notes-page">
       <header className="notes-page-header">
-        <div className="notes-page-title-row">
-          <div>
-            <h1>{strings.notes.title}</h1>
-            <p className="notes-page-subtitle">{strings.notes.subtitle}</p>
-          </div>
-          <div className="notes-page-actions">
-            <button
-              type="button"
-              className="notes-action-btn"
-              onClick={() => void handleCreateCanvas()}
-              disabled={creatingKind !== null}
-            >
-              <Plus size={16} aria-hidden={true} />
-              <span>{creatingKind === "canvas" ? strings.notes.creatingCanvas : strings.notes.newCanvas}</span>
-            </button>
-            <button
-              type="button"
-              className="notes-action-btn notes-action-btn--primary"
-              onClick={() => void handleCreateTodo()}
-              disabled={creatingKind !== null}
-            >
-              <Plus size={16} aria-hidden={true} />
-              <span>{creatingKind === "todo" ? strings.notes.creatingTodo : strings.notes.newTodo}</span>
-            </button>
-          </div>
-        </div>
-
         <div className="notes-toolbar">
           <div className="notes-filters" role="tablist" aria-label={strings.notes.title}>
             {(["all", "canvases", "todos"] as const).map((tab) => {
@@ -229,16 +203,62 @@ export default function NotesPage() {
             })}
           </div>
 
-          <label className="notes-search">
-            <Search size={16} aria-hidden={true} />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder={strings.notes.searchPlaceholder}
-              aria-label={strings.notes.searchPlaceholder}
-            />
-          </label>
+          <div className="notes-toolbar-right">
+            <label className="notes-search">
+              <Search size={16} aria-hidden={true} />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder={strings.notes.searchPlaceholder}
+                aria-label={strings.notes.searchPlaceholder}
+              />
+            </label>
+
+            <div className="notes-create-dropdown">
+              <button
+                type="button"
+                className="notes-create-trigger"
+                aria-label={strings.notes.newCanvas}
+                aria-expanded={createMenuOpen}
+                aria-haspopup="menu"
+                disabled={creatingKind !== null}
+                onClick={() => setCreateMenuOpen((open) => !open)}
+              >
+                <Plus size={18} aria-hidden={true} />
+              </button>
+              {createMenuOpen && (
+                <div className="notes-create-menu" role="menu">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="notes-create-menu-item"
+                    disabled={creatingKind !== null}
+                    onClick={() => {
+                      setCreateMenuOpen(false);
+                      void handleCreateCanvas();
+                    }}
+                  >
+                    <FileText size={16} aria-hidden={true} />
+                    <span>{creatingKind === "canvas" ? strings.notes.creatingCanvas : strings.notes.newCanvas}</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="notes-create-menu-item"
+                    disabled={creatingKind !== null}
+                    onClick={() => {
+                      setCreateMenuOpen(false);
+                      void handleCreateTodo();
+                    }}
+                  >
+                    <CheckSquare size={16} aria-hidden={true} />
+                    <span>{creatingKind === "todo" ? strings.notes.creatingTodo : strings.notes.newTodo}</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       </header>
 

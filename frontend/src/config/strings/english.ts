@@ -75,7 +75,7 @@ export const strings = {
     filterTodos: "To-Dos",
     searchPlaceholder: "Search notes and to-dos...",
     newCanvas: "New Canvas",
-    newTodo: "New To-Do",
+    newTodo: "New List",
     creatingCanvas: "Creating...",
     creatingTodo: "Creating...",
     typeCanvas: "Canvas",

@@ -155,9 +155,14 @@ describe("NotesPage", () => {
     mockCreateCanvas.mockResolvedValue({ id: "canvas-new" });
     await renderNotesPage();
 
-    const newCanvasBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+    const triggerBtn = container.querySelector(".notes-create-trigger") as HTMLButtonElement;
+    await act(async () => {
+      triggerBtn.click();
+    });
+
+    const newCanvasBtn = Array.from(container.querySelectorAll('[role="menuitem"]')).find((b) =>
       b.textContent?.includes("New Canvas")
-    )!;
+    ) as HTMLButtonElement;
 
     await act(async () => {
       newCanvasBtn.click();
