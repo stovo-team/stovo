@@ -74,6 +74,15 @@ function createEmptyMockMediaStream(): MediaStream {
   } as unknown as MediaStream;
 }
 
+function createRandomSuffix(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID().slice(0, 8);
+  }
+  const bytes = new Uint8Array(4);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 export function useMockCallSession({
   accessToken,
   currentUser,
@@ -247,7 +256,7 @@ export function useMockCallSession({
         ? peers.slice(0, 1).map((peer) => peer.id)
         : peers.map((peer) => peer.id);
     const call = createMockCall({
-      id: "mock-call-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8),
+      id: "mock-call-" + Date.now().toString(36) + "-" + createRandomSuffix(),
       chatId: callChat.id,
       callType: type,
       callerId: currentUser.id,
@@ -294,7 +303,7 @@ export function useMockCallSession({
       .filter((member) => member.id !== currentUser.id)
       .map((member) => member.id);
     const call = createMockCall({
-      id: "mock-call-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8),
+      id: "mock-call-" + Date.now().toString(36) + "-" + createRandomSuffix(),
       chatId: targetChat.id,
       callType: "audio",
       callerId: currentUser.id,

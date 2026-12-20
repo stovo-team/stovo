@@ -99,8 +99,27 @@ export function validateMermaid(diagram) {
   };
 }
 
+function stripHtmlComments(input) {
+  let result = '';
+  let index = 0;
+  while (index < input.length) {
+    const start = input.indexOf('<!--', index);
+    if (start === -1) {
+      result += input.slice(index);
+      break;
+    }
+    result += input.slice(index, start);
+    const end = input.indexOf('-->', start + 4);
+    if (end === -1) {
+      break;
+    }
+    index = end + 3;
+  }
+  return result;
+}
+
 export function extractVisualEvidence(text) {
-  const clean = String(text ?? '').replace(/<!--[\s\S]*?-->/g, '');
+  const clean = stripHtmlComments(String(text ?? ''));
   const markdownImgRegex = /!\[([^\]]*)\]\(([^)]+)\)/g;
   const htmlImgRegex = /<img\s+[^>]*src=["']([^"']+)["']/gi;
   const matches = [];
@@ -141,7 +160,7 @@ export function validatePrDescription(body, options = {}) {
 
   // Check 🔴 Problem
   const problemMatch = text.match(/🔴\s*\*\*(?:PROBLEM|Problem|Trigger|ПРОБЛЕМА|Проблема)[^*]*\*\*:?\s*(?:➔\s*)?([^\n\r]+)/i);
-  if (!problemMatch || !problemMatch[1].replace(/<!--.*?-->/g, '').trim()) {
+  if (!problemMatch || !stripHtmlComments(problemMatch[1]).trim()) {
     errors.push('Quick Glance is missing non-empty "🔴 **PROBLEM / ПРОБЛЕМА:**" summary');
   } else {
     const content = problemMatch[1].trim();
@@ -152,7 +171,7 @@ export function validatePrDescription(body, options = {}) {
 
   // Check 🟢 Fix / Solution
   const fixMatch = text.match(/🟢\s*\*\*(?:SOLUTION|Solution|Fix|Change|РЕШЕНИЕ|Решение)[^*]*\*\*:?\s*(?:➔\s*)?([^\n\r]+)/i);
-  if (!fixMatch || !fixMatch[1].replace(/<!--.*?-->/g, '').trim()) {
+  if (!fixMatch || !stripHtmlComments(fixMatch[1]).trim()) {
     errors.push('Quick Glance is missing non-empty "🟢 **SOLUTION / РЕШЕНИЕ:**" summary');
   } else {
     const content = fixMatch[1].trim();
@@ -163,7 +182,7 @@ export function validatePrDescription(body, options = {}) {
 
   // Check 🛡️ Scope & Impact
   const impactMatch = text.match(/(?:🛡️|🛡)\s*\*\*(?:IMPACT|Impact|Scope|Risk|ВЛИЯНИЕ|Влияние|РИСК|Риск)[^*]*\*\*:?\s*(?:➔\s*)?([^\n\r]+)/i);
-  if (!impactMatch || !impactMatch[1].replace(/<!--.*?-->/g, '').trim()) {
+  if (!impactMatch || !stripHtmlComments(impactMatch[1]).trim()) {
     errors.push('Quick Glance is missing non-empty "🛡️ **IMPACT / РИСК:**" summary');
   } else {
     const content = impactMatch[1].trim();

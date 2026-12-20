@@ -33,6 +33,15 @@ export type UseLiveCaptionsReturn = {
   isSpeechRecognitionSupported: boolean;
 };
 
+function createCaptionId(timestamp: number): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return `${timestamp}-${crypto.randomUUID().slice(0, 8)}`;
+  }
+  const bytes = new Uint8Array(4);
+  crypto.getRandomValues(bytes);
+  return `${timestamp}-${Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")}`;
+}
+
 export function useLiveCaptions({
   accessToken,
   roomId,
@@ -69,7 +78,7 @@ export function useLiveCaptions({
 
         if (data.type === "caption" && data.text) {
           const item: LiveCaptionItem = {
-            id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            id: createCaptionId(Date.now()),
             speakerName: data.speaker || "Participant",
             originalText: data.text,
             timestamp: Date.now(),
@@ -142,7 +151,7 @@ export function useLiveCaptions({
         const sourceLang = result.sourceLang || "";
         const timestamp = Date.now();
         const captionItem: LiveCaptionItem = {
-          id: `${timestamp}-${Math.random().toString(36).slice(2, 7)}`,
+          id: createCaptionId(timestamp),
           speakerName: displayName,
           originalText,
           timestamp,
