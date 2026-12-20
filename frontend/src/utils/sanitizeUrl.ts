@@ -18,21 +18,21 @@ export function sanitizeUrl(url: string | null | undefined, fallback: string = "
 
   // Restrict data: to safe raster/vector image formats
   if (/^data:/i.test(trimmed)) {
-    if (/^data:image\/(png|jpe?g|gif|webp|svg\+xml);base64,/i.test(trimmed)) {
+    if (/^data:image\/(png|jpe?g|gif|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) {
       return trimmed;
     }
     return fallback;
   }
 
-  // Allow blob: URLs and relative paths
-  if (trimmed.startsWith("blob:") || trimmed.startsWith("/") || trimmed.startsWith("./")) {
+  // Allow relative paths
+  if (trimmed.startsWith("/") || trimmed.startsWith("./")) {
     return trimmed;
   }
 
   try {
     const parsed = new URL(trimmed, typeof window !== "undefined" ? window.location?.origin : "http://localhost");
     if (parsed.protocol === "http:" || parsed.protocol === "https:" || parsed.protocol === "blob:") {
-      return trimmed;
+      return parsed.href;
     }
   } catch {
     return fallback;

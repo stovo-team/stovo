@@ -28,6 +28,7 @@ describe("sanitizeUrl", () => {
   it("blocks unsafe data: URLs", () => {
     expect(sanitizeUrl("data:text/html,<script>alert(1)</script>")).toBe("");
     expect(sanitizeUrl("data:application/javascript,alert(1)")).toBe("");
+    expect(sanitizeUrl("data:image/png;base64,<script>alert(1)</script>")).toBe("");
   });
 
   it("returns fallback for null, undefined, empty, or whitespace strings", () => {

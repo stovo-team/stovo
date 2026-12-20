@@ -17,6 +17,7 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("message", (event) => {
+  if (event.origin !== self.location.origin) return;
   if (event.data?.type !== "stovo:cache-assets" || !Array.isArray(event.data.assets)) return;
   const assets = event.data.assets.filter((url) => typeof url === "string" && new URL(url).origin === self.location.origin);
   event.waitUntil(caches.open(CACHE).then((cache) => Promise.all(assets.map(async (url) => {

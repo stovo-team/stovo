@@ -892,7 +892,7 @@ export default function FilesPage() {
                 ) : selectedFilePreviewUrl ? (
                   <img
                     key={selectedFile.id}
-                    src={selectedFilePreviewUrl}
+                    src={sanitizeUrl(selectedFilePreviewUrl)}
                     alt={selectedFile.originalName}
                     role={typeof window !== "undefined" && !window.matchMedia?.("(max-width: 1024px)").matches && fileKind(selectedFile) === "photos" ? "button" : undefined}
                     tabIndex={typeof window !== "undefined" && !window.matchMedia?.("(max-width: 1024px)").matches && fileKind(selectedFile) === "photos" ? 0 : undefined}
