@@ -111,11 +111,13 @@ func createSafeHTTPClient() *http.Client {
 				return nil, err
 			}
 
+			var dialIP net.IP
 			ip := net.ParseIP(host)
 			if ip != nil {
 				if !isSafeIP(ip) {
 					return nil, errors.New("dial target ip not allowed")
 				}
+				dialIP = ip
 			} else {
 				addrs, err := net.LookupIP(host)
 				if err != nil || len(addrs) == 0 {
@@ -125,10 +127,13 @@ func createSafeHTTPClient() *http.Client {
 					if !isSafeIP(a) {
 						return nil, errors.New("dial target resolved unsafe ip")
 					}
+					if dialIP == nil {
+						dialIP = a
+					}
 				}
 			}
 
-			return dialer.DialContext(ctx, network, net.JoinHostPort(host, port))
+			return dialer.DialContext(ctx, network, net.JoinHostPort(dialIP.String(), port))
 		},
 		ResponseHeaderTimeout: 4 * time.Second,
 		TLSHandshakeTimeout:   3 * time.Second,
@@ -291,8 +296,12 @@ func (s *Server) handleUnfurl(w http.ResponseWriter, r *http.Request, _ userPubl
 		}
 	}
 
+	scheme := "https"
+	if parsedURL.Scheme == "http" {
+		scheme = "http"
+	}
 	safeURL := &url.URL{
-		Scheme:   parsedURL.Scheme,
+		Scheme:   scheme,
 		Host:     parsedURL.Host,
 		Path:     parsedURL.Path,
 		RawQuery: parsedURL.RawQuery,

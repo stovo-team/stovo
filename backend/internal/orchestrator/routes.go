@@ -42,8 +42,29 @@ func sanitizeDBName(slug string) (string, error) {
 	if err := validateSlug(slug); err != nil {
 		return "", err
 	}
-	safeName := strings.ReplaceAll("stovo_db_"+slug, `"`, `""`)
-	return `"` + safeName + `"`, nil
+	const allowed = "abcdefghijklmnopqrstuvwxyz0123456789_-"
+	var b strings.Builder
+	b.Grow(len("stovo_db_") + len(slug) + 2)
+	b.WriteByte('"')
+	b.WriteString("stovo_db_")
+	for i := 0; i < len(slug); i++ {
+		idx := strings.IndexByte(allowed, slug[i])
+		if idx < 0 {
+			return "", fmt.Errorf("invalid slug character")
+		}
+		b.WriteByte(allowed[idx])
+	}
+	b.WriteByte('"')
+	return b.String(), nil
+}
+
+func sanitizeLogValue(s string) string {
+	return strings.Map(func(r rune) rune {
+		if r == '\r' || r == '\n' || r < 0x20 || r == 0x7f {
+			return ' '
+		}
+		return r
+	}, s)
 }
 
 func sanitizeHost(hostHeader, publicHost string) string {
@@ -234,7 +255,7 @@ func (o *Orchestrator) handleCreateServer(w http.ResponseWriter, r *http.Request
 	// startBackendContainer also does this for existing tenants whenever the
 	// orchestrator reconciles them after a deploy or restart.
 	if err := o.startBackendContainer(req.Slug); err != nil {
-		log.Printf("[orchestrator] failed to initialize server %s: %v", req.Slug, err)
+		log.Printf("[orchestrator] failed to initialize server %s: %v", sanitizeLogValue(req.Slug), err)
 		_, _ = o.masterDB.Exec(`DROP DATABASE ` + dbIdent)
 		_, _ = o.masterDB.Exec(`DELETE FROM servers WHERE id = $1`, id)
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to initialize server database"})
@@ -375,7 +396,7 @@ func (o *Orchestrator) handleUpdateServerSettings(w http.ResponseWriter, r *http
 	// Reconcile/restart backend container with new environment. This also
 	// applies any migrations bundled in the current backend image.
 	if err := o.startBackendContainer(slug); err != nil {
-		log.Printf("[orchestrator] failed to reconcile server %s: %v", slug, err)
+		log.Printf("[orchestrator] failed to reconcile server %s: %v", sanitizeLogValue(slug), err)
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to update server runtime"})
 		return
 	}
@@ -607,7 +628,7 @@ func (o *Orchestrator) startBackendContainer(slug string) error {
 	if err := o.dockerClient.ContainerStart(ctx, resp.ID, container.StartOptions{}); err != nil {
 		return err
 	}
-	log.Printf("[orchestrator] Started container %s on network %s for server %s", resp.ID, netName, slug)
+	log.Printf("[orchestrator] Started container %s on network %s for server %s", resp.ID, netName, sanitizeLogValue(slug))
 	return nil
 }
 
@@ -704,7 +725,7 @@ func (o *Orchestrator) stopAndRemoveContainer(slug string) error {
 		timeoutSec := 10
 		_ = o.dockerClient.ContainerStop(ctx, c.ID, container.StopOptions{Timeout: &timeoutSec})
 		_ = o.dockerClient.ContainerRemove(ctx, c.ID, container.RemoveOptions{Force: true, RemoveVolumes: true})
-		log.Printf("[orchestrator] Stopped and removed container %s for server %s", c.ID, slug)
+		log.Printf("[orchestrator] Stopped and removed container %s for server %s", c.ID, sanitizeLogValue(slug))
 	}
 	return nil
 }

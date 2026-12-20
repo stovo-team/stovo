@@ -105,11 +105,15 @@ func intelligenceBrowserConsentPage(appURL, flow string, parameters url.Values) 
 	return base.String(), nil
 }
 
-func setIntelligenceBrowserCookie(w http.ResponseWriter, appURL, name, path, value string) {
-	secure := false
-	if parsed, err := url.Parse(strings.TrimSpace(appURL)); err == nil && parsed.Scheme == "https" {
-		secure = true
+func isSecureCookieContext(appURL string) bool {
+	if parsed, err := url.Parse(strings.TrimSpace(appURL)); err == nil && parsed.Scheme == "http" {
+		return false
 	}
+	return true
+}
+
+func setIntelligenceBrowserCookie(w http.ResponseWriter, appURL, name, path, value string) {
+	secure := isSecureCookieContext(appURL)
 	sameSite := http.SameSiteLaxMode
 	if secure {
 		// Intelligence may initiate the flow from a different site. Secure+None
@@ -124,10 +128,7 @@ func setIntelligenceBrowserCookie(w http.ResponseWriter, appURL, name, path, val
 }
 
 func clearIntelligenceBrowserCookie(w http.ResponseWriter, appURL, name, path string) {
-	secure := false
-	if parsed, err := url.Parse(strings.TrimSpace(appURL)); err == nil && parsed.Scheme == "https" {
-		secure = true
-	}
+	secure := isSecureCookieContext(appURL)
 	sameSite := http.SameSiteLaxMode
 	if secure {
 		sameSite = http.SameSiteNoneMode

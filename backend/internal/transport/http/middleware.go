@@ -132,9 +132,18 @@ func RequestLogging(logger RequestLogger) func(stdhttp.Handler) stdhttp.Handler 
 			if strings.HasPrefix(endpointPath, "/api/auth/android-qr-login/") {
 				path = "/api/auth/android-qr-login/[redacted]/redeem"
 			}
-			logger.Infof("http", "HTTP request completed method=%s path=%s status=%d client=%s duration_ms=%.2f", r.Method, path, recorder.statusCode, r.RemoteAddr, float64(time.Since(started).Microseconds())/1000.0)
+			logger.Infof("http", "HTTP request completed method=%s path=%s status=%d client=%s duration_ms=%.2f", sanitizeLogField(r.Method), sanitizeLogField(path), recorder.statusCode, sanitizeLogField(r.RemoteAddr), float64(time.Since(started).Microseconds())/1000.0)
 		})
 	}
+}
+
+func sanitizeLogField(s string) string {
+	return strings.Map(func(r rune) rune {
+		if r == '\r' || r == '\n' || r < 0x20 || r == 0x7f {
+			return ' '
+		}
+		return r
+	}, s)
 }
 
 type statusRecorder struct {
