@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { Activity, CalendarDays, Folder, LogOut, MessageCircle, NotebookPen, Settings, ShieldCheck, Sparkles } from "lucide-react";
+import { Activity, CalendarDays, Folder, LogOut, MessageCircle, NotebookPen, Settings, ShieldCheck } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { Family } from "../api/family";
 import { RealAvatar } from "../features/chats/sidebar/RealAvatar";
@@ -162,7 +162,11 @@ export default function AppNav({
           </NavLink>
         )}
         <NavLink to={`${prefix}/app/ledge9`} title={strings.nav.ledge9} aria-label={strings.nav.ledge9} onClick={preventActiveTabNavigation}>
-          <Sparkles aria-hidden={true} />
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden={true}>
+            <path d="M5 4v13a3 3 0 0 0 3 3h4" />
+            <circle cx="16.5" cy="9.5" r="3.5" />
+            <path d="M20 9.5V16a4 4 0 0 1-4 4h-1" />
+          </svg>
           <span>{strings.nav.ledge9}</span>
         </NavLink>
         {showStorage && (

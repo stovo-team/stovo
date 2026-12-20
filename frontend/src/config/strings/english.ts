@@ -72,7 +72,7 @@ export const strings = {
     title: "ledge9",
     subtitle: "Agents, your call notes & recordings, and Space platform controls.",
     tabs: {
-      agents: "Agents",
+      agents: "ledge9",
       callNotes: "Call Notes & Recordings",
       platform: "Platform & Connection",
     },
