@@ -53,7 +53,11 @@ function moveCaretToStart(element: HTMLElement) {
   const selection = window.getSelection();
   if (!selection) return;
   const range = window.document.createRange();
-  if (element.firstChild && element.firstChild.nodeType === Node.TEXT_NODE) {
+  if (
+    element.firstChild &&
+    element.firstChild.nodeType === Node.TEXT_NODE &&
+    (element.firstChild.textContent?.length ?? 0) > 0
+  ) {
     range.setStart(element.firstChild, 0);
   } else {
     range.setStart(element, 0);

@@ -344,6 +344,14 @@ const INLINE_SHORTCUT_PATTERNS: Array<{
     }
   },
   {
+    regex: /(?<!\*)\*([^*]+)\*$/,
+    create: (text) => {
+      const el = document.createElement("em");
+      el.textContent = text;
+      return el;
+    }
+  },
+  {
     regex: /__([^_]+)__$/,
     create: (text) => {
       const el = document.createElement("u");
@@ -521,7 +529,11 @@ export function splitListItemAtCaret(editor: HTMLElement, li: HTMLLIElement): bo
   li.insertAdjacentElement("afterend", newLi);
 
   const nextRange = document.createRange();
-  if (newLi.firstChild && newLi.firstChild.nodeType === Node.TEXT_NODE) {
+  if (
+    newLi.firstChild &&
+    newLi.firstChild.nodeType === Node.TEXT_NODE &&
+    (newLi.firstChild.textContent?.length ?? 0) > 0
+  ) {
     nextRange.setStart(newLi.firstChild, 0);
   } else {
     nextRange.selectNodeContents(newLi);
