@@ -39,6 +39,7 @@ export const strings = {
   // ── Navigation ─────────────────────────────────────────────────────
   nav: {
     chats: "Chats",
+    feed: "Feed",
     storage: "Files",
     plans: "Plans",
 
@@ -49,6 +50,21 @@ export const strings = {
     /** aria-label for the nav element */
     ariaLabel: "Application navigation",
     unreadMessages: (count: number) => `${count} unread messages`,
+  },
+  feed: {
+    title: "Feed",
+    subtitle: "Recent activity across your accessible chats and channels",
+    filterAll: "All",
+    filterMentions: "Mentions",
+    filterUnread: "Unread",
+    loading: "Loading activity...",
+    error: "Failed to load activity",
+    retry: "Retry",
+    emptyAll: "No recent activity yet",
+    emptyMentions: "No mentions found",
+    emptyUnread: "You're all caught up",
+    unreadBadge: "Unread",
+    openChat: "Open chat",
   },
   accessibility: {
     notifications: "Notifications",
