@@ -1,11 +1,11 @@
 .ledge9-page {
   display: flex;
   flex-direction: column;
-  gap: var(--space-lg, 1.25rem);
-  padding: var(--space-lg, 1.25rem);
+  gap: var(--space-md, 1rem);
+  padding: var(--space-md, 1rem);
   max-width: 1080px;
   width: 100%;
-  margin: 0 auto;
+  margin: 0;
   font-family: var(--font-family-ui);
 }
 
@@ -60,8 +60,8 @@
 }
 
 .ledge9-tab-btn.active {
-  background: var(--bg-surface);
-  color: var(--text-primary);
+  background: var(--accent);
+  color: var(--on-accent);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 

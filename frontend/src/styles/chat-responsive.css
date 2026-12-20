@@ -12,12 +12,12 @@
 
 @media (min-width: 1200px) {
   .app-frame > .app-nav {
-    --app-nav-state-circle-size: 56px;
-    padding: 6px;
+    --app-nav-state-circle-size: 52px;
+    padding: 2px;
   }
 
   .app-frame > .app-nav a {
-    padding: 5px;
+    padding: 2px;
   }
 
   .app-frame > .app-nav .app-nav-logout {
