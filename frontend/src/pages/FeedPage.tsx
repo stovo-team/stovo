@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
+import AppNav from "./AppNav";
 import { RealAvatar } from "../features/chats/sidebar/RealAvatar";
 import { useStrings } from "../i18n/LanguageContext";
 import "../styles/feed-page.css";
@@ -115,7 +116,9 @@ export default function FeedPage() {
         : strings.feed.emptyAll;
 
   return (
-    <main className="feed-page" aria-label={strings.feed.title}>
+    <main className="app-shell app-frame">
+      <AppNav />
+      <section className="feed-page" aria-label={strings.feed.title}>
       <header className="feed-header">
         <div className="feed-header-copy">
           <h1 className="feed-title">{strings.feed.title}</h1>
@@ -197,6 +200,7 @@ export default function FeedPage() {
           ))}
         </div>
       )}
+      </section>
     </main>
   );
 }

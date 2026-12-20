@@ -10,6 +10,10 @@ const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
 }));
 
+vi.mock("./AppNav", () => ({
+  default: () => <nav className="app-nav" />,
+}));
+
 vi.mock("../auth/AuthContext", () => ({
   useAuth: () => ({
     accessToken: "test-token",
