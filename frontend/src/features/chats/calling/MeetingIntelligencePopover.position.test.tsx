@@ -31,7 +31,7 @@ function renderPopover(anchorRect: DOMRect, isMobile = false) {
   const anchor = document.createElement("div");
   anchor.className = "call-ctrl-wrap";
   const button = document.createElement("button");
-  button.setAttribute("aria-label", "Stovo Intelligence");
+  button.setAttribute("aria-label", "ledge9");
   button.getBoundingClientRect = () => anchorRect;
   const mountPoint = document.createElement("div");
   anchor.append(button);

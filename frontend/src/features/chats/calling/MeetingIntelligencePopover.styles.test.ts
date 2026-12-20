@@ -40,7 +40,7 @@ describe("meeting intelligence popover design", () => {
     expect(ruleFor(".meeting-intel-header")).toMatch(/padding:\s*[^;]*(?:0|[1-4])px\s*;/);
   });
 
-  it("uses borderless cards and the unwrapped Stovo Intelligence logo", () => {
+  it("uses borderless cards and the unwrapped ledge9 logo", () => {
     expect(component).not.toContain("meeting-intel-logo-wrap");
     const card = ruleFor(".meeting-intel-card");
     expect(card).not.toMatch(/border(?:-top|\s*):/);

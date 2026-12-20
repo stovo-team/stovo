@@ -259,12 +259,12 @@ describe("call UI preview interactions", () => {
     expect(container.querySelector('[role="toolbar"][aria-label="Voice Channel Controls"]')).not.toBeNull();
   });
 
-  it("renders only one Stovo Intelligence dialog in the voice-channel preview", () => {
+  it("renders only one ledge9 dialog in the voice-channel preview", () => {
     const container = mountPreview();
     const voiceChannel = Array.from(container.querySelectorAll<HTMLButtonElement>('.call-preview-switches[aria-label="Call surface"] button'))
       .find((button) => button.textContent?.trim() === "Voice channel");
     act(() => voiceChannel?.click());
-    click(container, "Stovo Intelligence");
+    click(container, "ledge9");
     expect(document.body.querySelectorAll('[role="dialog"][aria-label="Meeting Intelligence Controls"]')).toHaveLength(1);
   });
 
@@ -341,24 +341,24 @@ describe("call UI preview interactions", () => {
     expect(rendered["Desktop-stop"]).not.toBe(rendered["Desktop-share"]);
   });
 
-  it("omits captions under More and desktop Stovo Intelligence controls", () => {
+  it("omits captions under More and desktop ledge9 controls", () => {
     const container = mountPreview();
     const more = container.querySelector<HTMLButtonElement>('.call-preview-control-rows [aria-label="More options"]');
     expect(more?.nextElementSibling?.textContent?.trim()).not.toBe("More");
     click(container, "Desktop");
-    const intelligence = container.querySelector<HTMLButtonElement>('.call-preview-control-row [aria-label="Stovo Intelligence"]');
+    const intelligence = container.querySelector<HTMLButtonElement>('.call-preview-control-row [aria-label="ledge9"]');
     expect(intelligence?.nextElementSibling?.textContent?.trim()).not.toBe("Intelligence");
   });
 
-  it("keeps Stovo Intelligence collapsed inside More until opened", () => {
+  it("keeps ledge9 collapsed inside More until opened", () => {
     const container = mountPreview();
     click(container, "Mobile");
     click(container, "More options");
     const menu = container.querySelector<HTMLElement>('[role="group"][aria-label="More call options"]');
     expect(menu).not.toBeNull();
-    expect(menu?.querySelector('[aria-label="Stovo Intelligence"]')).not.toBeNull();
+    expect(menu?.querySelector('[aria-label="ledge9"]')).not.toBeNull();
     expect(menu?.querySelector('[aria-label="Start AI Notes"]')).toBeNull();
-    act(() => menu?.querySelector<HTMLButtonElement>('[aria-label="Stovo Intelligence"]')?.click());
+    act(() => menu?.querySelector<HTMLButtonElement>('[aria-label="ledge9"]')?.click());
     for (const label of ["Start AI Notes", "Start Recording"]) {
       expect(menu?.querySelector(`[aria-label="${label}"]`)).not.toBeNull();
     }
@@ -373,7 +373,7 @@ describe("call UI preview interactions", () => {
   it("keeps AI Notes and Recording available and Live Captions disabled from the desktop control", () => {
     const container = mountPreview();
     click(container, "Desktop");
-    click(container, "Stovo Intelligence");
+    click(container, "ledge9");
     const intelligence = document.body.querySelector('[role="dialog"][aria-label="Meeting Intelligence Controls"]');
     expect(intelligence).not.toBeNull();
     for (const label of ["Start AI Notes", "Start Recording"]) {
@@ -423,7 +423,7 @@ describe("call UI preview interactions", () => {
     expect(input?.title).toContain("USB Microphone");
   });
 
-  it("opens Settings, Screen Share and collapsed Stovo Intelligence from the lower mobile More menu and closes on Escape or outside click", () => {
+  it("opens Settings, Screen Share and collapsed ledge9 from the lower mobile More menu and closes on Escape or outside click", () => {
     const container = mountPreview();
     click(container, "Mobile");
     const controls = container.querySelector(".call-preview-control-rows");
@@ -433,7 +433,7 @@ describe("call UI preview interactions", () => {
     act(() => more?.click());
     const menu = container.querySelector('[role="group"][aria-label="More call options"]');
     expect(menu).not.toBeNull();
-    for (const label of ["Settings", "Screen Share", "Stovo Intelligence"]) {
+    for (const label of ["Settings", "Screen Share", "ledge9"]) {
       const action = menu?.querySelector<HTMLElement>(`[aria-label="${label}"]`)
         ?? Array.from(menu?.querySelectorAll<HTMLButtonElement>("button") ?? []).find((candidate) => candidate.textContent?.includes(label));
       expect(action, `expected mobile More action ${label}`).toBeDefined();
@@ -473,14 +473,14 @@ describe("call UI preview interactions", () => {
     expect(container.querySelector('[aria-label="Stop sharing"]')).not.toBeNull();
   });
 
-  it("shows Stovo Intelligence collapsed in the mobile More menu", () => {
+  it("shows ledge9 collapsed in the mobile More menu", () => {
     const container = mountPreview();
     click(container, "Mobile");
     act(() => container.querySelector<HTMLButtonElement>('.call-preview-control-rows [aria-label="More options"]')?.click());
     const menu = container.querySelector('[role="group"][aria-label="More call options"]');
     expect(menu?.querySelector('[aria-label="Start AI Notes"]')).toBeNull();
-    expect(menu?.querySelector('[aria-label="Stovo Intelligence"]')).not.toBeNull();
-    act(() => menu?.querySelector<HTMLButtonElement>('[aria-label="Stovo Intelligence"]')?.click());
+    expect(menu?.querySelector('[aria-label="ledge9"]')).not.toBeNull();
+    act(() => menu?.querySelector<HTMLButtonElement>('[aria-label="ledge9"]')?.click());
     expect(menu?.querySelector('[aria-label="Start AI Notes"]')).not.toBeNull();
     expect(menu?.querySelector('[aria-label="Start Recording"]')).not.toBeNull();
     const captions = menu?.querySelector<HTMLInputElement>('[aria-label="Live Captions unavailable"]');

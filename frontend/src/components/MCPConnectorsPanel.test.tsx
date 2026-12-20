@@ -93,8 +93,8 @@ describe("MCPConnectorsPanel Russian localization and setup prompt", () => {
     expect(container.textContent).toContain("Создать подключение агента");
     expect(container.textContent).toContain("Псевдоним агента");
     expect(container.textContent).toContain("Доступ к чатам в этом Space");
-    expect(container.textContent).toContain("Добавить Stovo Insight в настройку");
-    expect(container.textContent).not.toContain("Разрешения Stovo Insight");
+    expect(container.textContent).toContain("Добавить ledge9 в настройку");
+    expect(container.textContent).not.toContain("Разрешения ledge9");
     expect(container.textContent).not.toContain("Права (изначально выключены)");
     expect(container.textContent).toContain("Существующие подключения");
     expect(container.textContent).toContain("Пока нет подключений.");

@@ -51,7 +51,8 @@ describe("AppNav tab visibility configuration", () => {
     expect(markup).toContain('href="/app/chats"');
     expect(markup).toContain('href="/app/files"');
     expect(markup).toContain('href="/app/plans"');
-    expect(markup).toContain('href="/app/settings"');
+    expect(markup).not.toContain('href="/app/settings"');
+    expect(markup).toContain('app-nav-profile-btn');
   });
 
   it("marks the current section as the active page", () => {
@@ -82,7 +83,8 @@ describe("AppNav tab visibility configuration", () => {
     expect(markup).toContain('href="/app/chats"');
     expect(markup).not.toContain('href="/app/files"');
     expect(markup).not.toContain('href="/app/plans"');
-    expect(markup).toContain('href="/app/settings"');
+    expect(markup).not.toContain('href="/app/settings"');
+    expect(markup).toContain('app-nav-profile-btn');
   });
 
   it("hides chats when disabled", () => {
@@ -102,7 +104,8 @@ describe("AppNav tab visibility configuration", () => {
     expect(markup).not.toContain('href="/app/chats"');
     expect(markup).toContain('href="/app/files"');
     expect(markup).toContain('href="/app/plans"');
-    expect(markup).toContain('href="/app/settings"');
+    expect(markup).not.toContain('href="/app/settings"');
+    expect(markup).toContain('app-nav-profile-btn');
   });
 });
 
