@@ -218,3 +218,69 @@ it("keeps background saves on the originating Space after the user switches serv
     if (previous === null) localStorage.removeItem("familyMessenger.apiUrl"); else localStorage.setItem("familyMessenger.apiUrl", previous);
   }
 });
+
+it("places the caret on the new empty block element (not an empty text node) after Enter on heading or list item", async () => {
+  mocks.create.mockReturnValue(new Promise(() => undefined));
+  mocks.navigate.mockImplementation((path: string) => { mocks.canvasId = path.split("/").at(-1)!; });
+  createCanvasAndOpen("token", { id: "chat", familyId: "family" }, "owner", mocks.navigate);
+  await mount();
+  const editor = container.querySelector<HTMLDivElement>('[contenteditable="true"]')!;
+  editor.focus();
+
+  // 1. Heading + Enter at end of text
+  editor.innerHTML = '<h1 class="message-heading message-heading-1">SAd</h1>';
+  const headingText = editor.querySelector("h1")!.firstChild!;
+  const selection = window.getSelection()!;
+  const range = document.createRange();
+  range.setStart(headingText, headingText.textContent!.length);
+  range.collapse(true);
+  selection.removeAllRanges();
+  selection.addRange(range);
+
+  await act(async () => {
+    editor.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+  });
+  const p = editor.querySelector("p")!;
+  expect(p).not.toBeNull();
+  expect(p.querySelector("br")).not.toBeNull();
+  expect(selection.anchorNode).toBe(p);
+
+  // 2. List item + Enter at end of text
+  editor.innerHTML = "<ul><li>asda</li></ul>";
+  const liText = editor.querySelector("li")!.firstChild!;
+  const liRange = document.createRange();
+  liRange.setStart(liText, liText.textContent!.length);
+  liRange.collapse(true);
+  selection.removeAllRanges();
+  selection.addRange(liRange);
+
+  await act(async () => {
+    editor.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+  });
+  const secondLi = editor.querySelectorAll("li")[1];
+  expect(secondLi).toBeDefined();
+  expect(secondLi.querySelector("br")).not.toBeNull();
+  expect(selection.anchorNode).toBe(secondLi);
+});
+
+it("renders inline *italic* markdown as <em> without breaking **bold**", async () => {
+  mocks.create.mockReturnValue(new Promise(() => undefined));
+  mocks.navigate.mockImplementation((path: string) => { mocks.canvasId = path.split("/").at(-1)!; });
+  createCanvasAndOpen("token", { id: "chat", familyId: "family" }, "owner", mocks.navigate);
+  await mount();
+  const editor = container.querySelector<HTMLDivElement>('[contenteditable="true"]')!;
+  editor.focus();
+  editor.innerHTML = "<p>*sad*</p>";
+  const textNode = editor.querySelector("p")!.firstChild!;
+  const selection = window.getSelection()!;
+  const range = document.createRange();
+  range.setStart(textNode, textNode.textContent!.length);
+  range.collapse(true);
+  selection.removeAllRanges();
+  selection.addRange(range);
+
+  await act(async () => {
+    editor.dispatchEvent(new InputEvent("input", { bubbles: true }));
+  });
+  expect(editor.querySelector("em")?.textContent).toBe("sad");
+});
