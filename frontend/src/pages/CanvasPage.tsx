@@ -6,6 +6,9 @@ import { ChevronDown, Forward, Pencil, Plus } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { linkCanvas, renameCanvas } from "../api/canvas";
 import { useCanvasDocumentSession, canvasRemoteOrigin as remoteOrigin } from "../features/canvas/useCanvasDocumentSession";
+import { CanvasSelectionToolbar } from "../features/canvas/CanvasSelectionToolbar";
+import { CanvasSlashMenu } from "../features/canvas/CanvasSlashMenu";
+import { useCanvasFormattingPopups } from "../features/canvas/useCanvasFormattingPopups";
 import type { Chat } from "../api/chats";
 import { getChats } from "../api/chats";
 import { ForwardChatDialog } from "../features/chats/conversation/MessageDialogs";
@@ -148,6 +151,7 @@ function MarkdownBlock({ record }: { record: Y.Map<unknown> }) {
     if (value === lastSavedRef.current && editor.innerHTML !== "") return;
     lastSavedRef.current = value;
     editor.innerHTML = markdownToComposerHtml(value);
+    popups.updateEmptyState(editor);
   }, [value]);
 
   const saveEditor = (editor: HTMLDivElement) => {
@@ -156,7 +160,10 @@ function MarkdownBlock({ record }: { record: Y.Map<unknown> }) {
     text.doc?.transact(() => { text.delete(0, text.length); text.insert(0, next); });
   };
 
+  const popups = useCanvasFormattingPopups(editorRef, saveEditor);
+
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (popups.handleKeyDown(event)) return;
     const editor = event.currentTarget;
 
     if (event.key === "Tab" && !event.ctrlKey && !event.metaKey && !event.altKey) {
@@ -347,12 +354,42 @@ function MarkdownBlock({ record }: { record: Y.Map<unknown> }) {
       replaceWithHeading(block, heading[1].length, heading[2]);
     }
     saveEditor(editor);
+    popups.handleInput(editor);
   };
 
   if (!text) return null;
   return (
     <section className="canvas-markdown-block">
-      <div ref={editorRef} className="canvas-markdown-editor" contentEditable suppressContentEditableWarning role="textbox" aria-label={copy.canvasDocument} aria-multiline="true" onKeyDown={handleKeyDown} onInput={handleInput} />
+      <div
+        ref={editorRef}
+        className="canvas-markdown-editor"
+        contentEditable
+        suppressContentEditableWarning
+        role="textbox"
+        aria-label={copy.canvasDocument}
+        aria-multiline="true"
+        data-empty={popups.isEmpty ? "true" : "false"}
+        data-placeholder={copy.canvasSlashPlaceholder}
+        onKeyDown={handleKeyDown}
+        onInput={handleInput}
+        onBlur={popups.handleBlur}
+      />
+      {popups.slashState && (
+        <CanvasSlashMenu
+          commands={popups.filteredCommands}
+          selectedIndex={popups.selectedIndex}
+          position={{ top: popups.slashState.top, left: popups.slashState.left }}
+          onHoverIndex={popups.setSelectedIndex}
+          onSelect={popups.selectSlashCommand}
+        />
+      )}
+      {popups.selectionState && (
+        <CanvasSelectionToolbar
+          position={{ top: popups.selectionState.top, left: popups.selectionState.left }}
+          activeFormats={popups.selectionState.activeFormats}
+          onFormat={popups.applyInlineFormat}
+        />
+      )}
     </section>
   );
 }
