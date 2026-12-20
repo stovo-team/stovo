@@ -299,7 +299,7 @@ export default function NotesPage() {
                   onClick={() => navigate(targetPath)}
                 >
                   <span className={`notes-card-icon notes-card-icon--${item.kind}`} aria-hidden={true}>
-                    {item.kind === "canvas" ? <FileText size={18} /> : <CheckSquare size={18} />}
+                    {item.kind === "canvas" ? <FileText size={22} /> : <CheckSquare size={22} />}
                   </span>
                   <div className="notes-card-body">
                     <div className="notes-card-top">
