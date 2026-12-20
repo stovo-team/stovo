@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-md, 1rem);
-  padding: var(--space-md, 1rem);
+  padding: var(--space-md, 1rem) var(--space-md, 1rem) var(--space-md, 1rem) 0;
   max-width: 1080px;
   width: 100%;
   margin: 0;
@@ -61,7 +61,7 @@
 
 .ledge9-tab-btn.active {
   background: var(--accent);
-  color: var(--on-accent);
+  color: var(--color-palette-f2074b6cef37, #ffffff);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
