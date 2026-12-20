@@ -29,15 +29,17 @@
   border-color: var(--accent);
 }
 
-.app-nav-profile-avatar {
+.app-nav-profile-avatar,
+.app-nav-profile-avatar .avatar-initials {
   border-radius: var(--radius-circle);
+  color: var(--color-palette-ffffff);
   height: 36px;
   width: 36px;
 }
 
 .app-nav-profile-menu {
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-panel);
   bottom: 0;
   box-shadow: var(--shadow-lg, 0 12px 32px rgba(0, 0, 0, 0.24));
