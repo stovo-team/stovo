@@ -138,8 +138,10 @@ func RequestLogging(logger RequestLogger) func(stdhttp.Handler) stdhttp.Handler 
 }
 
 func sanitizeLogField(s string) string {
+	s = strings.ReplaceAll(s, "\r", " ")
+	s = strings.ReplaceAll(s, "\n", " ")
 	return strings.Map(func(r rune) rune {
-		if r == '\r' || r == '\n' || r < 0x20 || r == 0x7f {
+		if r < 0x20 || r == 0x7f {
 			return ' '
 		}
 		return r
