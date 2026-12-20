@@ -483,15 +483,10 @@ h2 {
   }
 
   .app-frame > .app-nav {
-    --app-nav-state-circle-size: 44px;
+    --app-nav-state-circle-size: 56px;
     gap: 2px;
     padding: 2px;
-    width: 60px;
-  }
-
-  .app-frame > .app-nav a {
-    min-height: 44px;
-    padding: 0;
+    width: var(--nav-rail-width);
   }
 
   .app-frame > .app-nav a,
@@ -501,8 +496,8 @@ h2 {
     gap: 2px;
     max-height: none;
     max-width: none;
-    min-height: 54px;
-    padding: 8px 4px;
+    min-height: 44px;
+    padding: 3px 2px;
     width: 100%;
     transition:
       background-color var(--motion-fast, 180ms) var(--motion-ease-enter, cubic-bezier(0.22, 1, 0.36, 1)),

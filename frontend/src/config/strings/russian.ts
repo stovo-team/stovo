@@ -88,7 +88,7 @@ export const strings = {
     title: "ledge9",
     subtitle: "Агенты, ваши заметки и записи звонков, а также управление платформой пространства.",
     tabs: {
-      agents: "ledge9",
+      agents: "Агенты",
       callNotes: "Заметки и записи звонков",
       platform: "Платформа и подключение",
     },
