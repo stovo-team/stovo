@@ -509,7 +509,7 @@ export function VoiceChannelStage({
             {/* Screen sharing and secondary call actions live in the mobile More menu. */}
             <CallControlButton action="screen-share" state={callAudioSettings.screenSharing ? "active" : "idle"} className="voice-dock-btn voice-room-desktop-action" onClick={handleToggleScreenShare} label={callAudioSettings.screenSharing ? (voiceStrings?.stopSharingScreen ?? "Stop Sharing Screen") : (voiceStrings?.shareScreen ?? "Share Screen")} />
 
-            {/* Stovo Intelligence Popover Button */}
+            {/* ledge9 Popover Button */}
             <div className="voice-more-menu-anchor voice-room-desktop-action">
               <button
                 ref={intelligenceButtonRef}

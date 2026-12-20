@@ -71,7 +71,7 @@ describe("AdminInsightPage", () => {
     mocks.loadIntelligenceConnections.mockResolvedValueOnce({ connections: [] });
     await renderPage();
 
-    expect(container?.textContent).toContain("Stovo Insight");
+    expect(container?.textContent).toContain("ledge9");
     expect(container?.textContent).toContain("Подключение базы знаний");
     expect(container?.querySelector("h2#insight-knowledge-base-title")?.textContent).toBe("Подключение базы знаний");
     expect(container?.textContent).toContain("Согласие Source v2");

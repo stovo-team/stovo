@@ -139,7 +139,7 @@ describe("MCP connector settings button", () => {
     expect(selectedTab.background).toBeDefined();
   });
 
-  it("keeps the Stovo Insight toggle row display flex and aligns checkbox to the start", () => {
+  it("keeps the ledge9 toggle row display flex and aligns checkbox to the start", () => {
     styleElement = document.createElement("style");
     styleElement.textContent = stylesheet;
     document.head.appendChild(styleElement);
@@ -151,7 +151,7 @@ describe("MCP connector settings button", () => {
         <label class="mcp-toggle-row">
           <input type="checkbox" checked />
           <span class="mcp-toggle-content">
-            <strong class="mcp-toggle-title">Allow search in Stovo Insight</strong>
+            <strong class="mcp-toggle-title">Allow search in ledge9</strong>
             <small class="muted-text">Allow this agent to search the knowledge base</small>
           </span>
         </label>

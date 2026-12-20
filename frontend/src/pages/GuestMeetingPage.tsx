@@ -719,7 +719,7 @@ export default function GuestMeetingPage() {
             <CallControlButton action="flip-camera" state="idle" className="voice-dock-btn guest-mobile-flip-control" aria-label={text.flipCamera} label={text.flipCamera} onClick={() => void flipCamera()} />
             <CallControlButton action="screen-share" state={isScreenSharing ? "active" : "idle"} className="voice-dock-btn" label={isScreenSharing ? text.stopScreenSharing : text.shareScreen} title={isScreenSharing ? text.stopScreenSharing : text.shareScreen} onClick={() => void toggleScreenShare()} />
 
-            {/* Stovo Intelligence Button */}
+            {/* ledge9 Button */}
             <div className="voice-more-menu-anchor">
               <button
                 ref={intelligenceButtonRef}

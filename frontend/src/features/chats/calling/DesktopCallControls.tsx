@@ -463,7 +463,7 @@ export function DesktopCallControls({
                   )}
                 </>
               )}
-              {/* ── Stovo Intelligence button (AI Notes, Video Recording, Live Captions) ── */}
+              {/* ── ledge9 button (AI Notes, Video Recording, Live Captions) ── */}
               <div className="call-ctrl-wrap" style={{ position: "relative" }}>
                 <button
                   ref={intelligenceButtonRef}

@@ -155,7 +155,7 @@ export function buildUnifiedSetupPrompt({
     ? `codex mcp add insight --url ${insightMcpUrl}`
     : client === "claude_code"
       ? `claude mcp add --transport http --scope user insight ${insightMcpUrl}`
-      : `# Add an HTTP MCP server named insight at ${insightMcpUrl}\n# Complete Stovo Insight's OAuth sign-in when prompted`;
+      : `# Add an HTTP MCP server named insight at ${insightMcpUrl}\n# Complete ledge9's OAuth sign-in when prompted`;
 
   const sections: string[] = client === "codex"
     ? [
@@ -168,7 +168,7 @@ export function buildUnifiedSetupPrompt({
       ];
 
   if (allowInsightSearch && client !== "codex") {
-    sections.push(`2. Add a separate Streamable HTTP MCP server named "insight" for Stovo Insight search.\nMCP URL: ${insightMcpUrl}\nThis connects directly to Stovo Insight, not through the Messenger Space URL. Complete Insight's OAuth sign-in if prompted. Do not reuse the Messenger bearer token for Insight.`);
+    sections.push(`2. Add a separate Streamable HTTP MCP server named "insight" for ledge9 search.\nMCP URL: ${insightMcpUrl}\nThis connects directly to ledge9, not through the Messenger Space URL. Complete Insight's OAuth sign-in if prompted. Do not reuse the Messenger bearer token for Insight.`);
   }
 
   if (client === "codex" || client === "claude_code") {

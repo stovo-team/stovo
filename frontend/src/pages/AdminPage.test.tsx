@@ -29,7 +29,7 @@ vi.mock("../i18n/LanguageContext", () => ({
         encryption: "Encryption",
         premium: "Premium",
         mcp: "MCP connectors",
-        insight: "Stovo Insight",
+        insight: "ledge9",
         insightDesc: "Knowledge base and sync",
         roles: "Roles",
         rolesDesc: "Permissions and member roles",
