@@ -469,7 +469,9 @@ h2 {
   }
 
   .app-frame > .app-nav.app-nav--active-variant-a {
+    --app-nav-state-circle-size: 64px;
     left: var(--float-outer-gap);
+    padding: 4px 2px;
     position: fixed;
     top: var(--float-outer-gap);
   }
