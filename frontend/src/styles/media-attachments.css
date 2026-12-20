@@ -4,7 +4,7 @@
 }
 
 .emoji-picker .epr-cat-btn:hover {
-  background-color: color-mix(in oklab, var(--accent-soft) 72%, transparent);
+  background-color: color-mix(in oklab, var(--accent-primary) 12%, transparent);
   color: var(--text-primary);
 }
 

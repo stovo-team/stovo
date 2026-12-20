@@ -73,11 +73,16 @@ describe("docked emoji picker styles", () => {
     expect(rule(".emoji-picker .epr-cat-btn")).toContain("justify-content: center;");
     expect(rule(".emoji-picker .epr-cat-btn")).toContain("background-image: none !important;");
     expect(rule(".emoji-picker .epr-cat-btn")).toContain("min-height: var(--epr-category-navigation-button-size);");
-    expect(rule(".emoji-picker .epr-cat-btn.epr-active")).toContain("background-color:");
-    expect(rule(".emoji-picker .epr-cat-btn.epr-active")).toContain("color: var(--accent-primary);");
+    expect(rule(".emoji-picker .epr-cat-btn.epr-active")).toContain(
+      "background-color: color-mix(in oklab, var(--accent-primary) 16%, transparent);"
+    );
+    expect(rule(".emoji-picker .epr-cat-btn.epr-active")).toContain("color: var(--accent-primary) !important;");
+    expect(rule(".emoji-picker")).toContain("--epr-category-navigation-button-size: 28px;");
     expect(rule(".emoji-picker .epr-category-nav")).toContain("overflow-x: auto;");
     expect(rule(".emoji-picker .epr-category-nav")).toContain("box-sizing: border-box;");
-    expect(rule(".emoji-picker .epr-category-nav")).toContain("padding: 6px 1px 6px 4px;");
+    expect(rule(".emoji-picker .epr-category-nav")).toContain("gap: 2px;");
+    expect(rule(".emoji-picker .epr-category-nav")).toContain("justify-content: space-between;");
+    expect(rule(".emoji-picker .epr-category-nav")).toContain("padding: 6px 6px;");
     expect(rule(".emoji-picker")).not.toContain("--epr-horizontal-padding: 0px;");
     expect(rule(".emoji-picker")).not.toContain("--epr-category-padding: 0px;");
     expect(rule(".emoji-picker")).not.toContain("--epr-emoji-padding: 0px;");
