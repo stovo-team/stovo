@@ -416,15 +416,28 @@ export function applyInlineMarkdownShortcutAtCaret(editor: HTMLElement): boolean
     if (!parentNode) return false;
 
     const beforeNode = prefixText ? document.createTextNode(prefixText) : null;
-    const afterNode = document.createTextNode(afterCaret || "\u200b");
 
     if (beforeNode) parentNode.insertBefore(beforeNode, anchorNode);
     parentNode.insertBefore(formattedEl, anchorNode);
-    parentNode.insertBefore(afterNode, anchorNode);
+
+    let afterNode: Text;
+    let caretOffset: number;
+    if (afterCaret) {
+      afterNode = document.createTextNode(afterCaret);
+      parentNode.insertBefore(afterNode, anchorNode);
+      caretOffset = 0;
+    } else {
+      const exitSpan = document.createElement("span");
+      exitSpan.setAttribute("data-inline-exit", "true");
+      afterNode = document.createTextNode("\u200b");
+      exitSpan.append(afterNode);
+      parentNode.insertBefore(exitSpan, anchorNode);
+      caretOffset = 1;
+    }
     parentNode.removeChild(anchorNode);
 
     const range = document.createRange();
-    range.setStart(afterNode, afterCaret ? 0 : 1);
+    range.setStart(afterNode, caretOffset);
     range.collapse(true);
     selection.removeAllRanges();
     selection.addRange(range);

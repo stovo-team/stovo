@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  applyInlineMarkdownShortcutAtCaret,
   applyRichInlineFormatInDom,
   composerHtmlToMarkdown,
   indentListItemInDom,
@@ -133,5 +134,49 @@ describe("composerMarkdownEditor", () => {
     expect(selection?.anchorOffset).toBe(0);
 
     root.remove();
+  });
+
+  it("places caret in an isolated exit span after closing an inline shortcut so subsequent typing and tags do not bleed", () => {
+    const cases: Array<{ input: string; tag: string; expectedMd: string }> = [
+      { input: "*hello*", tag: "EM", expectedMd: "_hello_ plain" },
+      { input: "**hello**", tag: "STRONG", expectedMd: "**hello** plain" },
+      { input: "__hello__", tag: "U", expectedMd: "__hello__ plain" },
+      { input: "~~hello~~", tag: "S", expectedMd: "~~hello~~ plain" },
+      { input: "`hello`", tag: "CODE", expectedMd: "`hello` plain" },
+      { input: "||hello||", tag: "SPAN", expectedMd: "||hello|| plain" }
+    ];
+
+    for (const { input, tag, expectedMd } of cases) {
+      const root = document.createElement("div");
+      root.contentEditable = "true";
+      const p = document.createElement("p");
+      const textNode = document.createTextNode(input);
+      p.append(textNode);
+      root.append(p);
+      document.body.appendChild(root);
+
+      const selection = window.getSelection();
+      const range = document.createRange();
+      range.setStart(textNode, input.length);
+      range.collapse(true);
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+
+      expect(applyInlineMarkdownShortcutAtCaret(root)).toBe(true);
+
+      const anchor = selection?.anchorNode;
+      expect(anchor?.nodeType).toBe(Node.TEXT_NODE);
+      // Caret must be inside an isolated <span> exit wrapper, not a bare text node sibling
+      const exitSpan = anchor?.parentElement;
+      expect(exitSpan?.tagName).toBe("SPAN");
+      expect(exitSpan?.getAttribute("data-inline-exit")).toBe("true");
+      expect(exitSpan?.closest(tag === "SPAN" ? "[data-spoiler]" : tag.toLowerCase())).toBeNull();
+
+      // Simulate typing plain text at the caret
+      anchor!.textContent = (anchor!.textContent ?? "") + " plain";
+      expect(composerHtmlToMarkdown(root)).toBe(expectedMd);
+
+      root.remove();
+    }
   });
 });
