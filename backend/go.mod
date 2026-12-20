@@ -17,7 +17,7 @@ require (
 	github.com/mark3labs/mcp-go v1.9.0
 	github.com/minio/minio-go/v7 v7.4.1
 	github.com/redis/go-redis/v9 v9.24.1
-	golang.org/x/crypto v0.61.0
+	golang.org/x/crypto v0.62.0
 	google.golang.org/api v0.319.0
 	gopkg.in/yaml.v3 v3.0.1
 )
