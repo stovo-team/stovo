@@ -1443,6 +1443,7 @@
   --epr-picker-border-color: transparent;
   --epr-shadow: none;
   --epr-horizontal-padding: 4px;
+  --epr-category-navigation-button-size: 28px;
   background: var(--chat-popup-surface);
   border: 0;
   border-radius: var(--radius-panel);
@@ -1517,11 +1518,11 @@
   border-bottom: 0;
   box-sizing: border-box;
   display: flex;
-  gap: 4px;
-  justify-content: flex-start;
+  gap: 2px;
+  justify-content: space-between;
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  padding: 6px 1px 6px 4px;
+  padding: 6px 6px;
 }
 
 .emoji-picker .epr-cat-btn {
@@ -1542,8 +1543,8 @@
 }
 
 .emoji-picker .epr-cat-btn.epr-active {
-  background-color: color-mix(in oklab, var(--accent-soft) 92%, transparent);
-  color: var(--accent-primary);
+  background-color: color-mix(in oklab, var(--accent-primary) 16%, transparent);
+  color: var(--accent-primary) !important;
 }
 
 .voice-live-call-banner {
