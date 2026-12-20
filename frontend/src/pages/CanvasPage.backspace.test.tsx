@@ -114,3 +114,24 @@ it("removes a trailing empty paragraph on Backspace and places caret on the firs
   expect(window.getSelection()?.isCollapsed).toBe(true);
   expect(editor.firstElementChild?.contains(window.getSelection()?.anchorNode ?? null)).toBe(true);
 });
+
+it("clears all selected content on Backspace when Ctrl+A selects inner text nodes", async () => {
+  const editor = await mountEditor();
+  editor.innerHTML = '<h1 class="message-heading message-heading-1">Title</h1><p>Body</p>';
+  const firstText = editor.firstElementChild!.firstChild!;
+  const lastText = editor.lastElementChild!.firstChild!;
+  const selection = window.getSelection();
+  const range = document.createRange();
+  range.setStart(firstText, 0);
+  range.setEnd(lastText, lastText.textContent!.length);
+  selection?.removeAllRanges();
+  selection?.addRange(range);
+
+  await act(async () => {
+    editor.dispatchEvent(new KeyboardEvent("keydown", { key: "Backspace", bubbles: true, cancelable: true }));
+  });
+
+  expect(editor.innerHTML).toBe("<p><br></p>");
+  expect(window.getSelection()?.isCollapsed).toBe(true);
+  expect(window.getSelection()?.anchorNode?.nodeName).toBe("P");
+});

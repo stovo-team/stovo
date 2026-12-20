@@ -72,12 +72,14 @@ function isFullEditorSelection(editor: HTMLElement): boolean {
   if (!selection || selection.rangeCount === 0 || selection.isCollapsed) return false;
   const range = selection.getRangeAt(0);
   if (!editor.contains(range.commonAncestorContainer)) return false;
-  const fullRange = window.document.createRange();
-  fullRange.selectNodeContents(editor);
-  return (
-    range.compareBoundaryPoints(Range.START_TO_START, fullRange) <= 0 &&
-    range.compareBoundaryPoints(Range.END_TO_END, fullRange) >= 0
-  );
+  const prefix = window.document.createRange();
+  prefix.selectNodeContents(editor);
+  prefix.setEnd(range.startContainer, range.startOffset);
+  if (prefix.toString().replace(/\u200b/g, "") !== "") return false;
+  const suffix = window.document.createRange();
+  suffix.selectNodeContents(editor);
+  suffix.setStart(range.endContainer, range.endOffset);
+  return suffix.toString().replace(/\u200b/g, "") === "";
 }
 
 function isCaretAtStartOf(element: HTMLElement): boolean {
