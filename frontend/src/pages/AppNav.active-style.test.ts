@@ -27,7 +27,7 @@ describe("desktop app navigation active state", () => {
 
   it("uses rounded outline Lucide icons for all nav destinations", () => {
     expect(appNav).toContain(
-      'import { CalendarDays, Folder, LogOut, MessageCircle, Settings, ShieldCheck } from "lucide-react";'
+      'import { Activity, CalendarDays, Folder, LogOut, MessageCircle, Settings, ShieldCheck } from "lucide-react";'
     );
     expect(appNav).toContain("<MessageCircle aria-hidden={true} />");
     expect(appNav).toContain("<Folder aria-hidden={true} />");
