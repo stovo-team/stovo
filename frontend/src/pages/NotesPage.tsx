@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CheckSquare, FileText, Plus, Search } from "lucide-react";
+import { CheckSquare, ChevronDown, FileText, Plus, Search } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { Canvas, createCanvas, getStorageCanvases } from "../api/canvas";
 import { Checklist, createChecklist, getStorageChecklists } from "../api/checklist";
@@ -225,7 +225,8 @@ export default function NotesPage() {
                 disabled={creatingKind !== null}
                 onClick={() => setCreateMenuOpen((open) => !open)}
               >
-                <Plus size={18} aria-hidden={true} />
+                <Plus size={20} aria-hidden={true} />
+                <ChevronDown size={16} aria-hidden={true} />
               </button>
               {createMenuOpen && (
                 <div className="notes-create-menu" role="menu">
