@@ -55,6 +55,26 @@ it("opens an editable draft before creation resolves and preserves pending edits
   expect(doc.getArray("blocks").length).toBe(1);
   doc.destroy();
 });
+it("keeps the caret in a newly created empty list item after Markdown rerender", async () => {
+  mocks.create.mockReturnValue(new Promise(() => undefined));
+  mocks.navigate.mockImplementation((path: string) => { mocks.canvasId = path.split("/").at(-1)!; });
+  createCanvasAndOpen("token", { id: "chat", familyId: "family" }, "owner", mocks.navigate);
+  await mount();
+  const editor = container.querySelector<HTMLDivElement>('[contenteditable="true"]')!;
+  editor.focus();
+  editor.innerHTML = "<ul><li>First</li><li><br></li></ul>";
+  const emptyItem = editor.querySelectorAll("li")[1];
+  const selection = window.getSelection()!;
+  const range = document.createRange();
+  range.setStart(emptyItem, 0);
+  range.collapse(true);
+  selection.removeAllRanges();
+  selection.addRange(range);
+  await act(async () => { editor.dispatchEvent(new InputEvent("input", { bubbles: true })); });
+  const anchor = window.getSelection()?.anchorNode;
+  const anchorElement = anchor?.nodeType === Node.ELEMENT_NODE ? anchor as Element : anchor?.parentElement;
+  expect(anchorElement?.closest("li")).toBe(editor.querySelectorAll("li")[1]);
+});
 it("retains an editable draft after creation fails and can retry without losing text", async () => {
   mocks.create.mockRejectedValueOnce(new Error("Offline")).mockResolvedValueOnce(saved); mocks.append.mockResolvedValue({});
   mocks.navigate.mockImplementation((path: string) => { mocks.canvasId = path.split("/").at(-1)!; });

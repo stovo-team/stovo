@@ -79,6 +79,46 @@ function markdownCaretOffset(editor: HTMLElement): number | null {
   return renderedPrefix.textContent?.length ?? 0;
 }
 
+type EditorCaret = { path: number[]; offset: number } | null;
+
+function editorCaret(editor: HTMLElement): EditorCaret {
+  const selection = window.getSelection();
+  if (!selection || selection.rangeCount === 0 || !selection.isCollapsed || !editor.contains(selection.anchorNode)) return null;
+  const path: number[] = [];
+  let node: Node = selection.anchorNode!;
+  while (node !== editor) {
+    const parent = node.parentNode;
+    if (!parent) return null;
+    path.unshift(Array.prototype.indexOf.call(parent.childNodes, node) as number);
+    node = parent;
+  }
+  return { path, offset: selection.anchorOffset };
+}
+
+function restoreEditorCaret(editor: HTMLElement, caret: EditorCaret, markdownOffset: number | null) {
+  if (caret) {
+    let node: Node = editor;
+    for (const index of caret.path) {
+      const child = node.childNodes[index];
+      if (!child) { node = editor; break; }
+      node = child;
+    }
+    if (node !== editor) {
+      const selection = window.getSelection();
+      if (selection) {
+        const range = document.createRange();
+        const maxOffset = node.nodeType === Node.TEXT_NODE ? node.textContent?.length ?? 0 : node.childNodes.length;
+        range.setStart(node, Math.min(caret.offset, maxOffset));
+        range.collapse(true);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        return;
+      }
+    }
+  }
+  restoreMarkdownCaret(editor, markdownOffset);
+}
+
 function restoreMarkdownCaret(editor: HTMLElement, offset: number | null) {
   const selection = window.getSelection();
   if (!selection) return;
@@ -166,9 +206,10 @@ function MarkdownBlock({ record }: { record: Y.Map<unknown> }) {
       replaceWithHeading(block, heading[1].length, heading[2]);
     }
     const next = composerHtmlToMarkdown(editor);
+    const caret = editorCaret(editor);
     const caretOffset = markdownCaretOffset(editor);
     editor.innerHTML = markdownToComposerHtml(next);
-    restoreMarkdownCaret(editor, caretOffset);
+    restoreEditorCaret(editor, caret, caretOffset);
     text.doc?.transact(() => { text.delete(0, text.length); text.insert(0, next); });
   };
 
