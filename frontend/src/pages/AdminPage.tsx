@@ -38,12 +38,6 @@ export default function AdminPage() {
       title: strings.admin.hub.appearance,
       description: strings.admin.hub.appearanceDesc,
     }] : []),
-    ...(can("manage_integrations") ? [{
-      to: "/app/admin/mcp",
-      icon: "smart_toy",
-      title: strings.admin.hub.mcp,
-      description: strings.admin.hub.mcpDesc,
-    }] : []),
     ...(can("manage_integrations") || can("manage_server") ? [{
       to: "/app/admin/insight",
       icon: "insights",

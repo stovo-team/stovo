@@ -104,7 +104,6 @@ describe("AdminPage defaults navigation", () => {
       "/app/admin/defaults",
       "/app/admin/roles",
       "/app/admin/appearance",
-      "/app/admin/mcp",
       "/app/admin/insight",
       "true",
       "/app/admin/plugins"
@@ -119,7 +118,6 @@ describe("AdminPage defaults navigation", () => {
     expect(tabs.map((tab) => tab.getAttribute("href"))).toEqual([
       "/app/admin/members",
       "/app/admin/roles",
-      "/app/admin/mcp",
       "/app/admin/insight"
     ]);
   });

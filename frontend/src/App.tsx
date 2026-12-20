@@ -26,6 +26,7 @@ import ChatsPage from "./pages/ChatsPage";
 import FilesPage from "./pages/FilesPage";
 import FeedPage from "./pages/FeedPage";
 import NotesPage from "./pages/NotesPage";
+import Ledge9Page from "./pages/Ledge9Page";
 import InvitePage from "./pages/InvitePage";
 import GuestMeetingPage from "./pages/GuestMeetingPage";
 import LoginPage from "./pages/LoginPage";
@@ -157,6 +158,14 @@ function ClusterRoutes() {
           </RequireAuth>
         }
       />
+      <Route
+        path="/app/ledge9"
+        element={
+          <RequireAuth>
+            <Ledge9Page />
+          </RequireAuth>
+        }
+      />
       <Route path="/app/canvas/:canvasId" element={<RequireAuth><CanvasPage /></RequireAuth>} />
       <Route path="/app/checklist/:checklistId" element={<RequireAuth><ChecklistPage /></RequireAuth>} />
       <Route
@@ -209,11 +218,7 @@ function ClusterRoutes() {
       />
       <Route
         path="/app/admin/mcp"
-        element={
-          <RequireAuth>
-            <AdminMcpPage />
-          </RequireAuth>
-        }
+        element={<Navigate to={`${prefix}/app/ledge9?tab=agents`} replace />}
       />
       <Route
         path="/app/admin/insight"

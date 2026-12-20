@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { Activity, CalendarDays, Folder, LogOut, MessageCircle, NotebookPen, Settings, ShieldCheck } from "lucide-react";
+import { Activity, CalendarDays, Folder, LogOut, MessageCircle, NotebookPen, Settings, ShieldCheck, Sparkles } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { Family } from "../api/family";
 import { RealAvatar } from "../features/chats/sidebar/RealAvatar";
@@ -161,6 +161,10 @@ export default function AppNav({
             <span>{strings.nav.notes}</span>
           </NavLink>
         )}
+        <NavLink to={`${prefix}/app/ledge9`} title={strings.nav.ledge9} aria-label={strings.nav.ledge9} onClick={preventActiveTabNavigation}>
+          <Sparkles aria-hidden={true} />
+          <span>{strings.nav.ledge9}</span>
+        </NavLink>
         {showStorage && (
           <NavLink to={`${prefix}/app/files`} title={strings.nav.storage} aria-label={strings.nav.storage} onClick={preventActiveTabNavigation}>
             <Folder aria-hidden={true} />
