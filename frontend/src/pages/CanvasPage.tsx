@@ -11,7 +11,16 @@ import { getChats } from "../api/chats";
 import { ForwardChatDialog } from "../features/chats/conversation/MessageDialogs";
 import { BackButton } from "../components/BackButton";
 import { useStrings } from "../i18n/LanguageContext";
-import { applyInlineMarkdownShortcutAtCaret, composerHtmlToMarkdown, markdownToComposerHtml } from "../features/chats/composer/composerMarkdownEditor";
+import {
+  applyInlineMarkdownShortcutAtCaret,
+  composerHtmlToMarkdown,
+  currentListItem,
+  ensureCurrentLineBlock,
+  indentListItemInDom,
+  markdownToComposerHtml,
+  moveCaretToEnd,
+  splitListItemAtCaret
+} from "../features/chats/composer/composerMarkdownEditor";
 
 const Excalidraw = lazy(() => import("../components/CanvasWhiteboardEditor"));
 
@@ -40,113 +49,80 @@ function createBlock(kind: BlockKind, markdownContent = ""): Y.Map<unknown> {
   return record;
 }
 
-function moveCursorToEnd(element: HTMLElement) {
+function moveCaretToStart(element: HTMLElement) {
   const selection = window.getSelection();
   if (!selection) return;
-  const range = document.createRange();
-  range.selectNodeContents(element);
-  range.collapse(false);
+  const range = window.document.createRange();
+  if (element.firstChild && element.firstChild.nodeType === Node.TEXT_NODE) {
+    range.setStart(element.firstChild, 0);
+  } else {
+    range.setStart(element, 0);
+  }
+  range.collapse(true);
   selection.removeAllRanges();
   selection.addRange(range);
 }
 
-function currentEditorBlock(editor: HTMLDivElement) {
-  const node = window.getSelection()?.anchorNode;
-  let element = node?.nodeType === Node.ELEMENT_NODE ? node as HTMLElement : node?.parentElement ?? null;
-  while (element && element.parentElement !== editor) element = element.parentElement;
-  return element?.parentElement === editor ? element : null;
+function isCaretAtStartOf(element: HTMLElement): boolean {
+  const selection = window.getSelection();
+  if (!selection || selection.rangeCount === 0 || !selection.isCollapsed) return false;
+  const range = selection.getRangeAt(0);
+  if (!element.contains(range.startContainer)) return false;
+  const prefix = window.document.createRange();
+  prefix.selectNodeContents(element);
+  prefix.setEnd(range.startContainer, range.startOffset);
+  return prefix.toString().replace(/\u200b/g, "") === "";
+}
+
+function exitListItemToParagraph(li: HTMLLIElement, preserveContent: boolean) {
+  const parentList = li.parentElement;
+  if (!parentList) return;
+  const p = window.document.createElement("p");
+  if (preserveContent) {
+    const sublists: HTMLElement[] = [];
+    for (const child of Array.from(li.childNodes)) {
+      if (child.nodeType === Node.ELEMENT_NODE && ((child as HTMLElement).tagName === "UL" || (child as HTMLElement).tagName === "OL")) {
+        sublists.push(child as HTMLElement);
+      } else {
+        p.append(child);
+      }
+    }
+    if (!(p.textContent ?? "").replace(/\u200b/g, "") && !p.querySelector("br")) {
+      p.append(window.document.createElement("br"));
+    }
+    for (const sublist of sublists) li.append(sublist);
+  } else {
+    p.append(window.document.createElement("br"));
+  }
+
+  const children = Array.from(parentList.children);
+  const index = children.indexOf(li);
+  if (children.length === 1) {
+    parentList.replaceWith(p);
+  } else if (index === 0) {
+    li.remove();
+    parentList.insertAdjacentElement("beforebegin", p);
+  } else if (index === children.length - 1) {
+    li.remove();
+    parentList.insertAdjacentElement("afterend", p);
+  } else {
+    const trailingList = window.document.createElement(parentList.tagName.toLowerCase());
+    trailingList.className = parentList.className;
+    for (const sibling of children.slice(index + 1)) trailingList.append(sibling);
+    li.remove();
+    parentList.insertAdjacentElement("afterend", p);
+    p.insertAdjacentElement("afterend", trailingList);
+  }
+  moveCaretToStart(p);
 }
 
 function replaceWithHeading(block: HTMLElement, level: number, content: string) {
-  const replacement = document.createElement(`h${level}`);
+  const replacement = window.document.createElement(`h${level}`);
+  replacement.className = `message-heading message-heading-${level}`;
   replacement.textContent = content;
-  if (!content) replacement.append(document.createElement("br"));
+  if (!content) replacement.append(window.document.createElement("br"));
   block.replaceWith(replacement);
-  moveCursorToEnd(replacement);
-}
-
-function markdownCaretOffset(editor: HTMLElement): number | null {
-  const selection = window.getSelection();
-  if (!selection || selection.rangeCount === 0 || !selection.isCollapsed || !editor.contains(selection.anchorNode)) return null;
-  const prefix = document.createRange();
-  prefix.selectNodeContents(editor);
-  prefix.setEnd(selection.anchorNode!, selection.anchorOffset);
-  const partial = document.createElement("div");
-  partial.append(prefix.cloneContents());
-  const partialMarkdown = composerHtmlToMarkdown(partial);
-  const renderedPrefix = document.createElement("div");
-  renderedPrefix.innerHTML = markdownToComposerHtml(partialMarkdown);
-  return renderedPrefix.textContent?.length ?? 0;
-}
-
-type EditorCaret = { path: number[]; offset: number } | null;
-
-function editorCaret(editor: HTMLElement): EditorCaret {
-  const selection = window.getSelection();
-  if (!selection || selection.rangeCount === 0 || !selection.isCollapsed || !editor.contains(selection.anchorNode)) return null;
-  const path: number[] = [];
-  let node: Node = selection.anchorNode!;
-  while (node !== editor) {
-    const parent = node.parentNode;
-    if (!parent) return null;
-    path.unshift(Array.prototype.indexOf.call(parent.childNodes, node) as number);
-    node = parent;
-  }
-  return { path, offset: selection.anchorOffset };
-}
-
-function restoreEditorCaret(editor: HTMLElement, caret: EditorCaret, markdownOffset: number | null) {
-  if (caret) {
-    let node: Node = editor;
-    for (const index of caret.path) {
-      const child = node.childNodes[index];
-      if (!child) { node = editor; break; }
-      node = child;
-    }
-    if (node !== editor) {
-      const selection = window.getSelection();
-      if (selection) {
-        const range = document.createRange();
-        const maxOffset = node.nodeType === Node.TEXT_NODE ? node.textContent?.length ?? 0 : node.childNodes.length;
-        range.setStart(node, Math.min(caret.offset, maxOffset));
-        range.collapse(true);
-        selection.removeAllRanges();
-        selection.addRange(range);
-        return;
-      }
-    }
-  }
-  restoreMarkdownCaret(editor, markdownOffset);
-}
-
-function restoreMarkdownCaret(editor: HTMLElement, offset: number | null) {
-  const selection = window.getSelection();
-  if (!selection) return;
-  const range = document.createRange();
-  if (offset === null) {
-    range.selectNodeContents(editor);
-    range.collapse(false);
-  } else {
-    const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
-    let remaining = offset;
-    let node = walker.nextNode();
-    while (node) {
-      const length = node.textContent?.length ?? 0;
-      if (remaining <= length) {
-        range.setStart(node, remaining);
-        range.collapse(true);
-        selection.removeAllRanges();
-        selection.addRange(range);
-        return;
-      }
-      remaining -= length;
-      node = walker.nextNode();
-    }
-    range.selectNodeContents(editor);
-    range.collapse(false);
-  }
-  selection.removeAllRanges();
-  selection.addRange(range);
+  moveCaretToEnd(replacement);
 }
 
 function MarkdownBlock({ record }: { record: Y.Map<unknown> }) {
@@ -154,6 +130,7 @@ function MarkdownBlock({ record }: { record: Y.Map<unknown> }) {
   const text = record.get("content") as Y.Text;
   const [value, setValue] = useState(() => text?.toString() ?? "");
   const editorRef = useRef<HTMLDivElement | null>(null);
+  const lastSavedRef = useRef<string>(value);
 
   useEffect(() => {
     const update = () => setValue(text?.toString() ?? "");
@@ -163,54 +140,209 @@ function MarkdownBlock({ record }: { record: Y.Map<unknown> }) {
 
   useLayoutEffect(() => {
     const editor = editorRef.current;
-    if (!editor || document.activeElement === editor) return;
+    if (!editor) return;
+    if (value === lastSavedRef.current && editor.innerHTML !== "") return;
+    lastSavedRef.current = value;
     editor.innerHTML = markdownToComposerHtml(value);
   }, [value]);
 
   const saveEditor = (editor: HTMLDivElement) => {
     const next = composerHtmlToMarkdown(editor);
+    lastSavedRef.current = next;
     text.doc?.transact(() => { text.delete(0, text.length); text.insert(0, next); });
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== " " || event.nativeEvent.isComposing) return;
     const editor = event.currentTarget;
-    const block = currentEditorBlock(editor);
-    if (!block || !["P", "DIV"].includes(block.tagName)) return;
-    const textBeforeSpace = block.textContent ?? "";
-    const heading = /^(#{1,6})$/u.exec(textBeforeSpace);
-    if (heading) {
-      event.preventDefault();
-      replaceWithHeading(block, heading[1].length, "");
-      saveEditor(editor);
+
+    if (event.key === "Tab" && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      if (currentListItem(editor)) {
+        event.preventDefault();
+        if (indentListItemInDom(editor, event.shiftKey)) saveEditor(editor);
+      }
       return;
     }
-    if (/^[-*+]$/u.test(textBeforeSpace)) {
-      event.preventDefault();
-      const list = document.createElement("ul");
-      const item = document.createElement("li");
-      item.append(document.createElement("br"));
-      list.append(item);
-      block.replaceWith(list);
-      moveCursorToEnd(item);
-      saveEditor(editor);
+
+    if (event.key === " " && !event.nativeEvent.isComposing) {
+      const block = ensureCurrentLineBlock(editor);
+      if (block && ["P", "DIV"].includes(block.tagName)) {
+        const textBeforeSpace = (block.textContent ?? "").replace(/\u200b/g, "");
+        const heading = /^(#{1,6})$/u.exec(textBeforeSpace);
+        if (heading) {
+          event.preventDefault();
+          replaceWithHeading(block, heading[1].length, "");
+          saveEditor(editor);
+          return;
+        }
+        if (/^[-*+]$/u.test(textBeforeSpace)) {
+          event.preventDefault();
+          const list = window.document.createElement("ul");
+          list.className = "message-list message-list-unordered";
+          const item = window.document.createElement("li");
+          item.className = "message-list-item";
+          item.append(window.document.createElement("br"));
+          list.append(item);
+          block.replaceWith(list);
+          moveCaretToEnd(item);
+          saveEditor(editor);
+          return;
+        }
+        if (/^1[.)]$/u.test(textBeforeSpace)) {
+          event.preventDefault();
+          const list = window.document.createElement("ol");
+          list.className = "message-list message-list-ordered";
+          const item = window.document.createElement("li");
+          item.className = "message-list-item";
+          item.append(window.document.createElement("br"));
+          list.append(item);
+          block.replaceWith(list);
+          moveCaretToEnd(item);
+          saveEditor(editor);
+          return;
+        }
+        if (textBeforeSpace === ">") {
+          event.preventDefault();
+          const quote = window.document.createElement("blockquote");
+          quote.className = "message-quote";
+          quote.append(window.document.createElement("br"));
+          block.replaceWith(quote);
+          moveCaretToEnd(quote);
+          saveEditor(editor);
+          return;
+        }
+      }
+      const li = currentListItem(editor);
+      if (li && li.dataset.task !== "true") {
+        const liText = (li.textContent ?? "").replace(/\u200b/g, "");
+        if (liText === "[ ]" || liText === "[x]" || liText === "[X]") {
+          event.preventDefault();
+          li.dataset.task = "true";
+          li.dataset.checked = liText.toLowerCase() === "[x]" ? "true" : "false";
+          li.className = "message-list-item message-task-item";
+          li.textContent = "";
+          li.append(window.document.createElement("br"));
+          moveCaretToEnd(li);
+          saveEditor(editor);
+        }
+      }
+      return;
+    }
+
+    if (event.key === "Enter" && !event.nativeEvent.isComposing && !event.shiftKey && !event.ctrlKey && !event.metaKey) {
+      const block = ensureCurrentLineBlock(editor);
+      if (block && ["P", "DIV"].includes(block.tagName)) {
+        const fenceMatch = /^```([a-zA-Z0-9_+-]*)$/u.exec((block.textContent ?? "").replace(/\u200b/g, "").trim());
+        if (fenceMatch) {
+          event.preventDefault();
+          const pre = window.document.createElement("pre");
+          pre.className = "message-code-block";
+          if (fenceMatch[1]) pre.dataset.language = fenceMatch[1];
+          const code = window.document.createElement("code");
+          code.append(window.document.createElement("br"));
+          pre.append(code);
+          block.replaceWith(pre);
+          moveCaretToEnd(code);
+          saveEditor(editor);
+          return;
+        }
+      }
+
+      if (block && block.tagName === "PRE") {
+        event.preventDefault();
+        const selection = window.getSelection();
+        if (selection && selection.rangeCount > 0) {
+          const range = selection.getRangeAt(0);
+          range.deleteContents();
+          const newlineNode = window.document.createTextNode("\n");
+          range.insertNode(newlineNode);
+          range.setStartAfter(newlineNode);
+          range.collapse(true);
+          selection.removeAllRanges();
+          selection.addRange(range);
+        }
+        saveEditor(editor);
+        return;
+      }
+
+      if (block && /^H[1-6]$/.test(block.tagName)) {
+        const selection = window.getSelection();
+        if (selection && selection.rangeCount > 0 && block.contains(selection.anchorNode)) {
+          event.preventDefault();
+          const range = selection.getRangeAt(0);
+          const tailRange = window.document.createRange();
+          tailRange.setStart(range.endContainer, range.endOffset);
+          tailRange.setEnd(block, block.childNodes.length);
+          const trailing = tailRange.extractContents();
+          const p = window.document.createElement("p");
+          p.append(trailing);
+          if (!(p.textContent ?? "").replace(/\u200b/g, "") && !p.querySelector("br")) {
+            p.append(window.document.createElement("br"));
+          }
+          if (!(block.textContent ?? "").replace(/\u200b/g, "") && !block.querySelector("br")) {
+            block.append(window.document.createElement("br"));
+          }
+          block.insertAdjacentElement("afterend", p);
+          moveCaretToStart(p);
+          saveEditor(editor);
+          return;
+        }
+      }
+
+      const li = currentListItem(editor);
+      if (li) {
+        const liText = (li.textContent ?? "").replace(/\u200b/g, "").trim();
+        const hasSublist = Boolean(li.querySelector("ul, ol"));
+        event.preventDefault();
+        if (!liText && !hasSublist) {
+          if (!indentListItemInDom(editor, true)) {
+            exitListItemToParagraph(li, false);
+          }
+          saveEditor(editor);
+          return;
+        }
+        if (splitListItemAtCaret(editor, li)) {
+          saveEditor(editor);
+        }
+        return;
+      }
+      return;
+    }
+
+    if (event.key === "Backspace" && !event.nativeEvent.isComposing && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      const li = currentListItem(editor);
+      if (li && isCaretAtStartOf(li)) {
+        event.preventDefault();
+        if (!indentListItemInDom(editor, true)) {
+          exitListItemToParagraph(li, true);
+        }
+        saveEditor(editor);
+        return;
+      }
+
+      const block = ensureCurrentLineBlock(editor);
+      if (block && (/^H[1-6]$/.test(block.tagName) || block.tagName === "BLOCKQUOTE") && isCaretAtStartOf(block)) {
+        event.preventDefault();
+        const p = window.document.createElement("p");
+        while (block.firstChild) p.append(block.firstChild);
+        if (!(p.textContent ?? "").replace(/\u200b/g, "") && !p.querySelector("br")) {
+          p.append(window.document.createElement("br"));
+        }
+        block.replaceWith(p);
+        moveCaretToStart(p);
+        saveEditor(editor);
+      }
     }
   };
 
   const handleInput = (event: React.FormEvent<HTMLDivElement>) => {
     const editor = event.currentTarget;
     applyInlineMarkdownShortcutAtCaret(editor);
-    const block = currentEditorBlock(editor);
-    const heading = block && /^(#{1,6})\s+(.*)$/u.exec(block.textContent ?? "");
+    const block = ensureCurrentLineBlock(editor);
+    const heading = block && /^(#{1,6})\s+(.*)$/u.exec((block.textContent ?? "").replace(/\u200b/g, ""));
     if (block && heading && ["P", "DIV"].includes(block.tagName)) {
       replaceWithHeading(block, heading[1].length, heading[2]);
     }
-    const next = composerHtmlToMarkdown(editor);
-    const caret = editorCaret(editor);
-    const caretOffset = markdownCaretOffset(editor);
-    editor.innerHTML = markdownToComposerHtml(next);
-    restoreEditorCaret(editor, caret, caretOffset);
-    text.doc?.transact(() => { text.delete(0, text.length); text.insert(0, next); });
+    saveEditor(editor);
   };
 
   if (!text) return null;
@@ -280,6 +412,8 @@ export default function CanvasPage() {
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState("");
   const [chats, setChats] = useState<Chat[]>([]);
+  const workspaceRef = useRef<HTMLDivElement | null>(null);
+  const titleEditActiveRef = useRef(false);
   useEffect(() => {
     if (!accessToken || !shareOpen) return;
     void getChats(accessToken).then(setChats).catch(() => undefined);
@@ -290,10 +424,34 @@ export default function CanvasPage() {
     document?.transact(() => document.getArray<Y.Map<unknown>>("blocks").push([createBlock("whiteboard")]));
     setInsertOpen(false);
   };
-  const saveTitle = async () => {
+  const startTitleEdit = () => {
+    if (!canvas?.canManage) return;
+    setTitleDraft(canvas.title);
+    titleEditActiveRef.current = true;
+    setIsEditingTitle(true);
+  };
+  const focusBodyTopLine = () => {
+    const editor = workspaceRef.current?.querySelector<HTMLDivElement>(".canvas-markdown-editor");
+    if (!editor) return;
+    editor.focus();
+    const first = editor.firstElementChild as HTMLElement | null;
+    if (first && first.tagName === "P" && !(first.textContent ?? "").replace(/\u200b/g, "").trim()) {
+      moveCaretToStart(first);
+      return;
+    }
+    const p = window.document.createElement("p");
+    p.append(window.document.createElement("br"));
+    editor.prepend(p);
+    moveCaretToStart(p);
+    editor.dispatchEvent(new InputEvent("input", { bubbles: true }));
+  };
+  const saveTitle = async (focusBody = false) => {
+    if (!titleEditActiveRef.current) return;
+    titleEditActiveRef.current = false;
+    setIsEditingTitle(false);
+    if (focusBody) focusBodyTopLine();
     if (!canvas || !accessToken) return;
     const title = titleDraft.trim();
-    setIsEditingTitle(false);
     if (!title || title === canvas.title) return;
     setCanvas(await renameCanvas(accessToken, canvas.id, title));
   };
@@ -323,8 +481,8 @@ export default function CanvasPage() {
       <header className="canvas-page-header">
         <BackButton ariaLabel={copy.back} title={copy.back} onClick={() => navigate(-1)} />
         <div className="canvas-title-group">
-          {isEditingTitle ? <input className="canvas-title-input" aria-label={copy.canvasName} autoFocus maxLength={160} value={titleDraft} onChange={(event) => setTitleDraft(event.target.value)} onBlur={() => void saveTitle()} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void saveTitle(); } if (event.key === "Escape") { setIsEditingTitle(false); } }} /> : <h1>{canvas.title}</h1>}
-          {canvas.canManage && !isEditingTitle && <button type="button" className="canvas-title-edit" aria-label={copy.editCanvasName} title={copy.editCanvasName} onClick={() => { setTitleDraft(canvas.title); setIsEditingTitle(true); }}><Pencil size={13} /></button>}
+          {isEditingTitle ? <input className="canvas-title-input" aria-label={copy.canvasName} autoFocus maxLength={160} value={titleDraft} onChange={(event) => setTitleDraft(event.target.value)} onBlur={() => void saveTitle()} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void saveTitle(true); } if (event.key === "Escape") { titleEditActiveRef.current = false; setIsEditingTitle(false); } }} /> : <h1 onClick={startTitleEdit}>{canvas.title}</h1>}
+          {canvas.canManage && !isEditingTitle && <button type="button" className="canvas-title-edit" aria-label={copy.editCanvasName} title={copy.editCanvasName} onClick={startTitleEdit}><Pencil size={13} /></button>}
         </div>
         <div className="canvas-page-actions">
           {canvas.canManage && <button type="button" className="canvas-icon-action" aria-label={copy.forwardCanvas} title={copy.forwardCanvas} onClick={() => { setForwardChatIds([]); setShareOpen((current) => !current); }}><Forward size={18} /></button>}
@@ -335,7 +493,7 @@ export default function CanvasPage() {
         </div>
       </header>
       {shareOpen && canvas.canManage && <ForwardChatDialog title={copy.forwardCanvas} accessToken={accessToken} currentUserId={currentUser?.id} chats={chats} selectedChatIds={forwardChatIds} onToggle={toggleForwardChat} onForward={() => void forwardCanvas()} onClose={() => { setForwardChatIds([]); setShareOpen(false); }} />}
-      <div className="canvas-workspace">
+      <div ref={workspaceRef} className="canvas-workspace">
         {(draftError || error) && <p role="alert">{draftError || error} {draftError && retryDraft && <button type="button" data-canvas-retry onClick={retryDraft}>{strings.audioPlayer.retry}</button>}</p>}
         {!document && <p role="status">{copy.openingCanvas}</p>}
         {blocks.map((block) => block.kind === "markdown" ? <MarkdownBlock key={block.id} record={block.record} /> : <WhiteboardBlock key={block.id} record={block.record} />)}

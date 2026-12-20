@@ -2,8 +2,8 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import * as Y from "yjs";
-const mocks = vi.hoisted(() => ({ create: vi.fn(), append: vi.fn(), getCanvas: vi.fn(), getDocument: vi.fn(), navigate: vi.fn(), canvasId: "unopened" }));
-vi.mock("../api/canvas", () => ({ createCanvas: mocks.create, getCanvas: mocks.getCanvas, getCanvasDocument: mocks.getDocument, appendCanvasDocumentUpdate: mocks.append, renameCanvas: vi.fn(), linkCanvas: vi.fn() }));
+const mocks = vi.hoisted(() => ({ create: vi.fn(), append: vi.fn(), getCanvas: vi.fn(), getDocument: vi.fn(), rename: vi.fn(), navigate: vi.fn(), canvasId: "unopened" }));
+vi.mock("../api/canvas", () => ({ createCanvas: mocks.create, getCanvas: mocks.getCanvas, getCanvasDocument: mocks.getDocument, appendCanvasDocumentUpdate: mocks.append, renameCanvas: mocks.rename, linkCanvas: vi.fn() }));
 vi.mock("@excalidraw/excalidraw", () => ({ Excalidraw: () => null }));
 vi.mock("react-router-dom", () => ({ useParams: () => ({ canvasId: mocks.canvasId }), useNavigate: () => mocks.navigate }));
 vi.mock("socket.io-client", () => ({ io: () => ({ on: vi.fn(), emit: vi.fn(), disconnect: vi.fn() }) }));
@@ -74,6 +74,91 @@ it("keeps the caret in a newly created empty list item after Markdown rerender",
   const anchor = window.getSelection()?.anchorNode;
   const anchorElement = anchor?.nodeType === Node.ELEMENT_NODE ? anchor as Element : anchor?.parentElement;
   expect(anchorElement?.closest("li")).toBe(editor.querySelectorAll("li")[1]);
+});
+it("exits a list on Enter in an empty item and deletes list items on Backspace at item start", async () => {
+  mocks.create.mockReturnValue(new Promise(() => undefined));
+  mocks.navigate.mockImplementation((path: string) => { mocks.canvasId = path.split("/").at(-1)!; });
+  createCanvasAndOpen("token", { id: "chat", familyId: "family" }, "owner", mocks.navigate);
+  await mount();
+  const editor = container.querySelector<HTMLDivElement>('[contenteditable="true"]')!;
+  editor.focus();
+  editor.innerHTML = "<ul><li>First</li><li><br></li></ul>";
+  const emptyItem = editor.querySelectorAll("li")[1];
+  const selection = window.getSelection()!;
+  const range = document.createRange();
+  range.setStart(emptyItem, 0);
+  range.collapse(true);
+  selection.removeAllRanges();
+  selection.addRange(range);
+
+  await act(async () => {
+    editor.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+  });
+  expect(editor.querySelectorAll("li")).toHaveLength(1);
+  expect(editor.querySelector("p")).not.toBeNull();
+  const afterEnterAnchor = window.getSelection()?.anchorNode;
+  const afterEnterEl = afterEnterAnchor?.nodeType === Node.ELEMENT_NODE ? afterEnterAnchor as Element : afterEnterAnchor?.parentElement;
+  expect(afterEnterEl?.closest("p")).toBe(editor.querySelector("p"));
+
+  const firstItem = editor.querySelector("li")!;
+  const bsRange = document.createRange();
+  bsRange.setStart(firstItem.firstChild!, 0);
+  bsRange.collapse(true);
+  selection.removeAllRanges();
+  selection.addRange(bsRange);
+  await act(async () => {
+    editor.dispatchEvent(new KeyboardEvent("keydown", { key: "Backspace", bubbles: true, cancelable: true }));
+  });
+  expect(editor.querySelector("ul")).toBeNull();
+  expect(editor.querySelectorAll("p")[0].textContent).toBe("First");
+});
+it("moves to a new paragraph when pressing Enter inside a heading or the canvas title", async () => {
+  mocks.create.mockResolvedValue(saved);
+  mocks.append.mockResolvedValue({});
+  mocks.getCanvas.mockResolvedValue(saved);
+  mocks.getDocument.mockResolvedValue({ updates: [] });
+  mocks.rename.mockResolvedValue({ ...saved, title: "Renamed Canvas" });
+  mocks.navigate.mockImplementation((path: string) => { mocks.canvasId = path.split("/").at(-1)!; });
+  createCanvasAndOpen("token", { id: "chat", familyId: "family" }, "owner", mocks.navigate);
+  await mount();
+  const editor = container.querySelector<HTMLDivElement>('[contenteditable="true"]')!;
+  editor.focus();
+  editor.innerHTML = "<h1>Section</h1>";
+  const h1 = editor.querySelector("h1")!;
+  const selection = window.getSelection()!;
+  const range = document.createRange();
+  range.setStart(h1.firstChild!, 7);
+  range.collapse(true);
+  selection.removeAllRanges();
+  selection.addRange(range);
+
+  await act(async () => {
+    editor.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+  });
+  const bodyParagraph = editor.querySelector("p");
+  expect(bodyParagraph).not.toBeNull();
+  const headingEnterEl = (window.getSelection()?.anchorNode?.nodeType === Node.ELEMENT_NODE
+    ? window.getSelection()?.anchorNode as Element
+    : window.getSelection()?.anchorNode?.parentElement);
+  expect(headingEnterEl?.closest("p")).toBe(bodyParagraph);
+
+  await act(async () => {
+    container.querySelector<HTMLHeadingElement>("h1")!.click();
+  });
+  const titleInput = container.querySelector<HTMLInputElement>(".canvas-title-input")!;
+  expect(titleInput).not.toBeNull();
+  await act(async () => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    setter.call(titleInput, "Renamed Canvas");
+    titleInput.dispatchEvent(new Event("input", { bubbles: true }));
+    titleInput.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+  });
+  expect(mocks.rename).toHaveBeenCalledWith("token", saved.id, "Renamed Canvas");
+  expect(document.activeElement).toBe(editor);
+  expect(editor.firstElementChild?.tagName).toBe("P");
+  const titleEnterAnchor = window.getSelection()?.anchorNode;
+  const titleEnterEl = titleEnterAnchor?.nodeType === Node.ELEMENT_NODE ? titleEnterAnchor as Element : titleEnterAnchor?.parentElement;
+  expect(titleEnterEl?.closest("p")).toBe(editor.firstElementChild);
 });
 it("retains an editable draft after creation fails and can retry without losing text", async () => {
   mocks.create.mockRejectedValueOnce(new Error("Offline")).mockResolvedValueOnce(saved); mocks.append.mockResolvedValue({});
