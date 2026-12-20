@@ -219,7 +219,7 @@ export function CallUiPreview() {
                     />
                     <CallControlButton action="screen-share" state={screenSharing ? "active" : "idle"} className="voice-dock-btn" onClick={() => setScreenSharing((sharing) => !sharing)} label={screenSharing ? "Stop sharing" : "Share screen"} />
                     <div className="voice-more-menu-anchor">
-                      <button ref={intelligenceButtonRef} type="button" className={`voice-dock-btn voice-dock-btn--intel${intelligenceOpen ? " is-active" : ""}`} aria-label="Stovo Intelligence" onClick={() => setIntelligenceOpen((open) => !open)}><IconIntelligence size={20} /></button>
+                      <button ref={intelligenceButtonRef} type="button" className={`voice-dock-btn voice-dock-btn--intel${intelligenceOpen ? " is-active" : ""}`} aria-label="ledge9" onClick={() => setIntelligenceOpen((open) => !open)}><IconIntelligence size={20} /></button>
                     </div>
                     <button type="button" className="voice-dock-btn" aria-label="Settings" onClick={() => setSettingsOpen(true)}><Settings2 size={20} aria-hidden="true" /></button>
                     <CallControlButton action="end-call" className="voice-dock-btn voice-dock-btn--disconnect" label="Disconnect from Voice Channel" />
@@ -339,7 +339,7 @@ export function CallUiPreview() {
                   {endCallControl}
               </div>
             ) : (
-              <div className="call-preview-control-row">{microphoneControl}{speakerControl}{cameraControl}{settingsControl}<div className="call-ctrl-wrap call-preview-intelligence-anchor"><button ref={intelligenceButtonRef} type="button" className={`call-ctrl-btn${intelligenceOpen ? " is-active" : ""}`} aria-label="Stovo Intelligence" title="Stovo Intelligence" onClick={() => setIntelligenceOpen((open) => !open)}><IconIntelligence size={20} /></button></div>{screenShareControl}{endCallControl}</div>
+              <div className="call-preview-control-row">{microphoneControl}{speakerControl}{cameraControl}{settingsControl}<div className="call-ctrl-wrap call-preview-intelligence-anchor"><button ref={intelligenceButtonRef} type="button" className={`call-ctrl-btn${intelligenceOpen ? " is-active" : ""}`} aria-label="ledge9" title="ledge9" onClick={() => setIntelligenceOpen((open) => !open)}><IconIntelligence size={20} /></button></div>{screenShareControl}{endCallControl}</div>
             )}
           </div>}
           <MeetingIntelligencePopover

@@ -70,6 +70,21 @@ function moveCaretToStart(element: HTMLElement) {
   selection.addRange(range);
 }
 
+function isFullEditorSelection(editor: HTMLElement): boolean {
+  const selection = window.getSelection();
+  if (!selection || selection.rangeCount === 0 || selection.isCollapsed) return false;
+  const range = selection.getRangeAt(0);
+  if (!editor.contains(range.commonAncestorContainer)) return false;
+  const prefix = window.document.createRange();
+  prefix.selectNodeContents(editor);
+  prefix.setEnd(range.startContainer, range.startOffset);
+  if (prefix.toString().replace(/\u200b/g, "") !== "") return false;
+  const suffix = window.document.createRange();
+  suffix.selectNodeContents(editor);
+  suffix.setStart(range.endContainer, range.endOffset);
+  return suffix.toString().replace(/\u200b/g, "") === "";
+}
+
 function isCaretAtStartOf(element: HTMLElement): boolean {
   const selection = window.getSelection();
   if (!selection || selection.rangeCount === 0 || !selection.isCollapsed) return false;
@@ -319,6 +334,18 @@ function MarkdownBlock({ record }: { record: Y.Map<unknown> }) {
       return;
     }
 
+    if ((event.key === "Backspace" || event.key === "Delete") && !event.nativeEvent.isComposing && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      if (isFullEditorSelection(editor)) {
+        event.preventDefault();
+        const p = window.document.createElement("p");
+        p.append(window.document.createElement("br"));
+        editor.replaceChildren(p);
+        moveCaretToStart(p);
+        saveEditor(editor);
+        return;
+      }
+    }
+
     if (event.key === "Backspace" && !event.nativeEvent.isComposing && !event.ctrlKey && !event.metaKey && !event.altKey) {
       const li = currentListItem(editor);
       if (li && isCaretAtStartOf(li)) {
@@ -340,6 +367,25 @@ function MarkdownBlock({ record }: { record: Y.Map<unknown> }) {
         }
         block.replaceWith(p);
         moveCaretToStart(p);
+        saveEditor(editor);
+        return;
+      }
+
+      if (
+        block &&
+        block.tagName === "P" &&
+        isCaretAtStartOf(block) &&
+        !(block.textContent ?? "").replace(/\u200b/g, "") &&
+        block.previousElementSibling instanceof HTMLElement
+      ) {
+        event.preventDefault();
+        const prev = block.previousElementSibling;
+        block.remove();
+        if (!(prev.textContent ?? "").replace(/\u200b/g, "")) {
+          moveCaretToStart(prev);
+        } else {
+          moveCaretToEnd(prev);
+        }
         saveEditor(editor);
       }
     }

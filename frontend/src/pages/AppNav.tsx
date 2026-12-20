@@ -1,13 +1,16 @@
-import { useEffect, useState, type MouseEvent } from "react";
-import { NavLink } from "react-router-dom";
-import { CalendarDays, Folder, LogOut, MessageCircle, Settings, ShieldCheck } from "lucide-react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Activity, CalendarDays, Folder, LogOut, MessageCircle, Settings, ShieldCheck } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { Family } from "../api/family";
+import { RealAvatar } from "../features/chats/sidebar/RealAvatar";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import { useStrings } from "../i18n/LanguageContext";
+import "../styles/app-nav-profile.css";
 
 export interface NavTabsVisibility {
   chats?: boolean;
+  feed?: boolean;
   storage?: boolean;
   plans?: boolean;
   settings?: boolean;
@@ -20,10 +23,16 @@ export default function AppNav({
   unreadTotalOverride?: number;
   navTabsOverride?: NavTabsVisibility;
 }) {
-  const { authRequest, currentUser, logout } = useAuth();
+  const { accessToken, authRequest, currentUser, logout } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [unreadTotal, setUnreadTotal] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const profileRef = useRef<HTMLDivElement | null>(null);
+  const profileButtonRef = useRef<HTMLButtonElement | null>(null);
   const [navTabs, setNavTabs] = useState<NavTabsVisibility>(() => ({
     chats: true,
+    feed: true,
     storage: true,
     plans: true,
     settings: true,
@@ -87,9 +96,33 @@ export default function AppNav({
   const strings = useStrings();
 
   const showChats = navTabs.chats !== false;
+  const showFeed = navTabs.feed !== false;
   const showStorage = navTabs.storage !== false;
   const showPlans = navTabs.plans !== false;
-  const showSettings = navTabs.settings !== false;
+  const isSettingsActive = location.pathname.includes("/app/settings");
+
+  useEffect(() => {
+    if (!menuOpen) {
+      return;
+    }
+    const handlePointerDown = (event: globalThis.MouseEvent) => {
+      if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        profileButtonRef.current?.focus();
+      }
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [menuOpen]);
   // React Router still creates a navigation event when a link points to the
   // current location.  Replaying that event can restart route layout work on
   // fixed-height pages, so an already-selected tab is intentionally inert.
@@ -113,6 +146,12 @@ export default function AppNav({
             )}
           </NavLink>
         )}
+        {showFeed && (
+          <NavLink to={`${prefix}/app/feed`} title={strings.nav.feed} aria-label={strings.nav.feed} onClick={preventActiveTabNavigation}>
+            <Activity aria-hidden={true} />
+            <span>{strings.nav.feed}</span>
+          </NavLink>
+        )}
         {showStorage && (
           <NavLink to={`${prefix}/app/files`} title={strings.nav.storage} aria-label={strings.nav.storage} onClick={preventActiveTabNavigation}>
             <Folder aria-hidden={true} />
@@ -123,12 +162,6 @@ export default function AppNav({
           <NavLink to={`${prefix}/app/plans`} title={strings.nav.plans} aria-label={strings.nav.plans} onClick={preventActiveTabNavigation}>
             <CalendarDays aria-hidden={true} />
             <span>{strings.nav.plans}</span>
-          </NavLink>
-        )}
-        {showSettings && (
-          <NavLink to={`${prefix}/app/settings`} title={strings.nav.settings} aria-label={strings.nav.settings} onClick={preventActiveTabNavigation}>
-            <Settings aria-hidden={true} />
-            <span>{strings.nav.settings}</span>
           </NavLink>
         )}
         {canViewAdmin && (
@@ -149,10 +182,58 @@ export default function AppNav({
         )}
 
       </div>
-      <button className="app-nav-logout" type="button" aria-label={strings.nav.logOut} title={strings.nav.logOut} onClick={logout}>
-        <LogOut aria-hidden={true} size={20} />
-        <span>{strings.nav.logOut}</span>
-      </button>
+      <div className="app-nav-profile" ref={profileRef}>
+        <button
+          ref={profileButtonRef}
+          className={`app-nav-profile-btn${isSettingsActive ? " active" : ""}`}
+          type="button"
+          aria-label={strings.nav.profileMenu}
+          title={strings.nav.profileMenu}
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((prev) => !prev)}
+        >
+          <RealAvatar
+            accessToken={accessToken ?? null}
+            className="app-nav-profile-avatar"
+            entityId={currentUser?.id ?? "me"}
+            file={currentUser?.profilePhoto}
+            fallbackKind="direct"
+            label={currentUser?.displayName || currentUser?.username || strings.nav.profileMenu}
+            mode={currentUser?.avatarMode}
+            symbolId={currentUser?.avatarSymbolId}
+            colorId={currentUser?.avatarColorId}
+          />
+        </button>
+        {menuOpen && (
+          <div className="app-nav-profile-menu" role="menu" aria-label={strings.nav.profileMenu}>
+            <button
+              type="button"
+              role="menuitem"
+              className="app-nav-profile-menu-item"
+              onClick={() => {
+                setMenuOpen(false);
+                navigate(`${prefix}/app/settings`);
+              }}
+            >
+              <Settings aria-hidden={true} size={16} />
+              <span>{strings.nav.settings}</span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              className="app-nav-profile-menu-item app-nav-profile-menu-item--danger"
+              onClick={() => {
+                setMenuOpen(false);
+                logout();
+              }}
+            >
+              <LogOut aria-hidden={true} size={16} />
+              <span>{strings.nav.logOut}</span>
+            </button>
+          </div>
+        )}
+      </div>
     </nav>
   );
 }

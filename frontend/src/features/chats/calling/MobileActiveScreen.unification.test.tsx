@@ -103,7 +103,7 @@ describe("mobile call UI unification", () => {
   it("uses round icon actions for AI Notes and video recording", () => {
     const container = renderScreen(baseProps);
     act(() => container.querySelector<HTMLButtonElement>('.mobile-active-controls [aria-label="More options"]')?.click());
-    act(() => container.querySelector<HTMLButtonElement>('[aria-label="Stovo Intelligence"]')?.click());
+    act(() => container.querySelector<HTMLButtonElement>('[aria-label="ledge9"]')?.click());
     for (const label of ["Start AI Notes", "Start Recording"]) {
       const action = container.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`);
       expect(action?.querySelector("svg")).not.toBeNull();
@@ -310,14 +310,14 @@ describe("mobile call UI unification", () => {
 
     const menu = container.querySelector('[role="group"][aria-label="More call options"]');
     expect(menu).not.toBeNull();
-    for (const label of ["Share screen", "Settings", "Stovo Intelligence"]) {
+    for (const label of ["Share screen", "Settings", "ledge9"]) {
       const action = menu?.querySelector<HTMLElement>(`[aria-label="${label}"]`);
       expect(action, `expected mobile More action ${label}`).not.toBeNull();
       expect(action?.getAttribute("role")).toBeNull();
       expect(action?.tabIndex).toBe(0);
     }
     expect(menu?.querySelector('[aria-label="Start AI Notes"]')).toBeNull();
-    const intelligence = menu?.querySelector<HTMLButtonElement>('[aria-label="Stovo Intelligence"]');
+    const intelligence = menu?.querySelector<HTMLButtonElement>('[aria-label="ledge9"]');
     act(() => intelligence?.click());
     for (const label of ["Start AI Notes", "Start Recording"]) {
       expect(menu?.querySelector(`[aria-label="${label}"]`)).not.toBeNull();
@@ -332,13 +332,13 @@ describe("mobile call UI unification", () => {
     expect(document.activeElement).toBe(more);
   });
 
-  it("expands Stovo Intelligence inside More and runs its actions in place", () => {
+  it("expands ledge9 inside More and runs its actions in place", () => {
     const container = renderScreen(baseProps);
     act(() => container.querySelector<HTMLButtonElement>('.mobile-active-controls [aria-label="More options"]')?.click());
     const menu = container.querySelector<HTMLElement>('[role="group"][aria-label="More call options"]');
     expect(menu).not.toBeNull();
     expect(menu?.querySelector('[aria-label="Start AI Notes"]')).toBeNull();
-    act(() => menu?.querySelector<HTMLButtonElement>('[aria-label="Stovo Intelligence"]')?.click());
+    act(() => menu?.querySelector<HTMLButtonElement>('[aria-label="ledge9"]')?.click());
     for (const label of ["Start AI Notes", "Start Recording"]) {
       expect(menu?.querySelector(`[aria-label="${label}"]`)).not.toBeNull();
     }
@@ -448,7 +448,7 @@ describe("mobile call UI unification", () => {
     const container = renderScreen(baseProps);
     act(() => container.querySelector<HTMLButtonElement>('.mobile-active-controls [aria-label="More options"]')?.click());
     const menu = container.querySelector('[role="group"][aria-label="More call options"]');
-    act(() => menu?.querySelector<HTMLButtonElement>('[aria-label="Stovo Intelligence"]')?.click());
+    act(() => menu?.querySelector<HTMLButtonElement>('[aria-label="ledge9"]')?.click());
     expect(menu?.querySelector('[aria-label="Start AI Notes"]')).not.toBeNull();
     expect(menu?.querySelector('[aria-label="Start Recording"]')).not.toBeNull();
     const captions = menu?.querySelector<HTMLInputElement>('[aria-label="Live Captions unavailable"]');
@@ -763,7 +763,7 @@ describe("mobile call UI unification", () => {
     act(() => container.querySelector<HTMLButtonElement>('.mobile-active-controls [aria-label="More options"]')?.click());
     const intelligence = container.querySelector('[role="group"][aria-label="Meeting features"]');
     expect(intelligence).not.toBeNull();
-    act(() => intelligence?.querySelector<HTMLButtonElement>('[aria-label="Stovo Intelligence"]')?.click());
+    act(() => intelligence?.querySelector<HTMLButtonElement>('[aria-label="ledge9"]')?.click());
     expect(intelligence?.querySelector('[aria-label="Start AI Notes"]')).not.toBeNull();
     expect(intelligence?.querySelector('[aria-label="Start Recording"]')).not.toBeNull();
     const captions = intelligence?.querySelector<HTMLInputElement>('[aria-label="Live Captions unavailable"]');

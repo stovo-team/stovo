@@ -1,0 +1,81 @@
+.app-frame > .app-nav .app-nav-profile {
+  margin-top: auto;
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.app-nav-profile-btn {
+  align-items: center;
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: var(--radius-circle);
+  cursor: pointer;
+  display: inline-flex;
+  height: 44px;
+  justify-content: center;
+  padding: 2px;
+  transition: border-color 150ms ease, background-color 150ms ease;
+  width: 44px;
+}
+
+.app-nav-profile-btn:hover,
+.app-nav-profile-btn:focus-visible {
+  background: var(--surface-hover, var(--background-hover));
+  outline: none;
+}
+
+.app-nav-profile-btn.active {
+  border-color: var(--accent);
+}
+
+.app-nav-profile-avatar,
+.app-nav-profile-avatar .avatar-initials {
+  border-radius: var(--radius-circle);
+  color: var(--color-palette-ffffff);
+  height: 36px;
+  width: 36px;
+}
+
+.app-nav-profile-menu {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  bottom: 0;
+  box-shadow: var(--shadow-lg, 0 12px 32px rgba(0, 0, 0, 0.24));
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  left: calc(100% + 8px);
+  min-width: 180px;
+  padding: 6px;
+  position: absolute;
+  z-index: 200;
+}
+
+.app-nav-profile-menu-item {
+  align-items: center;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-control);
+  color: var(--text-primary);
+  cursor: pointer;
+  display: flex;
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+  gap: 10px;
+  padding: 10px 12px;
+  text-align: left;
+  width: 100%;
+}
+
+.app-nav-profile-menu-item:hover,
+.app-nav-profile-menu-item:focus-visible {
+  background: var(--surface-hover, var(--background-hover));
+  outline: none;
+}
+
+.app-nav-profile-menu-item--danger {
+  color: var(--danger);
+}

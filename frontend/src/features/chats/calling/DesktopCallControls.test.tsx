@@ -288,9 +288,9 @@ describe("DesktopCallControls visibility", () => {
     expect(reveal).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps Stovo Intelligence directly available in the desktop call controls", () => {
+  it("keeps ledge9 directly available in the desktop call controls", () => {
     const container = renderDesktopControls();
-    const intelligence = container.querySelector<HTMLButtonElement>('.call-ctrl-row [aria-label="Stovo Intelligence"]');
+    const intelligence = container.querySelector<HTMLButtonElement>('.call-ctrl-row [aria-label="ledge9"]');
     expect(intelligence).not.toBeNull();
     expect(intelligence?.closest(".call-ctrl-wrap")).not.toBeNull();
   });

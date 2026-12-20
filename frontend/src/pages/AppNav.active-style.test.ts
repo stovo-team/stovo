@@ -32,7 +32,7 @@ describe("desktop app navigation active state", () => {
     expect(appNav).toContain("<MessageCircle aria-hidden={true} />");
     expect(appNav).toContain("<Folder aria-hidden={true} />");
     expect(appNav).toContain("<CalendarDays aria-hidden={true} />");
-    expect(appNav).toContain("<Settings aria-hidden={true} />");
+    expect(appNav).not.toContain('to={`${prefix}/app/settings`}');
     expect(appNav).toContain("<ShieldCheck aria-hidden={true} />");
     expect(appNav).not.toContain("ms-icon");
   });

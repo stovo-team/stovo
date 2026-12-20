@@ -773,7 +773,7 @@ describe("VoiceChannelStage", () => {
     );
 
     act(() => {
-      (container.querySelector("button[aria-label='Stovo Intelligence']") as HTMLButtonElement).click();
+      (container.querySelector("button[aria-label='ledge9']") as HTMLButtonElement).click();
     });
     await act(async () => {
       (document.body.querySelector("button[aria-label='Start AI Notes']") as HTMLButtonElement).click();
@@ -796,7 +796,7 @@ describe("VoiceChannelStage", () => {
     const container = renderComponent(
       <VoiceChannelStage chat={mockVoiceChat} session={session} members={mockVoiceChat.members as unknown as User[]} currentUser={mockCurrentUser} accessToken="test-token" />
     );
-    const button = container.querySelector<HTMLButtonElement>('[aria-label="Stovo Intelligence"]')!;
+    const button = container.querySelector<HTMLButtonElement>('[aria-label="ledge9"]')!;
     const clickLikeUser = () => {
       button.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
       button.click();
