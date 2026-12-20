@@ -14,7 +14,7 @@ export function Ledge9PlatformSection() {
         </div>
         <p className="ledge9-subtitle">{copy.desc}</p>
       </div>
-      <AdminInsightPage />
+      <AdminInsightPage embedded />
     </section>
   );
 }

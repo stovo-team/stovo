@@ -484,8 +484,8 @@ h2 {
 
   .app-frame > .app-nav {
     --app-nav-state-circle-size: 56px;
-    gap: 2px;
-    padding: 2px;
+    gap: 4px;
+    padding: 6px;
     width: var(--nav-rail-width);
   }
 
