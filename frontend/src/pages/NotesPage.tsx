@@ -174,9 +174,9 @@ export default function NotesPage() {
         : strings.notes.emptyAll;
 
   return (
-    <div className="app-shell">
+    <main className="app-shell app-frame">
       <AppNav />
-      <main className="notes-page">
+      <section className="page-surface notes-page">
       <header className="notes-page-header">
         <div className="notes-page-title-row">
           <div>
@@ -303,7 +303,7 @@ export default function NotesPage() {
           })}
         </ul>
       )}
+      </section>
     </main>
-    </div>
   );
 }

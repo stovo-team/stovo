@@ -2,12 +2,13 @@
   flex: 1;
   min-width: 0;
   height: 100%;
+  min-height: 0;
   overflow-y: auto;
-  padding: var(--space-6, 24px);
+  padding: 24px 24px 32px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-4, 16px);
-  background: var(--bg-canvas);
+  gap: 20px;
+  background: var(--bg-primary);
   color: var(--text-primary);
 }
 
@@ -63,7 +64,7 @@
 .notes-action-btn--primary {
   background: var(--accent-primary);
   border-color: var(--accent-primary);
-  color: var(--text-on-accent);
+  color: var(--text-on-accent, #ffffff);
 }
 
 .notes-action-btn:disabled {
@@ -103,7 +104,7 @@
 
 .notes-filter-tab.is-active {
   background: var(--accent-primary);
-  color: var(--text-on-accent);
+  color: var(--text-on-accent, #ffffff);
 }
 
 .notes-search {
