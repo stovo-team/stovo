@@ -188,3 +188,22 @@
   display: flex;
   gap: var(--space-xs, 0.5rem);
 }
+
+/* Remove shadow on compose-fab (+ button) in light & dark themes and on chat list search bar */
+.compose-fab,
+.compose-fab:hover:not(:disabled),
+.compose-fab:active:not(:disabled),
+:root[data-theme="dark"] .compose-fab {
+  box-shadow: none !important;
+}
+
+.chat-sidebar input[type="search"],
+.chat-sidebar .search-input,
+.chat-sidebar .sidebar-search {
+  box-shadow: none !important;
+}
+
+/* Dissolve sharp border between chats list and chat content so wallpaper continues seamlessly */
+.chat-sidebar {
+  border-right: 0 !important;
+}
