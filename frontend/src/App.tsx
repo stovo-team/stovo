@@ -25,6 +25,7 @@ import AdminPluginsPage from "./pages/AdminPluginsPage";
 import ChatsPage from "./pages/ChatsPage";
 import FilesPage from "./pages/FilesPage";
 import FeedPage from "./pages/FeedPage";
+import NotesPage from "./pages/NotesPage";
 import InvitePage from "./pages/InvitePage";
 import GuestMeetingPage from "./pages/GuestMeetingPage";
 import LoginPage from "./pages/LoginPage";
@@ -71,10 +72,11 @@ function ClusterRoutes() {
   const tabIndex = (pathname: string) => {
     if (pathname.startsWith(`${prefix}/app/chats`) || pathname.startsWith("/app/chats")) return 0;
     if (pathname.startsWith(`${prefix}/app/feed`) || pathname.startsWith("/app/feed")) return 1;
-    if (pathname.startsWith(`${prefix}/app/files`) || pathname.startsWith("/app/files")) return 2;
-    if (pathname.startsWith(`${prefix}/app/plans`) || pathname.startsWith("/app/plans")) return 3;
-    if (pathname.startsWith(`${prefix}/app/settings`) || pathname.startsWith("/app/settings")) return 4;
-    if (pathname.startsWith(`${prefix}/app/admin`) || pathname.startsWith("/app/admin")) return 5;
+    if (pathname.startsWith(`${prefix}/app/notes`) || pathname.startsWith("/app/notes")) return 2;
+    if (pathname.startsWith(`${prefix}/app/files`) || pathname.startsWith("/app/files")) return 3;
+    if (pathname.startsWith(`${prefix}/app/plans`) || pathname.startsWith("/app/plans")) return 4;
+    if (pathname.startsWith(`${prefix}/app/settings`) || pathname.startsWith("/app/settings")) return 5;
+    if (pathname.startsWith(`${prefix}/app/admin`) || pathname.startsWith("/app/admin")) return 6;
     return null;
   };
   const previousIndex = tabIndex(previousPathRef.current);
@@ -144,6 +146,14 @@ function ClusterRoutes() {
         element={
           <RequireAuth>
             <FeedPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/app/notes"
+        element={
+          <RequireAuth>
+            <NotesPage />
           </RequireAuth>
         }
       />

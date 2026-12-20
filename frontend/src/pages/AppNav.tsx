@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { Activity, CalendarDays, Folder, LogOut, MessageCircle, Settings, ShieldCheck } from "lucide-react";
+import { Activity, CalendarDays, Folder, LogOut, MessageCircle, NotebookPen, Settings, ShieldCheck } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { Family } from "../api/family";
 import { RealAvatar } from "../features/chats/sidebar/RealAvatar";
@@ -11,6 +11,7 @@ import "../styles/app-nav-profile.css";
 export interface NavTabsVisibility {
   chats?: boolean;
   feed?: boolean;
+  notes?: boolean;
   storage?: boolean;
   plans?: boolean;
   settings?: boolean;
@@ -33,6 +34,7 @@ export default function AppNav({
   const [navTabs, setNavTabs] = useState<NavTabsVisibility>(() => ({
     chats: true,
     feed: true,
+    notes: true,
     storage: true,
     plans: true,
     settings: true,
@@ -97,6 +99,7 @@ export default function AppNav({
 
   const showChats = navTabs.chats !== false;
   const showFeed = navTabs.feed !== false;
+  const showNotes = navTabs.notes !== false;
   const showStorage = navTabs.storage !== false;
   const showPlans = navTabs.plans !== false;
   const isSettingsActive = location.pathname.includes("/app/settings");
@@ -150,6 +153,12 @@ export default function AppNav({
           <NavLink to={`${prefix}/app/feed`} title={strings.nav.feed} aria-label={strings.nav.feed} onClick={preventActiveTabNavigation}>
             <Activity aria-hidden={true} />
             <span>{strings.nav.feed}</span>
+          </NavLink>
+        )}
+        {showNotes && (
+          <NavLink to={`${prefix}/app/notes`} title={strings.nav.notes} aria-label={strings.nav.notes} onClick={preventActiveTabNavigation}>
+            <NotebookPen aria-hidden={true} />
+            <span>{strings.nav.notes}</span>
           </NavLink>
         )}
         {showStorage && (
