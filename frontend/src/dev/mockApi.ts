@@ -100,47 +100,6 @@ async function handleMockRequest(url: URL, method: string, input: FetchInput, in
   }
   if (method === "GET" && path === "/api/v2/intelligence/authorize") return jsonResponse(createMockIntelligenceConsentOffer(url.searchParams));
   if (path.startsWith("/api/v1/plugins/canvas/canvases/canvas-planning-notes")) return mockCanvasResponse(path, method, mockData.family.id, getMockUserId(), await requestBody(input, init));
-  if (method === "GET" && path === "/api/v1/plugins/canvas/canvases") {
-    return jsonResponse([
-      {
-        id: "canvas-planning-notes",
-        familyId: mockData.family.id,
-        originChatId: "chat-planning-team",
-        createdBy: getMockUserId(),
-        title: "Kickoff Notes & Roadmap",
-        linkedChatIds: ["chat-planning-team"],
-        canManage: true,
-        createdAt: "2026-10-08T09:00:00.000Z",
-        updatedAt: "2026-10-09T14:30:00.000Z",
-      },
-      {
-        id: "canvas-design-spec",
-        familyId: mockData.family.id,
-        originChatId: "chat-announcements",
-        createdBy: getMockUserId(),
-        title: "Q4 Design System Spec",
-        linkedChatIds: ["chat-announcements"],
-        canManage: true,
-        createdAt: "2026-10-07T11:00:00.000Z",
-        updatedAt: "2026-10-08T16:15:00.000Z",
-      },
-    ]);
-  }
-  if (method === "POST" && path === "/api/v1/plugins/canvas/canvases") {
-    const body = await requestBody(input, init);
-    const now = new Date().toISOString();
-    return jsonResponse({
-      id: `canvas-${Date.now()}`,
-      familyId: mockData.family.id,
-      originChatId: String(body.chatId || "chat-planning-team"),
-      createdBy: getMockUserId(),
-      title: String(body.title || "Untitled canvas"),
-      linkedChatIds: [String(body.chatId || "chat-planning-team")],
-      canManage: true,
-      createdAt: now,
-      updatedAt: now,
-    }, 201);
-  }
   if (method === "GET" && path === "/api/v1/plugins/checklist/checklists") {
     return jsonResponse([
       {
