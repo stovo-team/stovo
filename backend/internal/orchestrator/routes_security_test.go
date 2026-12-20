@@ -94,3 +94,24 @@ func TestGetServerColumnRejectsUnknownColumns(t *testing.T) {
 		t.Errorf("getServerColumn with arbitrary column = %q, want fallback", val)
 	}
 }
+
+func TestSanitizeDBName(t *testing.T) {
+	got, err := sanitizeDBName("acme-1")
+	if err != nil {
+		t.Fatalf("sanitizeDBName(acme-1) unexpected error: %v", err)
+	}
+	if got != `"stovo_db_acme-1"` {
+		t.Fatalf("sanitizeDBName(acme-1) = %q, want %q", got, `"stovo_db_acme-1"`)
+	}
+
+	if _, err := sanitizeDBName(`acme"; DROP TABLE servers;--`); err == nil {
+		t.Fatal("expected error for SQL injection slug")
+	}
+}
+
+func TestSanitizeLogValue(t *testing.T) {
+	got := sanitizeLogValue("acme\r\n[INFO] forged\x00")
+	if got != "acme  [INFO] forged " {
+		t.Fatalf("sanitizeLogValue() = %q", got)
+	}
+}
