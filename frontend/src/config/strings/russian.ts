@@ -42,6 +42,7 @@ export const strings = {
   // ── Navigation ─────────────────────────────────────────────────────
   nav: {
     chats: "Чаты",
+    feed: "Лента",
     storage: "Файлы",
     plans: "Планы",
 
@@ -65,6 +66,21 @@ export const strings = {
       }
       return `${count} непрочитанных сообщений`;
     },
+  },
+  feed: {
+    title: "Лента",
+    subtitle: "Последние события в доступных чатах и каналах",
+    filterAll: "Все",
+    filterMentions: "Упоминания",
+    filterUnread: "Непрочитанные",
+    loading: "Загрузка ленты...",
+    error: "Не удалось загрузить ленту",
+    retry: "Повторить",
+    emptyAll: "Пока нет недавних событий",
+    emptyMentions: "Упоминания не найдены",
+    emptyUnread: "Все сообщения прочитаны",
+    unreadBadge: "Непрочитано",
+    openChat: "Открыть чат",
   },
   accessibility: {
     notifications: "Уведомления",

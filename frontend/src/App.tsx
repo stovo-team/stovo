@@ -24,6 +24,7 @@ import AdminStatsPage from "./pages/AdminStatsPage";
 import AdminPluginsPage from "./pages/AdminPluginsPage";
 import ChatsPage from "./pages/ChatsPage";
 import FilesPage from "./pages/FilesPage";
+import FeedPage from "./pages/FeedPage";
 import InvitePage from "./pages/InvitePage";
 import GuestMeetingPage from "./pages/GuestMeetingPage";
 import LoginPage from "./pages/LoginPage";
@@ -69,10 +70,11 @@ function ClusterRoutes() {
   // and Settings -> Chats is a backward movement.
   const tabIndex = (pathname: string) => {
     if (pathname.startsWith(`${prefix}/app/chats`) || pathname.startsWith("/app/chats")) return 0;
-    if (pathname.startsWith(`${prefix}/app/files`) || pathname.startsWith("/app/files")) return 1;
-    if (pathname.startsWith(`${prefix}/app/plans`) || pathname.startsWith("/app/plans")) return 2;
-    if (pathname.startsWith(`${prefix}/app/settings`) || pathname.startsWith("/app/settings")) return 3;
-    if (pathname.startsWith(`${prefix}/app/admin`) || pathname.startsWith("/app/admin")) return 4;
+    if (pathname.startsWith(`${prefix}/app/feed`) || pathname.startsWith("/app/feed")) return 1;
+    if (pathname.startsWith(`${prefix}/app/files`) || pathname.startsWith("/app/files")) return 2;
+    if (pathname.startsWith(`${prefix}/app/plans`) || pathname.startsWith("/app/plans")) return 3;
+    if (pathname.startsWith(`${prefix}/app/settings`) || pathname.startsWith("/app/settings")) return 4;
+    if (pathname.startsWith(`${prefix}/app/admin`) || pathname.startsWith("/app/admin")) return 5;
     return null;
   };
   const previousIndex = tabIndex(previousPathRef.current);
@@ -137,6 +139,14 @@ function ClusterRoutes() {
       <Route path="/terms" element={<Navigate to="/legal/terms" replace />} />
       <Route path="/release-notes" element={<Navigate to="/legal/release-notes" replace />} />
       <Route path="/app/chats/:chatId?" element={null} />
+      <Route
+        path="/app/feed"
+        element={
+          <RequireAuth>
+            <FeedPage />
+          </RequireAuth>
+        }
+      />
       <Route path="/app/canvas/:canvasId" element={<RequireAuth><CanvasPage /></RequireAuth>} />
       <Route path="/app/checklist/:checklistId" element={<RequireAuth><ChecklistPage /></RequireAuth>} />
       <Route
