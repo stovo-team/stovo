@@ -100,18 +100,22 @@
 .notes-filters {
   display: inline-flex;
   align-items: center;
+  box-sizing: border-box;
+  height: 40px;
   gap: 4px;
-  padding: 4px;
-  border-radius: 999px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
   background: var(--surface-card);
   border: 1px solid var(--border-default);
 }
 
 .notes-filter-tab {
   appearance: none;
-  padding: 6px 14px;
+  height: 100%;
+  min-height: 0;
+  padding: 0 14px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--text-secondary);
   font-family: var(--font-family-ui);
@@ -127,15 +131,17 @@
 
 .notes-filter-tab.is-active {
   background: var(--accent-primary);
-  color: var(--text-on-accent, #ffffff);
+  color: var(--text-on-accent, var(--color-palette-f2074b6cef37));
 }
 
 .notes-search {
   display: inline-flex;
   align-items: center;
+  box-sizing: border-box;
+  height: 40px;
   gap: 8px;
-  padding: 8px 14px;
-  border-radius: 999px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--border-default);
   background: var(--surface-card);
   color: var(--text-secondary);
@@ -147,22 +153,33 @@
 }
 
 .notes-create-trigger {
+  box-sizing: border-box;
   height: 40px;
   padding: 0 14px;
   gap: 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: none;
   background: var(--accent-primary);
-  color: var(--text-on-accent, #ffffff);
+  color: var(--text-on-accent, var(--color-palette-f2074b6cef37));
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: opacity 0.15s ease;
+  transition: none;
 }
 
 .notes-create-trigger:hover:not(:disabled) {
-  opacity: 0.92;
+  background: var(--accent-primary);
+  border-color: transparent;
+  color: var(--text-on-accent, var(--color-palette-f2074b6cef37));
+  opacity: 1;
+  transform: none;
+  box-shadow: none;
+}
+
+.notes-create-trigger:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .notes-create-trigger:disabled {
@@ -189,6 +206,7 @@
 .notes-create-menu-item {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 8px;
   width: 100%;
   padding: 8px 12px;
@@ -211,12 +229,15 @@
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
+  height: 100%;
+  min-height: 0;
   padding: 0 !important;
   margin: 0 !important;
   background: transparent !important;
   color: var(--text-primary);
   font-family: var(--font-family-ui);
   font-size: var(--font-size-sm, 0.875rem);
+  line-height: var(--line-height-tight);
   width: 100%;
 }
 

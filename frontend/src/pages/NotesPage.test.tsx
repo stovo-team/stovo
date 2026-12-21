@@ -1,7 +1,9 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
+import { readCssSource } from "../test/cssSource";
 import NotesPage from "./NotesPage";
 import { LanguageProvider } from "../i18n/LanguageContext";
 
@@ -183,5 +185,28 @@ describe("NotesPage", () => {
       retryBtn.click();
     });
     expect(container.textContent).toContain("Launch Checklist");
+  });
+
+  it("aligns toolbar controls to 40px, left-aligns create menu items, and disables create button hover shift", () => {
+    const css = readCssSource(resolve(process.cwd(), "src/styles/notes-page.css"));
+
+    const filtersRule = css.match(/\.notes-filters\s*\{([^}]*)\}/)?.[1] ?? "";
+    const searchRule = css.match(/\.notes-search\s*\{([^}]*)\}/)?.[1] ?? "";
+    const triggerRule = css.match(/\.notes-create-trigger\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(filtersRule).toContain("height: 40px;");
+    expect(searchRule).toContain("height: 40px;");
+    expect(triggerRule).toContain("height: 40px;");
+
+    const triggerHoverRule = css.match(/\.notes-create-trigger:hover:not\(:disabled\)\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(triggerHoverRule).toContain("background: var(--accent-primary);");
+    expect(triggerHoverRule).toContain("opacity: 1;");
+    expect(triggerHoverRule).toContain("transform: none;");
+
+    const triggerFocusRule = css.match(/\.notes-create-trigger:focus-visible\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(triggerFocusRule).toContain("outline:");
+
+    const menuItemRule = css.match(/\.notes-create-menu-item\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(menuItemRule).toContain("justify-content: flex-start;");
+    expect(menuItemRule).toContain("text-align: left;");
   });
 });
