@@ -79,6 +79,7 @@ describe("AdminInsightPage", () => {
     expect(container?.querySelector(".mcp-status-pill")?.getAttribute("role")).toBe("status");
     expect(container?.textContent).toContain("Синхронизация сообщений");
     expect(container?.textContent).toContain("Отключена");
+    expect(container?.querySelector(".insight-sync-status-row .mcp-status-pill")?.textContent).toBe("Отключена");
     expect(container?.querySelector(".insight-connect-button")?.textContent).toBe("Подключить Space");
   });
 
@@ -184,5 +185,7 @@ describe("AdminInsightPage", () => {
     expect(styles).toMatch(/\.insight-connect-button\s*\{[^}]*border:\s*1px solid var\(--accent-primary\);/);
     expect(styles).toMatch(/\.insight-connect-button\s*\{[^}]*color:\s*var\(--text-on-accent,\s*var\(--color-palette-f2074b6cef37\)\);/);
     expect(styles).toMatch(/\.insight-connect-button\s*\{[^}]*text-decoration:\s*none;/);
+    expect(styles).toMatch(/\.insight-connect-button\s*\{[^}]*border-radius:\s*var\(--radius-pill\);/);
+    expect(styles).toContain(":is(.admin-page, .ledge9-page) .stovo-insight-panel");
   });
 });

@@ -144,7 +144,9 @@ export default function AdminInsightPage({ embedded = false }: { embedded?: bool
                     <p className="muted-text">{isConnected ? copy.syncActive : copy.syncDisabled}</p>
                   </div>
                 </div>
-                <span className={`mcp-status-dot ${isConnected ? "is-connected" : "is-disabled"}`} />
+                <span className={`mcp-status-pill ${isConnected ? "is-connected" : "is-disabled"}`}>
+                  {isConnected ? copy.connected : copy.syncDisabled}
+                </span>
               </div>
             </div>
 
