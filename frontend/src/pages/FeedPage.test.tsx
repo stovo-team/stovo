@@ -41,6 +41,12 @@ async function flush() {
   });
 }
 
+function setInputValue(input: HTMLInputElement, value: string) {
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+  setter?.call(input, value);
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
 describe("FeedPage", () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -60,7 +66,7 @@ describe("FeedPage", () => {
     container.remove();
   });
 
-  it("renders accessible activity items, supports filtering, and navigates on click", async () => {
+  it("renders boxed activity items, stats, search, type filters, and navigates on click", async () => {
     mocks.authRequest.mockResolvedValue([
       {
         id: "chat-1",
@@ -79,8 +85,18 @@ describe("FeedPage", () => {
         lastMessageId: "msg-2",
         lastMessageSenderId: "user-3",
         lastMessageSenderDisplayName: "Taylor",
-        lastMessageContent: "Lunch at noon?",
+        lastMessageContent: "Missed call from design sync",
         lastMessageCreatedAt: "2026-12-20T09:00:00.000Z",
+      },
+      {
+        id: "chat-3",
+        title: "Docs",
+        unreadCount: 0,
+        lastMessageId: "msg-3",
+        lastMessageSenderId: "user-4",
+        lastMessageSenderDisplayName: "Maya",
+        lastMessageContent: "Shared quarterly report.pdf attachment",
+        lastMessageCreatedAt: "2026-12-20T08:00:00.000Z",
       },
     ]);
 
@@ -95,23 +111,66 @@ describe("FeedPage", () => {
     });
     await flush();
 
-    expect(container.textContent).toContain("Hey @alex please review the PR");
-    expect(container.textContent).toContain("Lunch at noon?");
+    // Boxed items and unread dot
+    expect(container.querySelectorAll(".feed-item")).toHaveLength(3);
+    expect(container.querySelectorAll(".feed-item-unread-dot")).toHaveLength(1);
 
+    // Compact inline stats
+    const statsEl = container.querySelector(".feed-stats");
+    expect(statsEl?.textContent).toContain("Showing 3 of 3");
+    expect(statsEl?.textContent).toContain("1 unread");
+    expect(statsEl?.textContent).toContain("1 mentions");
+    expect(statsEl?.textContent).toContain("3 active chats");
+
+    // Primary segmented filters
     const tabs = Array.from(container.querySelectorAll('[role="tab"]'));
     const mentionsTab = tabs.find((el) => el.textContent === "Mentions") as HTMLButtonElement;
     await act(async () => {
       mentionsTab.click();
     });
+    expect(container.querySelectorAll(".feed-item")).toHaveLength(1);
     expect(container.textContent).toContain("Hey @alex please review the PR");
-    expect(container.textContent).not.toContain("Lunch at noon?");
+    expect(statsEl?.textContent).toContain("Showing 1 of 3");
 
-    const unreadTab = tabs.find((el) => el.textContent === "Unread") as HTMLButtonElement;
+    const allTab = tabs.find((el) => el.textContent === "All") as HTMLButtonElement;
     await act(async () => {
-      unreadTab.click();
+      allTab.click();
     });
-    expect(container.textContent).toContain("Hey @alex please review the PR");
+    expect(container.querySelectorAll(".feed-item")).toHaveLength(3);
 
+    // Activity type filter chips
+    const typeChips = Array.from(container.querySelectorAll(".feed-type-chip"));
+    const callsChip = typeChips.find((el) => el.textContent === "Calls") as HTMLButtonElement;
+    await act(async () => {
+      callsChip.click();
+    });
+    expect(container.querySelectorAll(".feed-item")).toHaveLength(1);
+    expect(container.textContent).toContain("Missed call from design sync");
+
+    const allTypesChip = typeChips.find((el) => el.textContent === "All types") as HTMLButtonElement;
+    await act(async () => {
+      allTypesChip.click();
+    });
+    expect(container.querySelectorAll(".feed-item")).toHaveLength(3);
+
+    // Search filtering
+    const searchInput = container.querySelector('.feed-search input[type="search"]') as HTMLInputElement;
+    await act(async () => {
+      setInputValue(searchInput, "report.pdf");
+    });
+    expect(container.querySelectorAll(".feed-item")).toHaveLength(1);
+    expect(container.textContent).toContain("Shared quarterly report.pdf attachment");
+
+    await act(async () => {
+      setInputValue(searchInput, "nonexistent-query");
+    });
+    expect(container.querySelectorAll(".feed-item")).toHaveLength(0);
+    expect(container.textContent).toContain("No matching activity found");
+
+    // Clear search and click item to navigate
+    await act(async () => {
+      setInputValue(searchInput, "");
+    });
     const feedItem = container.querySelector(".feed-item") as HTMLButtonElement;
     await act(async () => {
       feedItem.click();

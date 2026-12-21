@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Search } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import AppNav from "./AppNav";
@@ -7,6 +8,7 @@ import { useStrings } from "../i18n/LanguageContext";
 import "../styles/feed-page.css";
 
 export type FeedFilter = "all" | "mentions" | "unread";
+export type FeedActivityType = "all" | "message" | "call" | "canvas" | "file";
 
 export interface FeedChat {
   id: string;
@@ -19,12 +21,14 @@ export interface FeedChat {
   lastMessageSenderDisplayName?: string | null;
   lastMessageContent?: string | null;
   lastMessageCreatedAt?: string | null;
+  lastMessageType?: string | null;
   lastMessage?: {
     id: string;
     senderId?: string;
     senderName?: string;
     text?: string;
     createdAt?: string;
+    type?: string;
   } | null;
 }
 
@@ -38,6 +42,22 @@ export interface FeedActivityItem {
   createdAt: string;
   unread: boolean;
   isMention: boolean;
+  activityType: Exclude<FeedActivityType, "all">;
+}
+
+function classifyActivityType(chat: FeedChat, text: string): Exclude<FeedActivityType, "all"> {
+  const explicitType = (chat.lastMessageType ?? chat.lastMessage?.type ?? chat.kind ?? "").toLowerCase();
+  const lower = text.toLowerCase();
+  if (explicitType === "call" || /\b(call|called|missed call|voice|video call|звонок|созвон)\b/i.test(lower)) {
+    return "call";
+  }
+  if (explicitType === "canvas" || /\b(canvas|note|notes|холст|доска|заметк)\b/i.test(lower)) {
+    return "canvas";
+  }
+  if (explicitType === "file" || /\b(file|attachment|attached|pdf|doc|document|photo|файл|вложени|документ)\b/i.test(lower)) {
+    return "file";
+  }
+  return "message";
 }
 
 function formatTimestamp(iso: string): string {
@@ -52,6 +72,8 @@ export default function FeedPage() {
   const navigate = useNavigate();
   const strings = useStrings();
   const [filter, setFilter] = useState<FeedFilter>("all");
+  const [typeFilter, setTypeFilter] = useState<FeedActivityType>("all");
+  const [searchQuery, setSearchQuery] = useState("");
   const [items, setItems] = useState<FeedActivityItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -94,6 +116,7 @@ export default function FeedPage() {
             createdAt,
             unread: (chat.unreadCount ?? 0) > 0,
             isMention,
+            activityType: classifyActivityType(chat, text),
           };
         })
         .sort((a, b) => {
@@ -115,103 +138,194 @@ export default function FeedPage() {
   }, [loadFeed]);
 
   const filteredItems = useMemo(() => {
-    if (filter === "mentions") return items.filter((item) => item.isMention);
-    if (filter === "unread") return items.filter((item) => item.unread);
-    return items;
-  }, [filter, items]);
+    const query = searchQuery.trim().toLowerCase();
+    return items.filter((item) => {
+      if (filter === "mentions" && !item.isMention) return false;
+      if (filter === "unread" && !item.unread) return false;
+      if (typeFilter !== "all" && item.activityType !== typeFilter) return false;
+      if (query.length > 0) {
+        const haystack = `${item.senderName} ${item.chatTitle} ${item.snippet}`.toLowerCase();
+        if (!haystack.includes(query)) return false;
+      }
+      return true;
+    });
+  }, [filter, items, searchQuery, typeFilter]);
+
+  const stats = useMemo(() => {
+    const unreadCount = items.filter((item) => item.unread).length;
+    const mentionsCount = items.filter((item) => item.isMention).length;
+    const activeChatsCount = new Set(items.map((item) => item.chatId)).size;
+    return {
+      totalCount: items.length,
+      shownCount: filteredItems.length,
+      unreadCount,
+      mentionsCount,
+      activeChatsCount,
+    };
+  }, [filteredItems.length, items]);
 
   const emptyMessage =
-    filter === "mentions"
-      ? strings.feed.emptyMentions
-      : filter === "unread"
-        ? strings.feed.emptyUnread
-        : strings.feed.emptyAll;
+    searchQuery.trim().length > 0 || typeFilter !== "all"
+      ? strings.feed.emptySearch
+      : filter === "mentions"
+        ? strings.feed.emptyMentions
+        : filter === "unread"
+          ? strings.feed.emptyUnread
+          : strings.feed.emptyAll;
+
+  const typeLabelMap: Record<Exclude<FeedActivityType, "all">, string> = {
+    message: strings.feed.typeMessages,
+    call: strings.feed.typeCalls,
+    canvas: strings.feed.typeCanvases,
+    file: strings.feed.typeFiles,
+  };
 
   return (
     <main className="app-shell app-frame">
       <AppNav />
       <section className="feed-page" aria-label={strings.feed.title}>
-      <header className="feed-header">
-        <div className="feed-header-copy">
-          <h1 className="feed-title">{strings.feed.title}</h1>
-          <p className="feed-subtitle">{strings.feed.subtitle}</p>
-        </div>
-        <div className="feed-filters" role="tablist" aria-label={strings.feed.title}>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={filter === "all"}
-            className={`feed-filter-btn${filter === "all" ? " active" : ""}`}
-            onClick={() => setFilter("all")}
-          >
-            {strings.feed.filterAll}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={filter === "mentions"}
-            className={`feed-filter-btn${filter === "mentions" ? " active" : ""}`}
-            onClick={() => setFilter("mentions")}
-          >
-            {strings.feed.filterMentions}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={filter === "unread"}
-            className={`feed-filter-btn${filter === "unread" ? " active" : ""}`}
-            onClick={() => setFilter("unread")}
-          >
-            {strings.feed.filterUnread}
-          </button>
-        </div>
-      </header>
+        <header className="feed-header">
+          <div className="feed-header-top">
+            <div className="feed-header-copy">
+              <h1 className="feed-title">{strings.feed.title}</h1>
+              <p className="feed-subtitle">{strings.feed.subtitle}</p>
+            </div>
 
-      {loading ? (
-        <div className="feed-state" role="status">
-          <span>{strings.feed.loading}</span>
-        </div>
-      ) : error ? (
-        <div className="feed-state" role="alert">
-          <span>{strings.feed.error}</span>
-          <button type="button" className="feed-retry-btn" onClick={() => void loadFeed()}>
-            {strings.feed.retry}
-          </button>
-        </div>
-      ) : filteredItems.length === 0 ? (
-        <div className="feed-state">
-          <span>{emptyMessage}</span>
-        </div>
-      ) : (
-        <div className="feed-list">
-          {filteredItems.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className="feed-item"
-              onClick={() => navigate(`${prefix}/app/chats/${item.chatId}`)}
-            >
-              <RealAvatar
-                accessToken={accessToken ?? null}
-                className="feed-item-avatar"
-                entityId={item.senderId}
-                file={null}
-                fallbackKind="direct"
-                label={item.senderName}
-              />
-              <div className="feed-item-body">
-                <div className="feed-item-meta">
-                  <span className="feed-item-sender">{item.senderName}</span>
-                  <span className="feed-item-chat-badge">{item.chatTitle}</span>
-                  {item.unread && <span className="feed-item-unread-badge">{strings.feed.unreadBadge}</span>}
-                  {item.createdAt && <span className="feed-item-time">{formatTimestamp(item.createdAt)}</span>}
-                </div>
-                <p className="feed-item-snippet">{item.snippet}</p>
+            {!loading && !error && (
+              <div className="feed-stats" aria-label={strings.feed.title}>
+                <span className="feed-stat">
+                  {strings.feed.statsShowing} <strong>{stats.shownCount}</strong> {strings.feed.statsOf}{" "}
+                  <strong>{stats.totalCount}</strong>
+                </span>
+                <span className="feed-stat-dot" aria-hidden="true">·</span>
+                <span className="feed-stat">
+                  <strong>{stats.unreadCount}</strong> {strings.feed.statsUnread}
+                </span>
+                <span className="feed-stat-dot" aria-hidden="true">·</span>
+                <span className="feed-stat">
+                  <strong>{stats.mentionsCount}</strong> {strings.feed.statsMentions}
+                </span>
+                <span className="feed-stat-dot" aria-hidden="true">·</span>
+                <span className="feed-stat">
+                  <strong>{stats.activeChatsCount}</strong> {strings.feed.statsChats}
+                </span>
               </div>
+            )}
+          </div>
+
+          <div className="feed-toolbar">
+            <div className="feed-filters" role="tablist" aria-label={strings.feed.title}>
+              {(["all", "mentions", "unread"] as const).map((tab) => {
+                const label =
+                  tab === "all"
+                    ? strings.feed.filterAll
+                    : tab === "mentions"
+                      ? strings.feed.filterMentions
+                      : strings.feed.filterUnread;
+                return (
+                  <button
+                    key={tab}
+                    type="button"
+                    role="tab"
+                    aria-selected={filter === tab}
+                    className={`feed-filter-btn${filter === tab ? " active" : ""}`}
+                    onClick={() => setFilter(tab)}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <label className="feed-search">
+              <Search size={16} aria-hidden="true" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder={strings.feed.searchPlaceholder}
+                aria-label={strings.feed.searchPlaceholder}
+              />
+            </label>
+          </div>
+
+          <div className="feed-type-chips" role="group" aria-label={strings.feed.typeAll}>
+            {(["all", "message", "call", "canvas", "file"] as const).map((typeKey) => {
+              const label =
+                typeKey === "all"
+                  ? strings.feed.typeAll
+                  : typeLabelMap[typeKey];
+              return (
+                <button
+                  key={typeKey}
+                  type="button"
+                  aria-pressed={typeFilter === typeKey}
+                  className={`feed-type-chip${typeFilter === typeKey ? " active" : ""}`}
+                  onClick={() => setTypeFilter(typeKey)}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </header>
+
+        {loading ? (
+          <div className="feed-state" role="status">
+            <span>{strings.feed.loading}</span>
+          </div>
+        ) : error ? (
+          <div className="feed-state" role="alert">
+            <span>{strings.feed.error}</span>
+            <button type="button" className="feed-retry-btn" onClick={() => void loadFeed()}>
+              {strings.feed.retry}
             </button>
-          ))}
-        </div>
-      )}
+          </div>
+        ) : filteredItems.length === 0 ? (
+          <div className="feed-state">
+            <span>{emptyMessage}</span>
+          </div>
+        ) : (
+          <div className="feed-list">
+            {filteredItems.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={`feed-item${item.unread ? " is-unread" : ""}`}
+                onClick={() => navigate(`${prefix}/app/chats/${item.chatId}`)}
+              >
+                <RealAvatar
+                  accessToken={accessToken ?? null}
+                  className="feed-item-avatar"
+                  entityId={item.senderId}
+                  file={null}
+                  fallbackKind="direct"
+                  label={item.senderName}
+                />
+                <div className="feed-item-body">
+                  <div className="feed-item-meta">
+                    <span className="feed-item-sender">{item.senderName}</span>
+                    <span className="feed-item-chat-badge">{item.chatTitle}</span>
+                    {item.activityType !== "message" && (
+                      <span className="feed-item-type-badge">{typeLabelMap[item.activityType]}</span>
+                    )}
+                    <div className="feed-item-meta-right">
+                      {item.unread && (
+                        <span
+                          className="feed-item-unread-dot"
+                          title={strings.feed.unreadBadge}
+                          aria-label={strings.feed.unreadBadge}
+                        />
+                      )}
+                      {item.createdAt && <span className="feed-item-time">{formatTimestamp(item.createdAt)}</span>}
+                    </div>
+                  </div>
+                  <p className="feed-item-snippet">{item.snippet}</p>
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
       </section>
     </main>
   );
