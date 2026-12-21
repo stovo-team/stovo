@@ -7,14 +7,22 @@ export function Ledge9PlatformSection() {
 
   return (
     <section className="ledge9-section" aria-label={copy.title}>
-      <div className="ledge9-card">
-        <div className="ledge9-card-header">
-          <h2>{copy.title}</h2>
-          <span className="ledge9-badge">{copy.adminBadge}</span>
-        </div>
-        <p className="ledge9-subtitle">{copy.desc}</p>
-      </div>
       <AdminInsightPage embedded />
+
+      <div className="ledge9-controls-grid">
+        <div className="ledge9-control-tile">
+          <strong>{copy.indexingTitle}</strong>
+          <p className="ledge9-subtitle">{copy.indexingDesc}</p>
+        </div>
+        <div className="ledge9-control-tile">
+          <strong>{copy.callsTitle}</strong>
+          <p className="ledge9-subtitle">{copy.callsDesc}</p>
+        </div>
+        <div className="ledge9-control-tile">
+          <strong>{copy.governanceTitle}</strong>
+          <p className="ledge9-subtitle">{copy.governanceDesc}</p>
+        </div>
+      </div>
     </section>
   );
 }

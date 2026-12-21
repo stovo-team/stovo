@@ -101,6 +101,12 @@ export const strings = {
       title: "Platform & Connection",
       desc: "Manage ledge9 connection, consent, sync status, and Space controls.",
       adminBadge: "Admin only",
+      indexingTitle: "Space Indexing",
+      indexingDesc: "Indexes approved Space chats and shared files under Source v2 consent.",
+      callsTitle: "Call Intelligence",
+      callsDesc: "Generates private AI call notes and recordings scoped strictly to participants.",
+      governanceTitle: "Access & Governance",
+      governanceDesc: "Enforces Space roles, token expiry, and instant disconnect revocation.",
     },
   },
   notes: {

@@ -34,7 +34,7 @@
   align-items: center;
   align-self: flex-start;
   gap: var(--space-xs, 0.25rem);
-  background: var(--bg-canvas);
+  background: var(--surface-card, var(--color-palette-f2074b6cef37));
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-pill, 9999px);
   padding: 4px;
@@ -48,7 +48,7 @@
   border-radius: var(--radius-pill, 9999px);
   border: 0;
   background: transparent;
-  color: var(--text-secondary);
+  color: var(--text-primary);
   font-family: var(--font-family-ui);
   font-size: var(--font-size-sm, 0.875rem);
   font-weight: var(--font-weight-medium, 500);
@@ -56,13 +56,36 @@
 }
 
 .ledge9-tab-btn:hover {
+  background: var(--bg-surface-hover);
   color: var(--text-primary);
 }
 
 .ledge9-tab-btn.active {
-  background: var(--accent);
+  background: var(--accent-primary, var(--accent));
   color: var(--color-palette-f2074b6cef37, #ffffff);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.ledge9-controls-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-md, 1rem);
+}
+
+.ledge9-control-tile {
+  background: var(--surface-card, var(--color-palette-f2074b6cef37));
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg, 0.75rem);
+  padding: var(--space-md, 1rem);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs, 0.375rem);
+}
+
+.ledge9-control-tile strong {
+  font-size: var(--font-size-sm, 0.875rem);
+  font-weight: var(--font-weight-semibold, 600);
+  color: var(--text-primary);
 }
 
 .ledge9-section {

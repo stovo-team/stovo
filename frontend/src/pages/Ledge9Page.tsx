@@ -64,11 +64,6 @@ export default function Ledge9Page({ initialCallItems = [] }: Ledge9PageProps) {
     <main className="app-shell app-frame">
       <AppNav />
       <div className="ledge9-page">
-        <header className="ledge9-header">
-          <h1>{copy.title}</h1>
-          <p className="ledge9-subtitle">{copy.subtitle}</p>
-        </header>
-
         <div className="ledge9-tabs" role="tablist" aria-label={copy.title}>
           <button
             type="button"
