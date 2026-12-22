@@ -67,10 +67,10 @@ describe("mobile bottom nav active state", () => {
       /\.app-frame\s*>\s*\.app-nav\.app-nav--active-variant-a\s*>\s*\.app-nav-links\s*>\s*a\.active::before[^}]*width:\s*var\(--app-nav-state-circle-size/s
     );
     expect(styles).not.toMatch(
-      /\.app-frame\s*>\s*\.app-nav\.app-nav--active-variant-a\s*>\s*\.app-nav-links\s*>\s*a\.active\s*>\s*span:not\(\.ms-icon\)\s*\{[^}]*color:\s*var\(--color-palette-f2074b6cef37\)/s
+      /\.app-frame\s*>\s*\.app-nav\.app-nav--active-variant-a\s*>\s*\.app-nav-links\s*>\s*a\.active\s*>\s*span:not\(\.ms-icon\)\s*\{[^}]*color:\s*var\(--stovo-primary\)/s
     );
     expect(styles).toMatch(
-      /\.app-frame\s*>\s*\.app-nav\.app-nav--active-variant-a\s*>\s*\.app-nav-links\s*>\s*a\.active\s*>\s*span:not\(\.ms-icon\)[^}]*color:\s*var\(--stovo-primary\)/s
+      /\.app-frame\s*>\s*\.app-nav\.app-nav--active-variant-a\s*>\s*\.app-nav-links\s*>\s*a\.active\s*>\s*span:not\(\.ms-icon\)[^}]*color:\s*var\(--text-primary\)/s
     );
   });
 
@@ -78,6 +78,7 @@ describe("mobile bottom nav active state", () => {
     expect(styles).toContain(".app-frame > .app-nav > .app-nav-links > a.active");
     expect(styles).not.toMatch(/\.app-frame > \.app-nav a\.active\s*\{/);
     expect(styles).not.toMatch(/\.app-frame > \.app-nav a\.active > span/);
+    expect(styles).toMatch(/\.app-frame > \.app-nav > \.app-nav-links > a\.active svg\s*\{[^}]*color:\s*var\(--text-primary\) !important;/s);
   });
 });
 

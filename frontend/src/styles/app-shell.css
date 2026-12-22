@@ -540,13 +540,13 @@ h2 {
 
   .app-frame > .app-nav > .app-nav-links > a.active .ms-icon,
   .app-frame > .app-nav > .app-nav-links > a.active .ms-icon.ms-icon--filled {
-    color: var(--stovo-primary);
+    color: var(--text-primary);
     font-size: var(--font-size-heading-small);
     font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24;
   }
 
   .app-frame > .app-nav > .app-nav-links > a.active > span:not(.ms-icon):not(.nav-badge) {
-    color: var(--stovo-primary);
+    color: var(--text-primary);
     font-weight: var(--font-weight-semibold);
   }
 }

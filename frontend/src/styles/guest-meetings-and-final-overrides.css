@@ -2529,7 +2529,7 @@ button.minimized-call-button--end:active:not(:disabled) {
   .app-frame > .app-nav.app-nav--active-variant-a > .app-nav-links > a.active .ms-icon,
   .app-frame > .app-nav.app-nav--active-variant-a > .app-nav-links > a.active .ms-icon.ms-icon--filled,
   .app-frame > .app-nav.app-nav--active-variant-a > .app-nav-links > a.active svg,
-  .app-frame > .app-nav.app-nav--active-variant-a > .app-nav-links > a.active > span:not(.ms-icon):not(.nav-badge) { color: var(--stovo-primary) !important; position: relative; z-index: 1; }
+  .app-frame > .app-nav.app-nav--active-variant-a > .app-nav-links > a.active > span:not(.ms-icon):not(.nav-badge) { color: var(--text-primary) !important; position: relative; z-index: 1; }
 
   .app-frame > :not(.app-nav) {
     grid-column: 1 / -1;
