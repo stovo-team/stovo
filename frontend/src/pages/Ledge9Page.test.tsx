@@ -3,6 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguageProvider } from "../i18n/LanguageContext";
+import { readCssSource } from "../test/cssSource";
 import Ledge9Page from "./Ledge9Page";
 import AppNav from "./AppNav";
 
@@ -144,5 +145,27 @@ describe("Ledge9Page and AppNav", () => {
 
     expect(container?.textContent).toContain("My 1:1 Sync");
     expect(container?.textContent).not.toContain("Private Other Call");
+  });
+
+  it("uses the ledge9 SVG icon on the ledge9 tab, disables tab hover, and uses pill buttons", async () => {
+    root = createRoot(container!);
+    await act(async () => {
+      root!.render(
+        <LanguageProvider>
+          <MemoryRouter initialEntries={["/app/ledge9"]}>
+            <Ledge9Page />
+          </MemoryRouter>
+        </LanguageProvider>
+      );
+    });
+
+    const firstTab = container?.querySelector<HTMLButtonElement>('[role="tab"]');
+    const svgPath = firstTab?.querySelector("svg path")?.getAttribute("d") ?? "";
+    expect(svgPath.startsWith("M 16.318 2.000")).toBe(true);
+
+    const styles = readCssSource("src/features/ledge9/ledge9.css");
+    expect(styles).toMatch(/\.ledge9-tab-btn:hover\s*\{[^}]*background:\s*transparent;/);
+    expect(styles).toMatch(/\.ledge9-tab-btn:hover\s*\{[^}]*transform:\s*none;/);
+    expect(styles).toMatch(/\.ledge9-btn\s*\{[^}]*border-radius:\s*var\(--radius-pill\);/);
   });
 });

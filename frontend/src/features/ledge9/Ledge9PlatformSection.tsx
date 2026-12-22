@@ -1,3 +1,4 @@
+import { Database, FileAudio, ShieldCheck } from "lucide-react";
 import AdminInsightPage from "../../pages/AdminInsightPage";
 import { useStrings } from "../../i18n/LanguageContext";
 
@@ -11,15 +12,30 @@ export function Ledge9PlatformSection() {
 
       <div className="ledge9-controls-grid">
         <div className="ledge9-control-tile">
-          <strong>{copy.indexingTitle}</strong>
+          <div className="ledge9-control-tile-header">
+            <span className="ledge9-control-icon" aria-hidden="true">
+              <Database size={16} />
+            </span>
+            <strong>{copy.indexingTitle}</strong>
+          </div>
           <p className="ledge9-subtitle">{copy.indexingDesc}</p>
         </div>
         <div className="ledge9-control-tile">
-          <strong>{copy.callsTitle}</strong>
+          <div className="ledge9-control-tile-header">
+            <span className="ledge9-control-icon" aria-hidden="true">
+              <FileAudio size={16} />
+            </span>
+            <strong>{copy.callsTitle}</strong>
+          </div>
           <p className="ledge9-subtitle">{copy.callsDesc}</p>
         </div>
         <div className="ledge9-control-tile">
-          <strong>{copy.governanceTitle}</strong>
+          <div className="ledge9-control-tile-header">
+            <span className="ledge9-control-icon" aria-hidden="true">
+              <ShieldCheck size={16} />
+            </span>
+            <strong>{copy.governanceTitle}</strong>
+          </div>
           <p className="ledge9-subtitle">{copy.governanceDesc}</p>
         </div>
       </div>

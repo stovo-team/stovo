@@ -1,3 +1,4 @@
+import { FileAudio } from "lucide-react";
 import { useStrings } from "../../i18n/LanguageContext";
 
 export type CallNoteRecordingItem = {
@@ -46,7 +47,12 @@ export function Ledge9CallNotesSection({
         <p className="ledge9-subtitle">{copy.scopeNote}</p>
 
         {accessibleItems.length === 0 ? (
-          <p className="ledge9-subtitle">{copy.empty}</p>
+          <div className="ledge9-empty-state">
+            <span className="ledge9-control-icon" aria-hidden="true">
+              <FileAudio size={18} />
+            </span>
+            <p className="ledge9-subtitle">{copy.empty}</p>
+          </div>
         ) : (
           <div className="ledge9-call-list">
             {accessibleItems.map((item) => (

@@ -91,7 +91,7 @@ export function Ledge9AgentsSection({
             placeholder={copy.chatPlaceholder}
             aria-label={copy.chatPlaceholder}
           />
-          <button type="submit" className="ledge9-btn">
+          <button type="submit" className="ledge9-btn ledge9-btn-primary">
             {copy.chatSend}
           </button>
         </form>
