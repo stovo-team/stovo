@@ -42,6 +42,7 @@ export const strings = {
   // ── Navigation ─────────────────────────────────────────────────────
   nav: {
     chats: "Чаты",
+    agents: "Агенты",
     feed: "Лента",
     notes: "Заметки",
     ledge9: "ledge9",
@@ -178,7 +179,7 @@ export const strings = {
     symbolNames: {
       "user-round": "Человек", users: "Группа", home: "Дом", archive: "Архив", "audio-lines": "Голосовой канал",
       megaphone: "Объявление", folder: "Папка", heart: "Сердце", star: "Звезда", music: "Музыка",
-      "book-open": "Книга", camera: "Камера", shield: "Щит", sparkles: "Искры", bell: "Колокольчик", image: "Изображение", "file-text": "Документ", video: "Видео", briefcase: "Проект", code: "Код", globe: "Глобус", coffee: "Кофе", rocket: "Ракета"
+      "book-open": "Книга", camera: "Камера", shield: "Щит", sparkles: "Искры", bell: "Колокольчик", image: "Изображение", "file-text": "Документ", video: "Видео", briefcase: "Проект", code: "Код", globe: "Глобус", coffee: "Кофе", rocket: "Ракета", "calendar-days": "Планирование", search: "Исследование", "pen-line": "Текст"
     },
     colorNames: { red: "Красный", orange: "Оранжевый", green: "Зелёный", blue: "Синий", purple: "Фиолетовый", pink: "Розовый", teal: "Бирюзовый", sky: "Голубой" }
   },

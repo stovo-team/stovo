@@ -34,4 +34,12 @@ describe("ChatList quick access selection", () => {
     expect(countRule).not.toContain("left: 50%");
     expect(countRule).toContain("white-space: nowrap");
   });
+
+  it("shows connector-owned chats in their own Agents section and excludes them from regular folders", () => {
+    expect(source).toContain('import { listMCPConnectors } from "../../../api/mcpConnectors";');
+    expect(source).toContain("const agentChats = filteredChats.filter((chat) => agentChatIds.has(chat.id));");
+    expect(source).toContain('aria-label={strings.nav.agents}');
+    expect(source).toContain("!showSkeleton && agentChats.length > 0");
+    expect(source).toContain("const sectionChats = regularChats.filter((chat) => {");
+  });
 });

@@ -39,6 +39,7 @@ export const strings = {
   // ── Navigation ─────────────────────────────────────────────────────
   nav: {
     chats: "Chats",
+    agents: "Agents",
     feed: "Feed",
     notes: "Notes",
     ledge9: "ledge9",
@@ -162,7 +163,7 @@ export const strings = {
     symbolNames: {
       "user-round": "Person", users: "Group", home: "Home", archive: "Archive", "audio-lines": "Voice channel",
       megaphone: "Announcement", folder: "Folder", heart: "Heart", star: "Star", music: "Music",
-      "book-open": "Book", camera: "Camera", shield: "Shield", sparkles: "Sparkles", bell: "Bell", image: "Image", "file-text": "Document", video: "Video", briefcase: "Project", code: "Code", globe: "Globe", coffee: "Coffee", rocket: "Rocket"
+      "book-open": "Book", camera: "Camera", shield: "Shield", sparkles: "Sparkles", bell: "Bell", image: "Image", "file-text": "Document", video: "Video", briefcase: "Project", code: "Code", globe: "Globe", coffee: "Coffee", rocket: "Rocket", "calendar-days": "Planner", search: "Research", "pen-line": "Writing"
     },
     colorNames: { red: "Red", orange: "Orange", green: "Green", blue: "Blue", purple: "Purple", pink: "Pink", teal: "Teal", sky: "Sky blue" }
   },

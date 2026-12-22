@@ -4,7 +4,7 @@ import type { AuthResponse } from "../api/auth";
 import type { FamilyFile } from "../api/files";
 import type { Family } from "../api/family";
 import type { Chat, Message, MessageHistoryPage, PinnedMessage } from "../api/chats";
-import { sendMessage } from "../api/chats";
+import { createGroupChat, getChats, sendMessage, updateChat, updateChatPreferences } from "../api/chats";
 import { createMCPConnector, defaultMCPPermissions, deleteMCPConnector, listMCPConnectors, revokeMCPConnector } from "../api/mcpConnectors";
 import { appendCanvasDocumentUpdate, createCanvas, getCanvas, getCanvasDocument, getStorageCanvases, renameCanvas } from "../api/canvas";
 import { deleteFile, downloadFileBlob, getFile, getFiles, uploadFile, updateFilePreferences } from "../api/files";
@@ -37,6 +37,25 @@ afterEach(() => {
 });
 
 describe("local mock chat API", () => {
+  it("creates and pins the dedicated chat used by a local MCP agent", async () => {
+    seedMockSession(MOCK_ORIGIN);
+    const created = await createGroupChat("local-mock-access-token", {
+      title: "Researcher", memberIds: [],
+    });
+
+    expect(created).toMatchObject({ title: "Researcher", type: "group", isPinned: false });
+    await updateChat("local-mock-access-token", created.id, {
+      avatarMode: "symbol", avatarSymbolId: "sparkles", avatarColorId: "teal",
+    });
+    await updateChatPreferences("local-mock-access-token", created.id, { isPinned: true });
+    await expect(getChats("local-mock-access-token")).resolves.toEqual(
+      expect.arrayContaining([expect.objectContaining({
+        id: created.id, title: "Researcher", isPinned: true,
+        avatarMode: "symbol", avatarSymbolId: "sparkles", avatarColorId: "teal",
+      })]),
+    );
+  });
+
   it("creates and lists an ephemeral MCP agent using the existing connector contract", async () => {
     seedMockSession(MOCK_ORIGIN);
     const created = await createMCPConnector("local-mock-access-token", {

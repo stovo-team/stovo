@@ -330,27 +330,40 @@
   }
 }
 
-@media (min-width: 481px) and (max-width: 768px) {
-  :root[data-platform="web"] .messenger-shell.chat-list-view .chat-layout {
-    grid-template-columns: minmax(240px, 280px) minmax(0, 1fr);
+@media (max-width: 768px) {
+  .app-frame > .app-nav .nav-badge {
+    font-size: 8px;
+    left: calc(50% + 10px);
+    min-height: 10px;
+    min-width: 10px;
+    padding: 0 2px;
+    right: auto;
+    top: -2px;
   }
 
-  :root[data-platform="web"] .messenger-shell.chat-list-view .chat-sidebar,
-  :root[data-platform="web"] .messenger-shell.chat-list-view .chat-detail {
-    grid-row: 1;
+  :root:not([data-theme="dark"]) .messenger-shell.chat-list-view .chat-list-search {
+    box-shadow: none;
+  }
+
+  :root:not([data-theme="dark"]) .app-frame > .app-nav.app-nav--active-variant-a {
+    box-shadow: none;
+  }
+}
+
+@media (min-width: 481px) and (max-width: 1199px) {
+  :root[data-platform="web"] .messenger-shell.chat-list-view .chat-layout {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   :root[data-platform="web"] .messenger-shell.chat-list-view .chat-sidebar {
     grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+    width: 100%;
   }
 
   :root[data-platform="web"] .messenger-shell.chat-list-view .chat-detail {
-    animation: none;
-    grid-column: 2;
-    opacity: 1;
-    pointer-events: auto;
-    transform: none;
-    visibility: visible;
+    display: none;
   }
 }
 

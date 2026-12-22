@@ -4,7 +4,8 @@ export type AvatarEntityKind = "person" | "family" | "group" | "archive" | "voic
 export const AVATAR_SYMBOL_IDS = [
   "initials", "user-round", "users", "home", "archive", "audio-lines", "megaphone", "folder",
   "heart", "star", "music", "book-open", "camera", "shield", "sparkles", "bell",
-  "image", "file-text", "video", "briefcase", "code", "globe", "coffee", "rocket"
+  "image", "file-text", "video", "briefcase", "code", "globe", "coffee", "rocket",
+  "calendar-days", "search", "pen-line"
 ] as const;
 export type AvatarSymbolId = typeof AVATAR_SYMBOL_IDS[number];
 

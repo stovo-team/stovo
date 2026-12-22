@@ -647,7 +647,7 @@ h2 {
 .nav-badge {
   align-items: center;
   background: var(--color-palette-c36d4cdccdc9);
-  border: 2px solid var(--surface-card);
+  border: none;
   border-radius: var(--radius-pill);
   color: var(--color-palette-f2074b6cef37);
   display: inline-flex;
