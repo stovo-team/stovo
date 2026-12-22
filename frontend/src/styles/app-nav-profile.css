@@ -84,7 +84,10 @@
   width: 100%;
 }
 
-.app-nav-profile-menu-item:hover:not(:disabled),
+.app-nav-profile-menu-item:hover:not(:disabled) {
+  background: transparent;
+}
+
 .app-nav-profile-menu-item:focus-visible {
   background: var(--surface-hover, var(--background-hover));
   outline: none;
@@ -168,6 +171,7 @@
   .app-frame > .app-nav .app-nav-profile-menu .app-nav-profile-menu-item--mobile.active {
     background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)) !important;
     border-radius: var(--radius-pill) !important;
+    color: var(--stovo-primary) !important;
   }
 
   .app-frame > .app-nav .app-nav-profile-menu .app-nav-profile-menu-item--mobile > span {
@@ -186,7 +190,7 @@
   }
 
   .app-frame > .app-nav .app-nav-profile-menu .app-nav-profile-menu-item--mobile.active > span {
-    color: var(--text-primary) !important;
+    color: var(--stovo-primary) !important;
     display: inline-block !important;
     flex: 0 1 auto !important;
     height: auto !important;
@@ -201,6 +205,10 @@
 
   .app-frame > .app-nav .app-nav-profile-menu .app-nav-profile-menu-item--mobile > svg {
     flex: 0 0 auto;
+  }
+
+  .app-frame > .app-nav .app-nav-profile-menu .app-nav-profile-menu-item--mobile.active > svg {
+    color: var(--stovo-primary) !important;
   }
 }
 

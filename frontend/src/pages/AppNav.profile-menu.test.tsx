@@ -232,12 +232,17 @@ describe("AppNav profile avatar menu", () => {
     expect(mobileMenuTextRule).toContain("text-align: left !important;");
     const activeMenuRule = css.match(/\.app-frame > \.app-nav \.app-nav-profile-menu \.app-nav-profile-menu-item--mobile\.active\s*\{([^}]*)\}/)?.[1] ?? "";
     expect(activeMenuRule).toContain("border-radius: var(--radius-pill) !important;");
+    expect(activeMenuRule).toContain("color: var(--stovo-primary) !important;");
     const activeMenuTextRule = css.match(/\.app-frame > \.app-nav \.app-nav-profile-menu \.app-nav-profile-menu-item--mobile\.active > span\s*\{([^}]*)\}/)?.[1] ?? "";
-    expect(activeMenuTextRule).toContain("color: var(--text-primary) !important;");
+    expect(activeMenuTextRule).toContain("color: var(--stovo-primary) !important;");
     expect(activeMenuTextRule).toContain("display: inline-block !important;");
     expect(activeMenuTextRule).toContain("position: static !important;");
     expect(activeMenuTextRule).toContain("opacity: 1 !important;");
     expect(activeMenuTextRule).toContain("visibility: visible !important;");
+    const activeMenuIconRule = css.match(/\.app-frame > \.app-nav \.app-nav-profile-menu \.app-nav-profile-menu-item--mobile\.active > svg\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(activeMenuIconRule).toContain("color: var(--stovo-primary) !important;");
+    const menuHoverRule = css.match(/\.app-nav-profile-menu-item:hover:not\(:disabled\)\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(menuHoverRule).toContain("background: transparent;");
   });
 
   it("keeps the unread badge next to the Chats icon on compact navigation", () => {
