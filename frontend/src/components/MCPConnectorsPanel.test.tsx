@@ -16,9 +16,20 @@ vi.mock("../api/mcpConnectors", async (importOriginal) => {
     deleteMCPConnector: vi.fn().mockResolvedValue(undefined),
   };
 });
+vi.mock("../api/chats", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../api/chats")>();
+  return {
+    ...actual,
+    createGroupChat: vi.fn(),
+    getChat: vi.fn().mockRejectedValue(new Error("chat unavailable in this test")),
+    updateChat: vi.fn(),
+    updateChatPreferences: vi.fn(),
+  };
+});
 
 import MCPConnectorsPanel, { buildUnifiedSetupPrompt } from "./MCPConnectorsPanel";
 import { createMCPConnector, deleteMCPConnector, listMCPConnectors, mcpProviderLabel, revokeMCPConnector } from "../api/mcpConnectors";
+import { createGroupChat, getChat, updateChat, updateChatPreferences } from "../api/chats";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -238,6 +249,146 @@ describe("MCPConnectorsPanel Russian localization and setup prompt", () => {
 
     await act(async () => backButton()!.click());
     expect(container.textContent).toContain("ШАГ 3 ИЗ 4");
+  });
+
+  it("creates a pinned one-agent chat and opens that chat from Ledge9", async () => {
+    vi.mocked(createGroupChat).mockResolvedValueOnce({ id: "agent-chat-1" } as never);
+    vi.mocked(updateChat).mockResolvedValueOnce({ id: "agent-chat-1", avatarMode: "symbol", avatarSymbolId: "rocket", avatarColorId: "teal" } as never);
+    vi.mocked(updateChatPreferences).mockResolvedValueOnce({ id: "agent-chat-1" } as never);
+    vi.mocked(createMCPConnector).mockResolvedValueOnce({
+      connector: {
+        id: "connector-agent", name: "Researcher", actorUserId: "agent-user", enabled: true, revoked: false,
+        createdBy: "owner", createdAt: "2026-11-18T00:00:00Z", lastUsedAt: null, maxHistoryMessages: 50,
+        permissions: { "chats.list": true, "messages.read": true, "messages.search": true, "messages.send": true, "messages.edit": true, "messages.delete": true, "messages.react": true, "messages.forward": true, "messages.pin": true, "messages.unpin": true, "files.list": true, "files.download": true },
+        provider: "codex", alias: "researcher", authMode: "subscription", allowedChatIds: ["agent-chat-1"],
+      },
+      token: "private-token", mcpUrl: "https://messenger.example/mcp",
+      setupPrompt: "Setup prompt", cliCommand: "stovo-connector", claudeCommand: "stovo-connector",
+    });
+    const onOpenAgentChat = vi.fn();
+
+    await act(async () => root.render(<MCPConnectorsPanel
+      accessToken="test-token"
+      authRequest={async <T,>() => [] as T}
+      spaceName="Дом"
+      createDedicatedAgentChat={true}
+      onOpenAgentChat={onOpenAgentChat}
+      onError={vi.fn()}
+      onNotice={vi.fn()}
+    />));
+
+    expect(container.querySelector(".mcp-tag-fieldset")).toBeNull();
+    const nicknameInput = Array.from(container.querySelectorAll<HTMLInputElement>("input"))
+      .find((input) => input.closest("label")?.textContent?.includes("Псевдоним агента"));
+    await act(async () => {
+      if (!nicknameInput) return;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(nicknameInput, "Researcher");
+      nicknameInput.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => container.querySelector("form")?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+
+    expect(createGroupChat).toHaveBeenCalledWith("test-token", { title: "Researcher", memberIds: [] });
+    expect(updateChat).toHaveBeenCalledWith("test-token", "agent-chat-1", expect.objectContaining({
+      avatarMode: "symbol",
+      avatarSymbolId: expect.any(String),
+      avatarColorId: expect.any(String),
+    }));
+    expect(createMCPConnector).toHaveBeenCalledWith("test-token", expect.objectContaining({ allowedChatIds: ["agent-chat-1"] }));
+    expect(updateChatPreferences).toHaveBeenCalledWith("test-token", "agent-chat-1", { isPinned: true });
+    await act(async () => {
+      Array.from(container.querySelectorAll<HTMLButtonElement>("button"))
+        .find((button) => button.textContent?.trim() === "Готово")?.click();
+    });
+    expect(container.querySelector(".mcp-connector-avatar")?.getAttribute("data-avatar-color")).toBe("teal");
+    expect(container.querySelector(".mcp-connector-avatar .entity-avatar__symbol")?.getAttribute("class")).toContain("lucide-rocket");
+    await act(async () => container.querySelector<HTMLButtonElement>(".mcp-agent-open-chat")?.click());
+    expect(onOpenAgentChat).toHaveBeenCalledWith("agent-chat-1");
+  });
+
+  it("keeps one visible agent action and places the rest in an SVG overflow menu", async () => {
+    const connector = {
+      id: "connector-overflow", name: "Writer", actorUserId: "agent-user", enabled: true, revoked: false,
+      createdBy: "owner", createdAt: "2026-11-18T00:00:00Z", lastUsedAt: null, maxHistoryMessages: 50,
+      permissions: { "chats.list": true, "messages.read": true, "messages.search": true, "messages.send": true, "messages.edit": true, "messages.delete": true, "messages.react": true, "messages.forward": true, "messages.pin": true, "messages.unpin": true, "files.list": true, "files.download": true },
+      provider: "codex" as const, alias: "writer", authMode: "subscription" as const, allowedChatIds: ["chat-writer"],
+    };
+    vi.mocked(listMCPConnectors).mockResolvedValueOnce([connector]);
+    await act(async () => root.render(
+      <MCPConnectorsPanel
+        accessToken="test-token"
+        authRequest={async <T,>() => [] as T}
+        spaceName="Дом"
+        createDedicatedAgentChat
+        onOpenAgentChat={vi.fn()}
+        onError={vi.fn()}
+        onNotice={vi.fn()}
+      />
+    ));
+    const card = container.querySelector(".mcp-connector-card")!;
+    expect(card.querySelectorAll(".public-access-actions > button")).toHaveLength(1);
+    const overflow = card.querySelector(".mcp-connector-overflow");
+    expect(overflow).not.toBeNull();
+    expect(overflow?.querySelector("summary svg")).not.toBeNull();
+    expect(overflow?.querySelectorAll("button")).toHaveLength(4);
+  });
+
+  it("adds agent avatars to existing Ledge9 chats that still use the default group avatar", async () => {
+    const connector = {
+      id: "connector-existing", name: "Planner", actorUserId: "agent-user", enabled: true, revoked: false,
+      createdBy: "owner", createdAt: "2026-11-18T00:00:00Z", lastUsedAt: null, maxHistoryMessages: 50,
+      permissions: { "chats.list": true, "messages.read": true, "messages.search": true, "messages.send": true, "messages.edit": true, "messages.delete": true, "messages.react": true, "messages.forward": true, "messages.pin": true, "messages.unpin": true, "files.list": true, "files.download": true },
+      provider: "codex" as const, alias: "planner", authMode: "subscription" as const, allowedChatIds: ["chat-planner"],
+    };
+    vi.mocked(listMCPConnectors).mockResolvedValueOnce([connector]);
+    vi.mocked(getChat).mockResolvedValueOnce({ id: "chat-planner", avatarMode: undefined, avatarSymbolId: undefined, avatarColorId: undefined, chatPhoto: null } as never);
+    vi.mocked(updateChat).mockResolvedValueOnce({ id: "chat-planner", avatarMode: "symbol", avatarSymbolId: "book-open", avatarColorId: "orange" } as never);
+    await act(async () => root.render(
+      <MCPConnectorsPanel
+        accessToken="test-token"
+        authRequest={async <T,>() => [] as T}
+        spaceName="Дом"
+        createDedicatedAgentChat
+        onError={vi.fn()}
+        onNotice={vi.fn()}
+      />
+    ));
+    expect(updateChat).toHaveBeenCalledWith("test-token", "chat-planner", expect.objectContaining({
+      avatarMode: "symbol",
+      avatarSymbolId: expect.any(String),
+      avatarColorId: expect.any(String),
+    }));
+    expect(container.querySelector(".mcp-connector-avatar")?.getAttribute("data-avatar-color")).toBe("orange");
+    expect(container.querySelector(".mcp-connector-avatar .entity-avatar__symbol")?.getAttribute("class")).toContain("lucide-book-open");
+  });
+
+  it("gives each agent a distinct avatar color and SVG symbol", async () => {
+    const connector = (id: string, name: string) => ({
+      id, name, actorUserId: `agent-${id}`, enabled: true, revoked: false,
+      createdBy: "owner", createdAt: "2026-11-18T00:00:00Z", lastUsedAt: null, maxHistoryMessages: 50,
+      permissions: { "chats.list": true, "messages.read": true, "messages.search": true, "messages.send": true, "messages.edit": true, "messages.delete": true, "messages.react": true, "messages.forward": true, "messages.pin": true, "messages.unpin": true, "files.list": true, "files.download": true },
+      provider: "codex" as const, alias: name.toLowerCase(), authMode: "subscription" as const, allowedChatIds: [`chat-${id}`],
+    });
+    vi.mocked(listMCPConnectors).mockResolvedValueOnce([
+      connector("agent-1", "Writer"), connector("agent-2", "Planner"), connector("agent-3", "Researcher"),
+    ]);
+    await act(async () => root.render(
+      <MCPConnectorsPanel
+        accessToken="test-token"
+        authRequest={async <T,>() => [] as T}
+        spaceName="Дом"
+        createDedicatedAgentChat
+        onError={vi.fn()}
+        onNotice={vi.fn()}
+      />
+    ));
+    const avatars = [...container.querySelectorAll<HTMLElement>(".mcp-connector-avatar")];
+    expect(avatars).toHaveLength(3);
+    expect(new Set(avatars.map((avatar) => avatar.dataset.avatarColor)).size).toBe(3);
+    const symbolClasses = avatars.map((avatar) => avatar.querySelector(".entity-avatar__symbol")?.getAttribute("class") ?? "");
+    expect(new Set(symbolClasses).size).toBe(3);
+    expect(symbolClasses.join(" ")).toContain("lucide-pen-line");
+    expect(symbolClasses.join(" ")).toContain("lucide-calendar-days");
+    expect(symbolClasses.join(" ")).toContain("lucide-search");
   });
 
   it("sets up the bridge for the requested alias and gives a restart verification prompt", () => {

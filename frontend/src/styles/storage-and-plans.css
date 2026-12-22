@@ -1132,25 +1132,25 @@
   }
 
   .app-frame > .app-nav .app-nav-links,
-  .app-frame > .app-nav a {
+  .app-frame > .app-nav > .app-nav-links > a {
     position: relative;
     z-index: 1;
   }
 
-  .app-frame > .app-nav a.active {
+  .app-frame > .app-nav > .app-nav-links > a.active {
     background: transparent;
     border-radius: 0;
     color: var(--text-secondary);
   }
 
-  .app-frame > .app-nav.app-nav--active-variant-a a.active,
-  .app-frame > .app-nav:not(.app-nav--active-variant-b):not(.app-nav--active-variant-c) a.active {
+  .app-frame > .app-nav.app-nav--active-variant-a > .app-nav-links > a.active,
+  .app-frame > .app-nav:not(.app-nav--active-variant-b):not(.app-nav--active-variant-c) > .app-nav-links > a.active {
     background: transparent;
     color: var(--stovo-primary);
   }
 
-  .app-frame > .app-nav.app-nav--active-variant-a a.active::before,
-  .app-frame > .app-nav:not(.app-nav--active-variant-b):not(.app-nav--active-variant-c) a.active::before {
+  .app-frame > .app-nav.app-nav--active-variant-a > .app-nav-links > a.active::before,
+  .app-frame > .app-nav:not(.app-nav--active-variant-b):not(.app-nav--active-variant-c) > .app-nav-links > a.active::before {
     background: color-mix(in oklab, var(--stovo-primary) 24%, transparent) !important;
     border-radius: var(--radius-circle);
     box-shadow: none;
@@ -1167,19 +1167,22 @@
     z-index: 0;
   }
 
-  .app-frame > .app-nav a.active,
-  .app-frame > .app-nav a.active .ms-icon,
-  .app-frame > .app-nav a.active svg,
-  .app-frame > .app-nav.app-nav--active-variant-a a.active > span:not(.ms-icon),
-  .app-frame
-    > .app-nav:not(.app-nav--active-variant-b):not(.app-nav--active-variant-c)
-    a.active
-    > span:not(.ms-icon) {
+  .app-frame > .app-nav > .app-nav-links > a.active {
+    color: var(--stovo-primary) !important;
+  }
+
+  .app-frame > .app-nav > .app-nav-links > a.active .ms-icon,
+  .app-frame > .app-nav > .app-nav-links > a.active svg {
+    color: var(--stovo-primary) !important;
+  }
+
+  .app-frame > .app-nav.app-nav--active-variant-a > .app-nav-links > a.active > span:not(.ms-icon):not(.nav-badge),
+  .app-frame > .app-nav:not(.app-nav--active-variant-b):not(.app-nav--active-variant-c) > .app-nav-links > a.active > span:not(.ms-icon):not(.nav-badge) {
     box-sizing: border-box;
     color: var(--stovo-primary) !important;
     display: block;
     font-size: var(--font-size-caption);
-    font-weight: var(--font-weight-bold);
+    font-weight: var(--font-weight-semibold);
     max-width: 100%;
     min-width: 0;
     overflow: hidden;
@@ -1189,43 +1192,42 @@
     white-space: nowrap;
     width: 100%;
   }
-
-  .app-frame > .app-nav a {
+  .app-frame > .app-nav > .app-nav-links > a {
     -webkit-tap-highlight-color: transparent;
   }
 
-  .app-frame > .app-nav a:focus-visible {
+  .app-frame > .app-nav > .app-nav-links > a:focus-visible {
     outline: 2px solid var(--accent-primary);
     outline-offset: 2px;
   }
 
   @media (hover: none) {
-    .app-frame > .app-nav a:not(.active):is(:hover, :active) {
+    .app-frame > .app-nav > .app-nav-links > a:not(.active):is(:hover, :active) {
       background: transparent;
       border-radius: var(--radius-control);
     }
   }
 
-  .app-frame > .app-nav a {
+  .app-frame > .app-nav > .app-nav-links > a {
     max-height: none;
     max-width: none;
   }
 
-  .app-frame > .app-nav a svg,
-  .app-frame > .app-nav a .ms-icon {
+  .app-frame > .app-nav > .app-nav-links > a svg,
+  .app-frame > .app-nav > .app-nav-links > a .ms-icon {
     font-size: var(--font-size-heading-small);
     font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
     position: relative;
     z-index: 1;
   }
 
-  .app-frame > .app-nav a.active .ms-icon,
-  .app-frame > .app-nav a .ms-icon.ms-icon--filled {
+  .app-frame > .app-nav > .app-nav-links > a.active .ms-icon,
+  .app-frame > .app-nav > .app-nav-links > a .ms-icon.ms-icon--filled {
     font-size: var(--font-size-heading-small);
     font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24;
   }
 
-  .app-frame > .app-nav a svg {
+  .app-frame > .app-nav > .app-nav-links > a svg {
     height: 20px;
     width: 20px;
   }
@@ -1247,7 +1249,7 @@
     min-width: 0;
   }
 
-  .app-frame > .app-nav a {
+  .app-frame > .app-nav > .app-nav-links > a {
     min-height: 56px;
     min-width: 0;
   }

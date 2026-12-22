@@ -51,7 +51,7 @@ function classifyActivityType(chat: FeedChat, text: string): Exclude<FeedActivit
   if (explicitType === "call" || /\b(call|called|missed call|voice|video call|звонок|созвон)\b/i.test(lower)) {
     return "call";
   }
-  if (explicitType === "canvas" || /\b(canvas|note|notes|холст|доска|заметк)\b/i.test(lower)) {
+  if (explicitType === "canvas" || /\b(canvas|whiteboard|холст|доска)\b/i.test(lower)) {
     return "canvas";
   }
   if (explicitType === "file" || /\b(file|attachment|attached|pdf|doc|document|photo|файл|вложени|документ)\b/i.test(lower)) {
@@ -151,19 +151,6 @@ export default function FeedPage() {
     });
   }, [filter, items, searchQuery, typeFilter]);
 
-  const stats = useMemo(() => {
-    const unreadCount = items.filter((item) => item.unread).length;
-    const mentionsCount = items.filter((item) => item.isMention).length;
-    const activeChatsCount = new Set(items.map((item) => item.chatId)).size;
-    return {
-      totalCount: items.length,
-      shownCount: filteredItems.length,
-      unreadCount,
-      mentionsCount,
-      activeChatsCount,
-    };
-  }, [filteredItems.length, items]);
-
   const emptyMessage =
     searchQuery.trim().length > 0 || typeFilter !== "all"
       ? strings.feed.emptySearch
@@ -185,34 +172,6 @@ export default function FeedPage() {
       <AppNav />
       <section className="feed-page" aria-label={strings.feed.title}>
         <header className="feed-header">
-          <div className="feed-header-top">
-            <div className="feed-header-copy">
-              <h1 className="feed-title">{strings.feed.title}</h1>
-              <p className="feed-subtitle">{strings.feed.subtitle}</p>
-            </div>
-
-            {!loading && !error && (
-              <div className="feed-stats" aria-label={strings.feed.title}>
-                <span className="feed-stat">
-                  {strings.feed.statsShowing} <strong>{stats.shownCount}</strong> {strings.feed.statsOf}{" "}
-                  <strong>{stats.totalCount}</strong>
-                </span>
-                <span className="feed-stat-dot" aria-hidden="true">·</span>
-                <span className="feed-stat">
-                  <strong>{stats.unreadCount}</strong> {strings.feed.statsUnread}
-                </span>
-                <span className="feed-stat-dot" aria-hidden="true">·</span>
-                <span className="feed-stat">
-                  <strong>{stats.mentionsCount}</strong> {strings.feed.statsMentions}
-                </span>
-                <span className="feed-stat-dot" aria-hidden="true">·</span>
-                <span className="feed-stat">
-                  <strong>{stats.activeChatsCount}</strong> {strings.feed.statsChats}
-                </span>
-              </div>
-            )}
-          </div>
-
           <div className="feed-toolbar">
             <div className="feed-filters" role="tablist" aria-label={strings.feed.title}>
               {(["all", "mentions", "unread"] as const).map((tab) => {
@@ -307,15 +266,17 @@ export default function FeedPage() {
                     <span className="feed-item-sender">{item.senderName}</span>
                     <span className="feed-item-chat-badge">{item.chatTitle}</span>
                     {item.activityType !== "message" && (
-                      <span className="feed-item-type-badge">{typeLabelMap[item.activityType]}</span>
+                      <span className={`feed-item-type-badge feed-item-type-badge--${item.activityType}`}>
+                        {typeLabelMap[item.activityType]}
+                      </span>
                     )}
                     <div className="feed-item-meta-right">
                       {item.unread && (
                         <span
-                          className="feed-item-unread-dot"
-                          title={strings.feed.unreadBadge}
-                          aria-label={strings.feed.unreadBadge}
-                        />
+                          className="feed-item-unread-badge"
+                        >
+                          {strings.feed.unreadBadge}
+                        </span>
                       )}
                       {item.createdAt && <span className="feed-item-time">{formatTimestamp(item.createdAt)}</span>}
                     </div>

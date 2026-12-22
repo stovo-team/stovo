@@ -209,4 +209,15 @@ describe("NotesPage", () => {
     expect(menuItemRule).toContain("justify-content: flex-start;");
     expect(menuItemRule).toContain("text-align: left;");
   });
+
+  it("keeps the mobile create button on the far right beside a flexible search field", () => {
+    const css = readCssSource(resolve(process.cwd(), "src/styles/notes-page.css"));
+    const mobileToolbarRightRule = css.match(/@media \(max-width: 768px\)[\s\S]*?\.notes-toolbar-right\s*\{([^}]*)\}/)?.[1] ?? "";
+    const mobileSearchRule = css.match(/@media \(max-width: 768px\)[\s\S]*?\.notes-search\s*\{([^}]*)\}/)?.[1] ?? "";
+    const mobileCreateRule = css.match(/@media \(max-width: 768px\)[\s\S]*?\.notes-create-dropdown\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(mobileToolbarRightRule).toContain("grid-template-columns: minmax(0, 1fr) auto;");
+    expect(mobileToolbarRightRule).toContain("width: 100%;");
+    expect(mobileSearchRule).toContain("min-width: 0;");
+    expect(mobileCreateRule).toContain("justify-self: end;");
+  });
 });

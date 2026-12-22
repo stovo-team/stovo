@@ -1,4 +1,5 @@
 .app-frame > .app-nav .app-nav-profile {
+  align-items: center;
   margin-top: auto;
   position: relative;
   display: flex;
@@ -8,12 +9,14 @@
 .app-nav-profile-btn {
   align-items: center;
   background: transparent;
-  border: 2px solid transparent;
+  border: none;
   border-radius: var(--radius-circle);
+  box-sizing: border-box;
   cursor: pointer;
   display: inline-flex;
   height: 44px;
   justify-content: center;
+  margin-inline: auto;
   padding: 2px;
   transition: border-color 150ms ease, background-color 150ms ease;
   width: 44px;
@@ -25,17 +28,16 @@
   outline: none;
 }
 
-.app-nav-profile-btn.active {
-  border-color: var(--accent);
-}
-
 .app-nav-profile-avatar {
   align-items: center;
   border-radius: var(--radius-circle);
+  box-sizing: border-box;
   color: var(--color-palette-f2074b6cef37);
   display: inline-flex;
+  flex: 0 0 36px;
   height: 36px;
   justify-content: center;
+  margin-inline: auto;
   width: 36px;
 }
 
@@ -45,6 +47,7 @@
   display: inline-flex;
   justify-content: center;
   line-height: 1;
+  text-align: center;
 }
 
 .app-nav-profile-menu {
@@ -81,7 +84,10 @@
   width: 100%;
 }
 
-.app-nav-profile-menu-item:hover:not(:disabled),
+.app-nav-profile-menu-item:hover:not(:disabled) {
+  background: transparent;
+}
+
 .app-nav-profile-menu-item:focus-visible {
   background: var(--surface-hover, var(--background-hover));
   outline: none;
@@ -89,4 +95,138 @@
 
 .app-nav-profile-menu-item--danger {
   color: var(--danger);
+}
+
+.app-nav-profile-menu-item--mobile {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .app-frame > .app-nav .app-nav-profile {
+    flex: 0 0 44px;
+    margin-top: 0;
+    margin-left: auto;
+    min-width: 44px;
+    justify-content: flex-end;
+  }
+}
+
+.app-frame > .app-nav .app-nav-profile-menu .app-nav-profile-menu-item--mobile {
+  display: none;
+}
+
+.app-frame > .app-nav .app-nav-profile-menu a.app-nav-profile-menu-item--mobile.active::before {
+  content: none !important;
+  display: none !important;
+}
+
+@media (max-width: 1199px) {
+  .app-nav-profile-menu {
+    bottom: calc(88px + env(safe-area-inset-bottom));
+    box-sizing: border-box;
+    left: auto;
+    max-height: min(65vh, 360px);
+    min-width: 184px;
+    overflow-y: auto;
+    position: fixed;
+    right: max(12px, env(safe-area-inset-right));
+    width: min(240px, calc(100vw - 24px));
+  }
+}
+
+@media (max-width: 768px) {
+  .app-nav-profile-menu-item--mobile {
+    display: flex;
+  }
+
+  /* Main navigation links are column layouts. Menu entries should keep the
+     same compact, icon-and-label row layout as Settings and Log out. */
+  .app-frame > .app-nav .app-nav-profile-menu .app-nav-profile-menu-item--mobile {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center;
+    background: transparent;
+    border-radius: var(--radius-control);
+    font-family: var(--font-family-ui);
+    font-size: var(--font-size-small) !important;
+    font-weight: var(--font-weight-medium) !important;
+    gap: 10px;
+    height: 40px;
+    max-height: none;
+    min-height: 40px;
+    min-width: 0;
+    padding: 8px 12px;
+    position: relative;
+    justify-content: flex-start !important;
+    text-align: left;
+    text-decoration: none;
+    color: var(--text-primary);
+    width: 100%;
+  }
+
+  .app-frame > .app-nav .app-nav-profile-menu .app-nav-profile-menu-item--mobile::before {
+    content: none;
+  }
+
+  .app-frame > .app-nav .app-nav-profile-menu .app-nav-profile-menu-item--mobile.active {
+    background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)) !important;
+    border-radius: var(--radius-pill) !important;
+    color: var(--stovo-primary) !important;
+  }
+
+  .app-frame > .app-nav .app-nav-profile-menu .app-nav-profile-menu-item--mobile > span {
+    flex: 0 1 auto;
+    display: inline-block !important;
+    font-size: var(--font-size-small) !important;
+    font-weight: var(--font-weight-medium) !important;
+    letter-spacing: normal !important;
+    max-width: none !important;
+    overflow: visible;
+    padding-inline: 0 !important;
+    position: static;
+    text-align: left !important;
+    white-space: nowrap !important;
+    width: auto !important;
+  }
+
+  .app-frame > .app-nav .app-nav-profile-menu .app-nav-profile-menu-item--mobile.active > span {
+    color: var(--stovo-primary) !important;
+    display: inline-block !important;
+    flex: 0 1 auto !important;
+    height: auto !important;
+    line-height: 1.2 !important;
+    max-width: none !important;
+    opacity: 1 !important;
+    overflow: visible !important;
+    position: static !important;
+    visibility: visible !important;
+    width: auto !important;
+  }
+
+  .app-frame > .app-nav .app-nav-profile-menu .app-nav-profile-menu-item--mobile > svg {
+    flex: 0 0 auto;
+  }
+
+  .app-frame > .app-nav .app-nav-profile-menu .app-nav-profile-menu-item--mobile.active > svg {
+    color: var(--stovo-primary) !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .app-frame > .app-nav > .app-nav-links > a[href$="/app/feed"],
+  .app-frame > .app-nav > .app-nav-links > a[href$="/app/notes"],
+  .app-frame > .app-nav > .app-nav-links > a[href$="/app/admin"] {
+    display: none;
+  }
+}
+
+@media (min-width: 481px) and (max-width: 768px) {
+  .app-frame > .app-nav > .app-nav-links > a[href$="/app/admin"] {
+    display: none;
+  }
+
+  .app-frame > .app-nav .app-nav-profile-menu a[href$="/app/feed"],
+  .app-frame > .app-nav .app-nav-profile-menu a[href$="/app/notes"] {
+    display: none !important;
+  }
 }

@@ -1,9 +1,11 @@
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Settings, X } from "lucide-react";
+import { Ban, KeyRound, MessageCircle, MoreHorizontal, Power, Settings, X } from "lucide-react";
 
 import { ApiError, ApiRequestOptions } from "../api/client";
-import { Chat } from "../api/chats";
+import { Chat, createGroupChat, getChat, updateChat, updateChatPreferences } from "../api/chats";
 import { useStrings } from "../i18n/LanguageContext";
+import { EntityAvatar } from "./EntityAvatar";
+import { AVATAR_COLOR_IDS } from "./avatarIdentity";
 import { PopupDialog } from "./ui/Popup";
 import { PopupButton } from "./ui/PopupButton";
 import { PopupField } from "./ui/PopupField";
@@ -121,6 +123,28 @@ function ChatTypeIcon({ type }: { type: Chat["type"] }) {
   );
 }
 
+const agentAvatarSymbols = ["rocket", "code", "globe", "book-open", "star"] as const;
+
+function getAgentAvatar(alias: string, identity: string = alias) {
+  const normalizedAlias = alias.trim().replace(/^@/, "").toLowerCase();
+  const roleSymbol = normalizedAlias.includes("planner")
+    ? "calendar-days"
+    : normalizedAlias.includes("research")
+      ? "search"
+      : normalizedAlias.includes("writer")
+        ? "pen-line"
+        : null;
+  let hash = 0;
+  for (const character of identity.toLowerCase()) hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
+  const suffix = identity.match(/(\d+)$/)?.[1];
+  const identityIndex = suffix ? Number(suffix) : hash;
+  return {
+    avatarMode: "symbol" as const,
+    avatarSymbolId: roleSymbol ?? agentAvatarSymbols[identityIndex % agentAvatarSymbols.length],
+    avatarColorId: AVATAR_COLOR_IDS[identityIndex % AVATAR_COLOR_IDS.length],
+  };
+}
+
 export const LOCAL_BRIDGE_SETUP_COMMAND =
   "git clone --depth 1 --single-branch https://github.com/stovo-team/stovo-connector.git stovo-connector && cd stovo-connector && node bin/stovo-connector.mjs setup";
 
@@ -203,12 +227,16 @@ export default function MCPConnectorsPanel({
   accessToken,
   authRequest,
   spaceName,
+  createDedicatedAgentChat = false,
+  onOpenAgentChat,
   onError,
   onNotice
 }: {
   accessToken: string;
   authRequest: <T>(endpoint: string, options?: ApiRequestOptions) => Promise<T>;
   spaceName: string;
+  createDedicatedAgentChat?: boolean;
+  onOpenAgentChat?: (chatId: string) => void;
   onError: (message: string | null) => void;
   onNotice: (message: string | null) => void;
 }) {
@@ -277,6 +305,26 @@ export default function MCPConnectorsPanel({
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (!createDedicatedAgentChat) return;
+    connectors.forEach((connector) => {
+      const chatId = connector.allowedChatIds[0];
+      if (connector.revoked || !chatId) return;
+      void getChat(accessToken, chatId)
+        .then((chat) => {
+          const desiredAvatar = getAgentAvatar(connector.alias || connector.name, connector.id);
+          if (chat.chatPhoto || chat.avatarMode === "photo") return;
+          const needsRoleIdentity = chat.avatarSymbolId === "sparkles" && chat.avatarSymbolId !== desiredAvatar.avatarSymbolId;
+          const hasNoAvatar = !chat.avatarMode && !chat.avatarSymbolId && !chat.avatarColorId;
+          if (!needsRoleIdentity && !hasNoAvatar) return;
+          return updateChat(accessToken, chatId, desiredAvatar).then((updatedChat) => {
+            setChats((current) => [updatedChat, ...current.filter((item) => item.id !== updatedChat.id)]);
+          });
+        })
+        .catch(() => undefined);
+    });
+  }, [accessToken, connectors, createDedicatedAgentChat]);
 
   const activeSecretConnector = secret ? connectors.find((c) => c.id === secret.connectorId) : null;
   const isSecretConnected = Boolean(activeSecretConnector?.lastUsedAt);
@@ -392,14 +440,31 @@ export default function MCPConnectorsPanel({
           .replace(/^-|-$/g, "")
           .slice(0, 28) || "agent";
 
+      let targetChatIds = allowedChatIds;
+      let dedicatedChatId: string | null = null;
+      if (createDedicatedAgentChat) {
+        const chat = await createGroupChat(accessToken, { title: trimmedName, memberIds: [] });
+        dedicatedChatId = chat.id;
+        targetChatIds = [chat.id];
+      }
+
       const result = await createMCPConnector(accessToken, {
         name: trimmedName,
         alias: generatedAlias,
         authMode,
-        allowedChatIds,
+        allowedChatIds: targetChatIds,
         permissions: defaultFullPermissions(),
         maxHistoryMessages: 50
       });
+      if (dedicatedChatId) {
+        try {
+          const updatedChat = await updateChat(accessToken, dedicatedChatId, getAgentAvatar(generatedAlias, result.connector.id));
+          setChats((current) => [updatedChat, ...current.filter((item) => item.id !== updatedChat.id)]);
+        } catch {
+          // Keep the connection usable even if the optional avatar update fails.
+        }
+        void updateChatPreferences(accessToken, dedicatedChatId, { isPinned: true }).catch(() => undefined);
+      }
       setConnectors((current) => [result.connector, ...current.filter((item) => item.id !== result.connector.id)]);
       applySecret(result, allowInsightSearch);
       setName("");
@@ -855,7 +920,7 @@ export default function MCPConnectorsPanel({
             <small className="muted-text">{copy.nicknameHelper(formatMCPAlias(nicknameAlias || "nickname"))}</small>
           </label>
 
-          <fieldset className="mcp-tag-fieldset">
+          {!createDedicatedAgentChat && <fieldset className="mcp-tag-fieldset">
             <legend>
               <span>{copy.chatScope}</span>
               <label className="mcp-select-all">
@@ -904,7 +969,7 @@ export default function MCPConnectorsPanel({
                 );
               })}
             </div>
-          </fieldset>
+          </fieldset>}
 
           <div className="mcp-toggle-card">
             <label className="mcp-toggle-row">
@@ -927,7 +992,7 @@ export default function MCPConnectorsPanel({
             <button
               type="submit"
               className="mcp-create-button"
-              disabled={isSaving || !name.trim() || !allowedChatIds.length}
+              disabled={isSaving || !name.trim() || (!createDedicatedAgentChat && !allowedChatIds.length)}
             >
               {isSaving ? copy.connecting : copy.createConnection}
             </button>
@@ -942,38 +1007,59 @@ export default function MCPConnectorsPanel({
           {!isLoading && connectors.length === 0 && <p className="muted-text">{copy.noConnections}</p>}
           {connectors.map((connector) => {
             const isConnected = Boolean(connector.lastUsedAt);
+            const agentChat = chats.find((chat) => chat.id === connector.allowedChatIds[0]);
+            const agentAvatar = agentChat
+              ? {
+                  avatarMode: agentChat.avatarMode,
+                  avatarSymbolId: agentChat.avatarSymbolId,
+                  avatarColorId: agentChat.avatarColorId
+                }
+              : getAgentAvatar(connector.alias || connector.name, connector.id);
             return (
               <article key={connector.id} className={`mcp-connector-card${connector.revoked ? " is-revoked" : ""}`}>
                 <div className="public-access-header">
-                  <div>
-                    <div className="mcp-card-title-row">
-                      <strong>{connector.name}</strong>
-                      <span
-                        className={`mcp-status-pill ${
-                          connector.revoked
-                            ? "is-revoked"
+                  <div className="mcp-card-identity">
+                    <EntityAvatar
+                      accessToken={accessToken}
+                      className="mcp-connector-avatar"
+                      entityId={agentChat?.id ?? `agent-${connector.id}`}
+                      entityKind="group"
+                      label={connector.name}
+                      mode={agentAvatar.avatarMode}
+                      symbolId={agentAvatar.avatarSymbolId}
+                      colorId={agentAvatar.avatarColorId}
+                      size={38}
+                    />
+                    <div className="mcp-card-identity-copy">
+                      <div className="mcp-card-title-row">
+                        <strong>{connector.name}</strong>
+                        <span
+                          className={`mcp-status-pill ${
+                            connector.revoked
+                              ? "is-revoked"
+                              : !connector.enabled
+                              ? "is-disabled"
+                              : isConnected
+                              ? "is-connected"
+                              : "is-waiting"
+                          }`}
+                        >
+                          {connector.revoked
+                            ? copy.revoked
                             : !connector.enabled
-                            ? "is-disabled"
+                            ? copy.disabled
                             : isConnected
-                            ? "is-connected"
-                            : "is-waiting"
-                        }`}
-                      >
-                        {connector.revoked
-                          ? copy.revoked
-                          : !connector.enabled
-                          ? copy.disabled
-                          : isConnected
-                          ? copy.connected
-                          : copy.waitingForConnection}
-                      </span>
+                            ? copy.connected
+                            : copy.waitingForConnection}
+                        </span>
+                      </div>
+                      <small>
+                        {copy.allowedChats(connector.allowedChatIds.length)} · {copy.historyLimit}{" "}
+                        {connector.maxHistoryMessages}
+                        {connector.lastUsedAt &&
+                          ` · ${copy.active} ${new Date(connector.lastUsedAt).toLocaleDateString()}`}
+                      </small>
                     </div>
-                    <small>
-                      {copy.allowedChats(connector.allowedChatIds.length)} · {copy.historyLimit}{" "}
-                      {connector.maxHistoryMessages}
-                      {connector.lastUsedAt &&
-                        ` · ${copy.active} ${new Date(connector.lastUsedAt).toLocaleDateString()}`}
-                    </small>
                   </div>
                   {connector.revoked && (
                     <button
@@ -1002,24 +1088,51 @@ export default function MCPConnectorsPanel({
                 )}
                 {!connector.revoked && (
                   <div className="public-access-actions">
-                    <button
-                      type="button"
-                      className="icon-button mcp-icon-button mcp-configure-button"
-                      onClick={() => beginEdit(connector)}
-                      title={copy.configure}
-                      aria-label={copy.configureConnection}
-                    >
-                      <Settings size={16} />
-                    </button>
-                    <button type="button" onClick={() => void handleToggleEnabled(connector)}>
-                      {connector.enabled ? copy.disable : copy.enable}
-                    </button>
-                    <button type="button" onClick={() => void handleRegenerate(connector)}>
-                      {copy.regenerateToken}
-                    </button>
-                    <button type="button" className="danger-button" onClick={() => setPendingRevoke(connector)}>
-                      {copy.revoke}
-                    </button>
+                    {onOpenAgentChat && connector.enabled && connector.allowedChatIds[0] && (
+                      <button
+                        type="button"
+                        className="mcp-agent-open-chat"
+                        onClick={() => onOpenAgentChat(connector.allowedChatIds[0])}
+                      >
+                        <MessageCircle size={16} aria-hidden="true" />
+                        {strings.chats.header.openChat}
+                      </button>
+                    )}
+                    <details className="mcp-connector-overflow">
+                      <summary
+                        className="mcp-connector-overflow-trigger"
+                        aria-label={strings.chats.header.moreActions}
+                        title={strings.chats.header.moreActions}
+                      >
+                        <MoreHorizontal size={19} aria-hidden="true" />
+                      </summary>
+                      <div className="mcp-connector-overflow-menu">
+                        <button type="button" onClick={(event) => {
+                          event.currentTarget.closest("details")?.removeAttribute("open");
+                          beginEdit(connector);
+                        }}>
+                          <Settings size={16} aria-hidden="true" /> {copy.configure}
+                        </button>
+                        <button type="button" onClick={(event) => {
+                          event.currentTarget.closest("details")?.removeAttribute("open");
+                          void handleToggleEnabled(connector);
+                        }}>
+                          <Power size={16} aria-hidden="true" /> {connector.enabled ? copy.disable : copy.enable}
+                        </button>
+                        <button type="button" onClick={(event) => {
+                          event.currentTarget.closest("details")?.removeAttribute("open");
+                          void handleRegenerate(connector);
+                        }}>
+                          <KeyRound size={16} aria-hidden="true" /> {copy.regenerateToken}
+                        </button>
+                        <button type="button" className="is-danger" onClick={(event) => {
+                          event.currentTarget.closest("details")?.removeAttribute("open");
+                          setPendingRevoke(connector);
+                        }}>
+                          <Ban size={16} aria-hidden="true" /> {copy.revoke}
+                        </button>
+                      </div>
+                    </details>
                   </div>
                 )}
               </article>

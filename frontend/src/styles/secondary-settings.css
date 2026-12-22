@@ -795,7 +795,7 @@
   .chat-sidebar,
   .chat-detail,
   .message-composer textarea,
-  .app-frame > .app-nav a.active::before {
+  .app-frame > .app-nav > .app-nav-links > a.active::before {
     transition-duration: 0.01ms !important;
   }
 
@@ -851,7 +851,7 @@
   }
 
   .app-frame > .app-nav .app-nav-links,
-  .app-frame > .app-nav a {
+  .app-frame > .app-nav > .app-nav-links > a {
     position: relative;
     z-index: 1;
   }

@@ -200,6 +200,59 @@ async function handleMockRequest(url: URL, method: string, input: FetchInput, in
   }
   if (method === "GET" && path === "/api/v1/config/manifest") return jsonResponse(createMockManifest());
   if (method === "GET" && path === "/api/chats") return jsonResponse(mockData.chats);
+  if (method === "POST" && path === "/api/chats/group") {
+    const body = await requestBody(input, init);
+    const title = typeof body.title === "string" ? body.title.trim() : "";
+    if (!title) return errorResponse(422, "A chat title is required.");
+    const now = new Date().toISOString();
+    const user = mockData.users.find((item) => item.id === getMockUserId());
+    if (!user) return errorResponse(401, "Mock user not found.");
+    const chat: Chat = {
+      id: `local-agent-chat-${Date.now()}-${mockData.chats.length}`,
+      familyId: mockData.family.id,
+      type: "group",
+      title,
+      description: null,
+      createdBy: user.id,
+      mediaVisibility: "members",
+      commentsEnabled: true,
+      encryptionProtocol: "server_at_rest",
+      mediaVisibilityPendingApproval: false,
+      mediaVisibilityApprovalCount: 0,
+      mediaVisibilityApprovalRequired: 0,
+      myMediaVisibilityApproval: false,
+      chatPhoto: null,
+      createdAt: now,
+      updatedAt: now,
+      members: [{ ...user, isOnline: true }],
+      unreadCount: 0,
+      lastMessageId: null,
+      lastMessageSenderId: null,
+      lastMessageSenderDisplayName: null,
+      lastMessageContent: null,
+      lastMessageType: null,
+      lastMessageCreatedAt: null,
+      isMuted: false,
+      quietHoursEnabled: false,
+      notificationMode: "all",
+      notifySenderIds: [],
+      alwaysNotifyMentions: true,
+      isPinned: false,
+      isFavorite: false,
+    };
+    mockData.chats.unshift(chat);
+    mockData.messages[chat.id] = [];
+    return jsonResponse(chat, 201);
+  }
+  const chatPreferencesMatch = path.match(/^\/api\/chats\/([^/]+)\/preferences$/);
+  if (chatPreferencesMatch && method === "PATCH") {
+    const chat = mockData.chats.find((item) => item.id === chatPreferencesMatch[1]);
+    if (!chat) return errorResponse(404, "Mock chat not found.");
+    const body = await requestBody(input, init);
+    if (typeof body.isPinned === "boolean") chat.isPinned = body.isPinned;
+    if (typeof body.isFavorite === "boolean") chat.isFavorite = body.isFavorite;
+    return jsonResponse(chat);
+  }
   const canvasResponse = await handleMockCanvasRequest(
     path,
     method,

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Bot, FileAudio } from "lucide-react";
 
@@ -26,6 +26,7 @@ export default function Ledge9Page({ initialCallItems = [] }: Ledge9PageProps) {
   const { accessToken, authRequest, currentUser } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const [family, setFamily] = useState<Family | null>(null);
+  const activeTabRef = useRef<HTMLButtonElement | null>(null);
 
   const canManageIntegrations =
     currentUser?.role === "owner" ||
@@ -56,6 +57,20 @@ export default function Ledge9Page({ initialCallItems = [] }: Ledge9PageProps) {
     void loadFamily();
   }, [loadFamily]);
 
+  useEffect(() => {
+    const activeTabElement = activeTabRef.current;
+    const tabList = activeTabElement?.parentElement;
+    if (!activeTabElement || !tabList || !tabList.clientWidth) return;
+
+    const tabLeft = activeTabElement.offsetLeft;
+    const tabRight = tabLeft + activeTabElement.offsetWidth;
+    if (tabLeft < tabList.scrollLeft) {
+      tabList.scrollTo({ left: tabLeft, behavior: "smooth" });
+    } else if (tabRight > tabList.scrollLeft + tabList.clientWidth) {
+      tabList.scrollTo({ left: tabRight - tabList.clientWidth, behavior: "smooth" });
+    }
+  }, [activeTab]);
+
   function selectTab(tab: Ledge9Tab) {
     setSearchParams({ tab });
   }
@@ -69,6 +84,7 @@ export default function Ledge9Page({ initialCallItems = [] }: Ledge9PageProps) {
             type="button"
             role="tab"
             aria-selected={activeTab === "ledge9"}
+            ref={activeTab === "ledge9" ? activeTabRef : undefined}
             className={`ledge9-tab-btn${activeTab === "ledge9" ? " active" : ""}`}
             onClick={() => selectTab("ledge9")}
           >
@@ -82,6 +98,7 @@ export default function Ledge9Page({ initialCallItems = [] }: Ledge9PageProps) {
             type="button"
             role="tab"
             aria-selected={activeTab === "agents"}
+            ref={activeTab === "agents" ? activeTabRef : undefined}
             className={`ledge9-tab-btn${activeTab === "agents" ? " active" : ""}`}
             onClick={() => selectTab("agents")}
           >
@@ -93,6 +110,7 @@ export default function Ledge9Page({ initialCallItems = [] }: Ledge9PageProps) {
             type="button"
             role="tab"
             aria-selected={activeTab === "call-notes"}
+            ref={activeTab === "call-notes" ? activeTabRef : undefined}
             className={`ledge9-tab-btn${activeTab === "call-notes" ? " active" : ""}`}
             onClick={() => selectTab("call-notes")}
           >

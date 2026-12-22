@@ -1,8 +1,9 @@
-import { Archive, ChevronDown, CircleSlash, FileText, FolderMinus, FolderPlus, MessageCircle, RotateCcw, Settings2 } from "lucide-react";
+import { Archive, Bot, ChevronDown, CircleSlash, FileText, FolderMinus, FolderPlus, MessageCircle, RotateCcw, Settings2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { Chat, updateChatPreferences } from "../../../api/chats";
+import { listMCPConnectors } from "../../../api/mcpConnectors";
 import type { ChatSectionKey } from "../shared/types";
 import { useCallChatReveal } from "./useCallChatReveal";
 import { ChatListItem } from "./ChatListItem";
@@ -109,8 +110,28 @@ export function ChatList({
   const [contextMenu, setContextMenu] = useState<ChatContextMenuState | null>(null);
   const [isQuickAccessSettingsOpen, setIsQuickAccessSettingsOpen] = useState(false);
   const [quickAccess, setQuickAccess] = useState(() => loadQuickAccessSettings(familyId));
+  const [agentChatIds, setAgentChatIds] = useState<Set<string>>(() => new Set());
   const draggedChatRef = useRef<Chat | null>(null);
   const showSkeleton = (isLoading || !hasLoadedOverview) && filteredChats.length === 0;
+
+  useEffect(() => {
+    if (!accessToken) {
+      setAgentChatIds(new Set());
+      return;
+    }
+    let cancelled = false;
+    void listMCPConnectors(accessToken)
+      .then((connectors) => {
+        if (cancelled) return;
+        setAgentChatIds(new Set(connectors.flatMap((connector) => connector.allowedChatIds)));
+      })
+      .catch(() => {
+        if (!cancelled) setAgentChatIds(new Set());
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [accessToken]);
 
   const folders = folderState.folders;
   const archiveChat = filteredChats.find((chat) => chat.type === "archive");
@@ -463,19 +484,22 @@ export function ChatList({
     { key: "channels", label: strings.chats.sections.channels },
     { key: "voice", label: strings.chats.sections.voice }
   ].filter((section) => section.key !== "archive" || !quickAccess.archiveEnabled) as Array<{ key: ChatSectionKey; label: string }>;
+  const agentChats = filteredChats.filter((chat) => agentChatIds.has(chat.id));
+  const regularChats = filteredChats.filter((chat) => !agentChatIds.has(chat.id));
 
   const hasAnyChatsRendered =
+    agentChats.length > 0 ||
     chatSectionOrder
       .filter((s) => !deletedDefaultSections.includes(s.key))
       .some((s) => {
         const defaultFolder = defaultFolders[s.key];
-        return filteredChats.some((c) => {
+        return regularChats.some((c) => {
           if (getChatContainer(c) !== s.key) return false;
           const chatName = displayChatName(c, currentUserId, strings);
           return defaultFolder ? folderMatchesChatProperties(c, defaultFolder.rules, chatName) : true;
         });
       }) ||
-    folders.some((f) => filteredChats.some((c) => getChatContainer(c) === f.id));
+    folders.some((f) => regularChats.some((c) => getChatContainer(c) === f.id));
 
   const activeDraggedChat = draggedChat || draggedChatRef.current;
 
@@ -576,6 +600,48 @@ export function ChatList({
           )}
         </section>
       )}
+      {!showSkeleton && agentChats.length > 0 && (
+        <section className="chat-list-section chat-list-section--agents" aria-label={strings.nav.agents}>
+          <div className="chat-section-heading">
+            <button type="button" className="chat-section-collapse" onClick={() => toggleSection("agents")} aria-expanded={!collapsed.agents}>
+              <ChevronDown size={16} aria-hidden="true" className={collapsed.agents ? "is-collapsed" : ""} />
+              <Bot size={20} aria-hidden="true" className="chat-folder-avatar" />
+              <span className="chat-folder-name">{strings.nav.agents}</span>
+              <small className="chat-section-count">{strings.chats.emptyStates.sectionCount(agentChats.length)}</small>
+            </button>
+          </div>
+          {!collapsed.agents && agentChats.map((chat) => (
+            <ChatListItem
+              key={chat.id}
+              chat={chat}
+              isActive={!isDraftsAndScheduledActive && chat.id === (activeChatId ?? selectedChatId)}
+              isTransitionSource={selectedChatId === chat.id}
+              accessToken={accessToken}
+              activeVoiceCallChatId={activeVoiceCallChatId}
+              activeVoiceCallParticipantIds={activeVoiceCallParticipantIds}
+              currentUserId={currentUserId}
+              minimizedChatLayout={minimizedChatLayout}
+              onSelect={onSelectChat}
+              onOpen={onOpenChat}
+              onOpenMemberDm={onOpenMemberDm}
+              onContextMenu={(event, selectedChat) => {
+                event.preventDefault();
+                event.stopPropagation();
+                setContextMenu({ chat: selectedChat, x: event.clientX, y: event.clientY });
+              }}
+              onDragStart={(_event, selectedChat) => {
+                draggedChatRef.current = selectedChat;
+                requestAnimationFrame(() => setDraggedChat(selectedChat));
+              }}
+              onDragEnd={() => {
+                draggedChatRef.current = null;
+                setDraggedChat(null);
+                setDragOverTargetId(null);
+              }}
+            />
+          ))}
+        </section>
+      )}
       {showSkeleton
         ? Array.from({ length: 5 }).map((_, index) => (
             <div className="chat-list-item skeleton-row" key={index}>
@@ -590,7 +656,7 @@ export function ChatList({
             .filter((section) => !deletedDefaultSections.includes(section.key))
             .map((section) => {
               const defaultFolder = defaultFolders[section.key];
-              const sectionChats = filteredChats.filter((chat) => {
+              const sectionChats = regularChats.filter((chat) => {
                 if (getChatContainer(chat) !== section.key) return false;
                 const chatName = displayChatName(chat, currentUserId, strings);
                 return defaultFolder ? folderMatchesChatProperties(chat, defaultFolder.rules, chatName) : true;
@@ -690,7 +756,7 @@ export function ChatList({
             );
           })}
       {folders.map((folder) => {
-        const sectionChats = filteredChats.filter((chat) => getChatContainer(chat) === folder.id);
+              const sectionChats = regularChats.filter((chat) => getChatContainer(chat) === folder.id);
         if (sectionChats.length === 0 && !activeDraggedChat) {
           return null;
         }

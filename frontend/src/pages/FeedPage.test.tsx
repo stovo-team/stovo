@@ -2,8 +2,10 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { resolve } from "node:path";
 import FeedPage from "./FeedPage";
 import { LanguageProvider } from "../i18n/LanguageContext";
+import { readCssSource } from "../test/cssSource";
 
 const mocks = vi.hoisted(() => ({
   authRequest: vi.fn(),
@@ -111,16 +113,19 @@ describe("FeedPage", () => {
     });
     await flush();
 
-    // Boxed items and unread dot
+    // Boxed items and unread status badge
     expect(container.querySelectorAll(".feed-item")).toHaveLength(3);
-    expect(container.querySelectorAll(".feed-item-unread-dot")).toHaveLength(1);
+    expect(container.querySelectorAll(".feed-item-unread-badge")).toHaveLength(1);
+    expect(container.querySelector(".feed-title")).toBeNull();
+    expect(container.querySelector(".feed-subtitle")).toBeNull();
+    expect(container.querySelector(".feed-item-type-badge--call")).not.toBeNull();
+    expect(container.querySelector(".feed-item-type-badge--file")).not.toBeNull();
+    expect(container.querySelector(".feed-item-type-badge--canvas")).toBeNull();
 
-    // Compact inline stats
-    const statsEl = container.querySelector(".feed-stats");
-    expect(statsEl?.textContent).toContain("Showing 3 of 3");
-    expect(statsEl?.textContent).toContain("1 unread");
-    expect(statsEl?.textContent).toContain("1 mentions");
-    expect(statsEl?.textContent).toContain("3 active chats");
+    expect(container.querySelector(".feed-stats")).toBeNull();
+    const toolbar = container.querySelector(".feed-toolbar") as HTMLElement;
+    expect(toolbar.querySelector(".feed-filters")).not.toBeNull();
+    expect(toolbar.querySelector(".feed-search")).not.toBeNull();
 
     // Primary segmented filters
     const tabs = Array.from(container.querySelectorAll('[role="tab"]'));
@@ -130,7 +135,7 @@ describe("FeedPage", () => {
     });
     expect(container.querySelectorAll(".feed-item")).toHaveLength(1);
     expect(container.textContent).toContain("Hey @alex please review the PR");
-    expect(statsEl?.textContent).toContain("Showing 1 of 3");
+    expect(container.querySelector(".feed-stats")).toBeNull();
 
     const allTab = tabs.find((el) => el.textContent === "All") as HTMLButtonElement;
     await act(async () => {
@@ -199,5 +204,13 @@ describe("FeedPage", () => {
     });
     await flush();
     expect(container.textContent).toContain("No recent activity yet");
+  });
+
+  it("keeps mobile filters and search on one row with primary text", () => {
+    const css = readCssSource(resolve(process.cwd(), "src/styles/feed-page.css"));
+    expect(css).toContain("@media (max-width: 520px)");
+    expect(css).toContain("flex-wrap: nowrap;");
+    expect(css).toContain("flex: 1 1 0;");
+    expect(css).toContain("color: var(--color-text-primary);");
   });
 });

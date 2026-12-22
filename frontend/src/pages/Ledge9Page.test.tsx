@@ -167,5 +167,34 @@ describe("Ledge9Page and AppNav", () => {
     expect(styles).toMatch(/\.ledge9-tab-btn:hover\s*\{[^}]*background:\s*transparent;/);
     expect(styles).toMatch(/\.ledge9-tab-btn:hover\s*\{[^}]*transform:\s*none;/);
     expect(styles).toMatch(/\.ledge9-btn\s*\{[^}]*border-radius:\s*var\(--radius-pill\);/);
+    expect(styles).toMatch(/\.ledge9-tabs\s*\{[^}]*flex-wrap:\s*nowrap;/);
+    expect(styles).toMatch(/\.ledge9-tabs\s*\{[^}]*overflow-x:\s*auto;/);
+    expect(styles).toMatch(/\.ledge9-empty-state\s*\{[^}]*border:\s*0;/);
+  });
+
+  it("scrolls the selected Ledge9 tab into view when the tab row overflows", async () => {
+    root = createRoot(container!);
+    await act(async () => {
+      root!.render(
+        <LanguageProvider>
+          <MemoryRouter initialEntries={["/app/ledge9?tab=agents"]}>
+            <Ledge9Page />
+          </MemoryRouter>
+        </LanguageProvider>
+      );
+    });
+
+    const tabs = container?.querySelector<HTMLElement>(".ledge9-tabs");
+    const callNotes = container?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="false"]:last-child');
+    const scrollTo = vi.fn();
+    if (!tabs || !callNotes) throw new Error("Ledge9 tabs were not rendered");
+    Object.defineProperty(tabs, "clientWidth", { configurable: true, value: 200 });
+    Object.defineProperty(callNotes, "offsetLeft", { configurable: true, value: 350 });
+    Object.defineProperty(callNotes, "offsetWidth", { configurable: true, value: 120 });
+    tabs.scrollTo = scrollTo;
+
+    await act(async () => callNotes.click());
+
+    expect(scrollTo).toHaveBeenCalledWith({ left: 270, behavior: "smooth" });
   });
 });

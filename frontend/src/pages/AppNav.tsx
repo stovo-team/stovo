@@ -102,7 +102,7 @@ export default function AppNav({
   const showNotes = navTabs.notes !== false;
   const showStorage = navTabs.storage !== false;
   const showPlans = navTabs.plans !== false;
-  const isSettingsActive = location.pathname.includes("/app/settings");
+  const isProfileSectionActive = ["/app/settings", "/app/feed", "/app/notes", "/app/admin"].some((path) => location.pathname.includes(path));
 
   useEffect(() => {
     if (!menuOpen) {
@@ -200,7 +200,7 @@ export default function AppNav({
       <div className="app-nav-profile" ref={profileRef}>
         <button
           ref={profileButtonRef}
-          className={`app-nav-profile-btn${isSettingsActive ? " active" : ""}`}
+          className={`app-nav-profile-btn${isProfileSectionActive ? " active" : ""}`}
           type="button"
           aria-label={strings.nav.profileMenu}
           title={strings.nav.profileMenu}
@@ -222,6 +222,35 @@ export default function AppNav({
         </button>
         {menuOpen && (
           <div className="app-nav-profile-menu" role="menu" aria-label={strings.nav.profileMenu}>
+            <NavLink
+              to={`${prefix}/app/feed`}
+              role="menuitem"
+              className="app-nav-profile-menu-item app-nav-profile-menu-item--mobile"
+              onClick={() => setMenuOpen(false)}
+            >
+              <Activity aria-hidden={true} size={16} />
+              <span>{strings.nav.feed}</span>
+            </NavLink>
+            <NavLink
+              to={`${prefix}/app/notes`}
+              role="menuitem"
+              className="app-nav-profile-menu-item app-nav-profile-menu-item--mobile"
+              onClick={() => setMenuOpen(false)}
+            >
+              <NotebookPen aria-hidden={true} size={16} />
+              <span>{strings.nav.notes}</span>
+            </NavLink>
+            {canViewAdmin && (
+              <NavLink
+                to={`${prefix}/app/admin`}
+                role="menuitem"
+                className="app-nav-profile-menu-item app-nav-profile-menu-item--mobile"
+                onClick={() => setMenuOpen(false)}
+              >
+                <ShieldCheck aria-hidden={true} size={16} />
+                <span>{strings.nav.admin}</span>
+              </NavLink>
+            )}
             <button
               type="button"
               role="menuitem"

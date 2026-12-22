@@ -2492,7 +2492,7 @@ button.minimized-call-button--end:active:not(:disabled) {
     min-width: 0;
   }
 
-  .app-frame > .app-nav.app-nav--active-variant-a a {
+  .app-frame > .app-nav.app-nav--active-variant-a > .app-nav-links > a {
     display: grid;
     justify-items: center;
     max-height: none;
@@ -2505,13 +2505,13 @@ button.minimized-call-button--end:active:not(:disabled) {
     display: none;
   }
 
-  .app-frame > .app-nav.app-nav--active-variant-a a.active {
+  .app-frame > .app-nav.app-nav--active-variant-a > .app-nav-links > a.active {
     background: transparent;
     border-radius: 0;
     color: var(--stovo-primary) !important;
   }
 
-  .app-frame > .app-nav.app-nav--active-variant-a a.active::before {
+  .app-frame > .app-nav.app-nav--active-variant-a > .app-nav-links > a.active::before {
     background: color-mix(in oklab, var(--stovo-primary) 24%, transparent) !important;
     border-radius: var(--radius-circle);
     box-shadow: none;
@@ -2526,10 +2526,10 @@ button.minimized-call-button--end:active:not(:disabled) {
     z-index: 0;
   }
 
-  .app-frame > .app-nav.app-nav--active-variant-a a.active .ms-icon,
-  .app-frame > .app-nav.app-nav--active-variant-a a.active .ms-icon.ms-icon--filled,
-  .app-frame > .app-nav.app-nav--active-variant-a a.active svg,
-  .app-frame > .app-nav.app-nav--active-variant-a a.active > span:not(.ms-icon):not(.nav-badge) { color: var(--stovo-primary) !important; position: relative; z-index: 1; }
+  .app-frame > .app-nav.app-nav--active-variant-a > .app-nav-links > a.active .ms-icon,
+  .app-frame > .app-nav.app-nav--active-variant-a > .app-nav-links > a.active .ms-icon.ms-icon--filled,
+  .app-frame > .app-nav.app-nav--active-variant-a > .app-nav-links > a.active svg,
+  .app-frame > .app-nav.app-nav--active-variant-a > .app-nav-links > a.active > span:not(.ms-icon):not(.nav-badge) { color: var(--stovo-primary) !important; position: relative; z-index: 1; }
 
   .app-frame > :not(.app-nav) {
     grid-column: 1 / -1;
