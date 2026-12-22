@@ -64,7 +64,9 @@ describe("ChatFolderDialog avatar choices", () => {
     const headerStyles = readFileSync("src/styles/conversation.css", "utf8");
     const tokens = readFileSync("src/design-system/tokens.css", "utf8");
     const firstArrow = list.indexOf('<ChevronDown size={16} aria-hidden="true" className={collapsed[section.key]');
-    const firstFolderIcon = list.indexOf('className="chat-folder-avatar"');
+    const firstFolderIcon = list.indexOf(
+      'className="chat-folder-avatar" entityId={defaultFolders[section.key].id}'
+    );
     expect(firstArrow).toBeGreaterThanOrEqual(0);
     expect(firstFolderIcon).toBeGreaterThan(firstArrow);
     expect(styles).toContain('.entity-avatar[data-avatar-kind="folder"] { background: transparent; color: var(--avatar-custom-bg); }');
