@@ -2,7 +2,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { resolve } from "node:path";
 import { MemoryRouter } from "react-router-dom";
+import { readCssSource } from "../test/cssSource";
 import AppNav from "./AppNav";
 
 const mockNavigate = vi.fn();
@@ -166,5 +168,19 @@ describe("AppNav profile avatar menu", () => {
 
     const trigger = container.querySelector('button[aria-label="Profile menu"]') as HTMLButtonElement;
     expect(trigger.className).toContain("active");
+  });
+
+  it("centers avatar initials and left-aligns profile menu items in CSS", () => {
+    const css = readCssSource(resolve(process.cwd(), "src/styles/app-nav-profile.css"));
+    const initialsRule = css.match(/\.app-nav-profile-avatar \.avatar-initials\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(initialsRule).toContain("display: inline-flex;");
+    expect(initialsRule).toContain("align-items: center;");
+    expect(initialsRule).toContain("justify-content: center;");
+    expect(initialsRule).not.toContain("height: 36px;");
+    expect(initialsRule).not.toContain("width: 36px;");
+
+    const menuItemRule = css.match(/\.app-nav-profile-menu-item\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(menuItemRule).toContain("justify-content: flex-start;");
+    expect(menuItemRule).toContain("text-align: left;");
   });
 });
