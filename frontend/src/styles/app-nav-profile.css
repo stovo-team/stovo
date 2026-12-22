@@ -117,13 +117,7 @@
   display: none !important;
 }
 
-@media (max-width: 768px) {
-  .app-frame > .app-nav .app-nav-links > a[href$="/app/feed"],
-  .app-frame > .app-nav .app-nav-links > a[href$="/app/notes"],
-  .app-frame > .app-nav .app-nav-links > a[href$="/app/admin"] {
-    display: none;
-  }
-
+@media (max-width: 1199px) {
   .app-nav-profile-menu {
     bottom: calc(88px + env(safe-area-inset-bottom));
     box-sizing: border-box;
@@ -134,9 +128,10 @@
     position: fixed;
     right: max(12px, env(safe-area-inset-right));
     width: min(240px, calc(100vw - 24px));
-    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.2);
   }
+}
 
+@media (max-width: 768px) {
   .app-nav-profile-menu-item--mobile {
     display: flex;
   }
@@ -206,5 +201,24 @@
 
   .app-frame > .app-nav .app-nav-profile-menu .app-nav-profile-menu-item--mobile > svg {
     flex: 0 0 auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .app-frame > .app-nav > .app-nav-links > a[href$="/app/feed"],
+  .app-frame > .app-nav > .app-nav-links > a[href$="/app/notes"],
+  .app-frame > .app-nav > .app-nav-links > a[href$="/app/admin"] {
+    display: none;
+  }
+}
+
+@media (min-width: 481px) and (max-width: 768px) {
+  .app-frame > .app-nav > .app-nav-links > a[href$="/app/admin"] {
+    display: none;
+  }
+
+  .app-frame > .app-nav .app-nav-profile-menu a[href$="/app/feed"],
+  .app-frame > .app-nav .app-nav-profile-menu a[href$="/app/notes"] {
+    display: none !important;
   }
 }

@@ -16,7 +16,7 @@
     padding: 5px;
   }
 
-  .app-frame > .app-nav a {
+  .app-frame > .app-nav > .app-nav-links > a {
     padding: 5px;
   }
 
@@ -24,15 +24,15 @@
     padding: 8px;
   }
 
-  .app-frame > .app-nav a:not(.active):hover {
+  .app-frame > .app-nav > .app-nav-links > a:not(.active):hover {
     background: transparent;
   }
 
-  .app-frame > .app-nav a.active {
+  .app-frame > .app-nav > .app-nav-links > a.active {
     background: transparent;
   }
 
-  .app-frame > .app-nav a.active::before {
+  .app-frame > .app-nav > .app-nav-links > a.active::before {
     background: color-mix(in oklab, var(--stovo-primary) 24%, transparent);
     border-radius: var(--radius-circle);
     content: "";
@@ -46,9 +46,9 @@
     z-index: 0;
   }
 
-  .app-frame > .app-nav a.active .ms-icon,
-  .app-frame > .app-nav a.active svg,
-  .app-frame > .app-nav a.active > span:not(.nav-badge) {
+  .app-frame > .app-nav > .app-nav-links > a.active .ms-icon,
+  .app-frame > .app-nav > .app-nav-links > a.active svg,
+  .app-frame > .app-nav > .app-nav-links > a.active > span:not(.nav-badge) {
     position: relative;
     z-index: 1;
   }
@@ -81,18 +81,18 @@
     border-radius: 0;
   }
 
-  .app-frame > .app-nav.app-nav--active-variant-a a.active {
+  .app-frame > .app-nav.app-nav--active-variant-a > .app-nav-links > a.active {
     border: 0;
     opacity: 1;
   }
 }
 
-:root[data-platform="native"] .app-frame:not(.has-active-chat) > .app-nav.app-nav--active-variant-a a.active {
+:root[data-platform="native"] .app-frame:not(.has-active-chat) > .app-nav.app-nav--active-variant-a > .app-nav-links > a.active {
   background: transparent;
   color: var(--stovo-primary) !important;
 }
 
-:root[data-platform="native"] .app-frame:not(.has-active-chat) > .app-nav.app-nav--active-variant-a a.active::before {
+:root[data-platform="native"] .app-frame:not(.has-active-chat) > .app-nav.app-nav--active-variant-a > .app-nav-links > a.active::before {
   background: color-mix(in oklab, var(--stovo-primary) 24%, transparent);
   border-radius: var(--radius-circle);
   box-shadow: none;
@@ -108,28 +108,28 @@
   z-index: 0;
 }
 
-:root[data-platform="native"] .app-frame:not(.has-active-chat) > .app-nav.app-nav--active-variant-a a.active svg,
-:root[data-platform="native"] .app-frame:not(.has-active-chat) > .app-nav.app-nav--active-variant-a a.active > span:not(.nav-badge) {
+:root[data-platform="native"] .app-frame:not(.has-active-chat) > .app-nav.app-nav--active-variant-a > .app-nav-links > a.active svg,
+:root[data-platform="native"] .app-frame:not(.has-active-chat) > .app-nav.app-nav--active-variant-a > .app-nav-links > a.active > span:not(.nav-badge) {
   color: var(--stovo-primary) !important;
   font-weight: var(--font-weight-bold);
 }
 
-:root[data-platform="native"] .app-frame:not(.has-active-chat) > .app-nav.app-nav--active-variant-a a.active svg {
+:root[data-platform="native"] .app-frame:not(.has-active-chat) > .app-nav.app-nav--active-variant-a > .app-nav-links > a.active svg {
   position: relative;
   z-index: 1;
 }
 
-:root[data-platform="native"] .app-frame:not(.has-active-chat) > .app-nav a {
+:root[data-platform="native"] .app-frame:not(.has-active-chat) > .app-nav > .app-nav-links > a {
   -webkit-tap-highlight-color: transparent;
 }
 
-:root[data-platform="native"] .app-frame:not(.has-active-chat) > .app-nav a:focus-visible {
+:root[data-platform="native"] .app-frame:not(.has-active-chat) > .app-nav > .app-nav-links > a:focus-visible {
   outline: 2px solid var(--accent-primary);
   outline-offset: 2px;
 }
 
 @media (hover: none) {
-  :root[data-platform="native"] .app-frame:not(.has-active-chat) > .app-nav a:not(.active):is(:hover, :active) {
+  :root[data-platform="native"] .app-frame:not(.has-active-chat) > .app-nav > .app-nav-links > a:not(.active):is(:hover, :active) {
     background: transparent;
     border-radius: var(--radius-control);
   }
@@ -332,13 +332,16 @@
 
 @media (max-width: 768px) {
   .app-frame > .app-nav .nav-badge {
-    font-size: 8px;
+    box-sizing: border-box;
+    font-size: 11px;
     left: calc(50% + 10px);
-    min-height: 10px;
-    min-width: 10px;
-    padding: 0 2px;
+    height: 18px;
+    line-height: 1;
+    min-height: 18px;
+    min-width: 18px;
+    padding: 0 3px;
     right: auto;
-    top: -2px;
+    top: 1px;
   }
 
   :root:not([data-theme="dark"]) .messenger-shell.chat-list-view .chat-list-search {

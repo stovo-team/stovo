@@ -195,6 +195,13 @@ describe("AppNav profile avatar menu", () => {
     expect(css).toContain("@media (max-width: 768px)");
   });
 
+  it("adds Feed and Notes to the bottom bar as viewport width allows", () => {
+    const css = readCssSource(resolve(process.cwd(), "src/styles/app-nav-profile.css"));
+    expect(css).toContain("@media (max-width: 480px)");
+    expect(css).toContain("@media (min-width: 481px) and (max-width: 768px)");
+    expect(css).toMatch(/@media \(min-width: 481px\) and \(max-width: 768px\)[\s\S]*?a\[href\$="\/app\/feed"\][\s\S]*?a\[href\$="\/app\/notes"\]\s*\{\s*display: none !important;/);
+  });
+
   it("centers avatar initials and left-aligns profile menu items in CSS", () => {
     const css = readCssSource(resolve(process.cwd(), "src/styles/app-nav-profile.css"));
     const initialsRule = css.match(/\.app-nav-profile-avatar \.avatar-initials\s*\{([^}]*)\}/)?.[1] ?? "";
@@ -238,9 +245,9 @@ describe("AppNav profile avatar menu", () => {
     const compactRule = css.match(/\.app-frame > \.app-nav \.nav-badge\s*\{([^}]*)\}/)?.[1] ?? "";
     expect(compactRule).toContain("left: calc(50% + 10px);");
     expect(compactRule).toContain("right: auto;");
-    expect(compactRule).toContain("top: -2px;");
-    expect(compactRule).toContain("min-height: 10px;");
-    expect(compactRule).toContain("min-width: 10px;");
+    expect(compactRule).toContain("top: 1px;");
+    expect(compactRule).toContain("min-height: 18px;");
+    expect(compactRule).toContain("min-width: 18px;");
     const appShellCss = readCssSource(resolve(process.cwd(), "src/styles/app-shell.css"));
     const badgeRule = appShellCss.match(/\.nav-badge\s*\{([^}]*)\}/)?.[1] ?? "";
     expect(badgeRule).toContain("border: none;");
