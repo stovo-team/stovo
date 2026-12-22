@@ -1168,18 +1168,18 @@
   }
 
   .app-frame > .app-nav > .app-nav-links > a.active {
-    color: var(--text-primary) !important;
+    color: var(--stovo-primary) !important;
   }
 
   .app-frame > .app-nav > .app-nav-links > a.active .ms-icon,
   .app-frame > .app-nav > .app-nav-links > a.active svg {
-    color: var(--text-primary) !important;
+    color: var(--stovo-primary) !important;
   }
 
   .app-frame > .app-nav.app-nav--active-variant-a > .app-nav-links > a.active > span:not(.ms-icon):not(.nav-badge),
   .app-frame > .app-nav:not(.app-nav--active-variant-b):not(.app-nav--active-variant-c) > .app-nav-links > a.active > span:not(.ms-icon):not(.nav-badge) {
     box-sizing: border-box;
-    color: var(--text-primary) !important;
+    color: var(--stovo-primary) !important;
     display: block;
     font-size: var(--font-size-caption);
     font-weight: var(--font-weight-semibold);

@@ -110,7 +110,7 @@
 
 :root[data-platform="native"] .app-frame:not(.has-active-chat) > .app-nav.app-nav--active-variant-a > .app-nav-links > a.active svg,
 :root[data-platform="native"] .app-frame:not(.has-active-chat) > .app-nav.app-nav--active-variant-a > .app-nav-links > a.active > span:not(.nav-badge) {
-  color: var(--text-primary) !important;
+  color: var(--stovo-primary) !important;
   font-weight: var(--font-weight-bold);
 }
 

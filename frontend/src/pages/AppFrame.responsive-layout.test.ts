@@ -88,26 +88,32 @@ it("moves app navigation below full-width pages at tablet widths", () => {
     });
   }
 
-  tabletLayout?.walkRules(".app-frame > .app-nav.app-nav--active-variant-a a.active", rule => {
-    navActiveBackground = rule.nodes?.find(
-      node => node.type === "decl" && node.prop === "background"
-    )?.value;
-    navActiveRadius = rule.nodes?.find(
-      node => node.type === "decl" && node.prop === "border-radius"
-    )?.value;
-  });
+  tabletLayout?.walkRules(
+    ".app-frame > .app-nav.app-nav--active-variant-a > .app-nav-links > a.active",
+    rule => {
+      navActiveBackground = rule.nodes?.find(
+        node => node.type === "decl" && node.prop === "background"
+      )?.value;
+      navActiveRadius = rule.nodes?.find(
+        node => node.type === "decl" && node.prop === "border-radius"
+      )?.value;
+    }
+  );
 
-  tabletLayout?.walkRules(".app-frame > .app-nav.app-nav--active-variant-a a.active::before", rule => {
-    navActiveIndicatorContent = rule.nodes?.find(
-      node => node.type === "decl" && node.prop === "content"
-    )?.value;
-    navActiveIndicatorHeight = rule.nodes?.find(
-      node => node.type === "decl" && node.prop === "height"
-    )?.value;
-    navActiveIndicatorWidth = rule.nodes?.find(
-      node => node.type === "decl" && node.prop === "width"
-    )?.value;
-  });
+  tabletLayout?.walkRules(
+    ".app-frame > .app-nav.app-nav--active-variant-a > .app-nav-links > a.active::before",
+    rule => {
+      navActiveIndicatorContent = rule.nodes?.find(
+        node => node.type === "decl" && node.prop === "content"
+      )?.value;
+      navActiveIndicatorHeight = rule.nodes?.find(
+        node => node.type === "decl" && node.prop === "height"
+      )?.value;
+      navActiveIndicatorWidth = rule.nodes?.find(
+        node => node.type === "decl" && node.prop === "width"
+      )?.value;
+    }
+  );
 
   tabletLayout?.walkRules(".app-frame > :not(.app-nav)", rule => {
     pageGridColumn = rule.nodes?.find(

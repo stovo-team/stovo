@@ -370,8 +370,9 @@ describe("desktop chat refinements", () => {
   });
 
   it("removes the desktop active-nav border while retaining a subtle selection", () => {
-    expect(desktopRule(".app-frame > .app-nav.app-nav--active-variant-a a.active")).toContain("border: 0;");
-    expect(desktopRule(".app-frame > .app-nav.app-nav--active-variant-a a.active")).toContain("opacity: 1;");
+    const activeNavRule = ".app-frame > .app-nav.app-nav--active-variant-a > .app-nav-links > a.active";
+    expect(desktopRule(activeNavRule)).toContain("border: 0;");
+    expect(desktopRule(activeNavRule)).toContain("opacity: 1;");
   });
 
   it("pins Variant A navigation without letting page content enter its rail", () => {
@@ -381,7 +382,7 @@ describe("desktop chat refinements", () => {
   });
 
   it("shows a circular hover target behind inactive sidebar navigation icons", () => {
-    expect(styles).toContain(".app-frame > .app-nav a:not(.active):hover {");
+    expect(styles).toContain(".app-frame > .app-nav > .app-nav-links > a:not(.active):hover {");
   });
 
   it("applies the narrow-layout refinements to browser and native rendering", () => {
