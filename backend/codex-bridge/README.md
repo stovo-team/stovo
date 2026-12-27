@@ -12,7 +12,7 @@ The bridge runs on your computer. Stovo Insight uses the Messenger connection yo
 - Node.js 22 or later.
 - Codex CLI with the local `app-server` stdio protocol.
 - An existing Insight-to-Messenger connection with the independent `read`, `process`, `codex`, and `reply` grants enabled. `codex` and `reply` are false by default; they do not grant `external_transfer` or `export`.
-- An Insight deployment with `messenger_local_codex_relay_enabled=true` and the tenant feature flag `messenger_local_codex_relay=true`. Both gates default off. Enable them only after the matching Messenger and Insight migrations/releases are installed.
+- An Insight deployment with `messenger_local_codex_relay_enabled=true` and the tenant feature flag `messenger_local_codex_relay=true`. The global route switch defaults on in Insight configuration; tenant feature flags default off unless enabled for that tenant. Enable the tenant flag only after the matching Messenger and Insight migrations/releases are installed.
 - A local checkout explicitly assigned to the configured chat.
 
 ## Guided setup
